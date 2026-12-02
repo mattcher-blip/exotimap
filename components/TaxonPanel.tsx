@@ -58,7 +58,7 @@ function DarwinCoreDetails({ taxon }: { taxon: TaxonRecord }) {
   ].filter((row): row is [string, string] => Boolean(row[1]));
   if (rows.length === 0) return null;
   return (
-    <details className="rounded-2xl border border-line bg-cream/80 px-3 py-2 text-xs leading-relaxed text-muted">
+    <details className="surface rounded-2xl px-3 py-2 text-xs leading-relaxed text-muted">
       <summary className="cursor-pointer font-semibold text-forest">{t.panel.dwcTitle}</summary>
       <dl className="mt-2 space-y-1">
         {rows.map(([label, value]) => (
@@ -165,7 +165,7 @@ export function TaxonPanel({
   return (
     <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-end p-0 sm:p-3">
       <div
-        className="pointer-events-auto flex max-h-[min(48vh,28rem)] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-paper/98 shadow-[0_18px_40px_-24px_rgba(26,60,48,0.5)] sm:max-h-[calc(100%-0.5rem)] sm:w-[23.5rem] sm:rounded-3xl"
+        className="surface pointer-events-auto flex max-h-[min(48vh,28rem)] w-full flex-col overflow-hidden rounded-t-3xl sm:max-h-[calc(100%-0.5rem)] sm:w-[23.5rem] sm:rounded-3xl"
         style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
       >
         <div
@@ -182,7 +182,7 @@ export function TaxonPanel({
                 <Badge className="bg-sage text-forest">{t.ranks[taxon.rank] ?? taxon.rank}</Badge>
                 {taxon.cladeLabel ? <Badge className="bg-gold-soft text-gold">{taxon.cladeLabel}</Badge> : null}
               </div>
-              <h2 className={`mt-2 font-serif text-2xl leading-tight text-forest ${italicName(taxon.rank) ? "italic" : ""}`}>
+              <h2 className={`mt-2 text-2xl leading-tight font-semibold tracking-tight text-ink ${italicName(taxon.rank) ? "italic" : ""}`}>
                 {taxon.name}
               </h2>
               {species > 0 ? (
@@ -274,13 +274,13 @@ export function TaxonPanel({
             <>
               {taxon.graftingNotes ? <p className="text-ink">{taxon.graftingNotes}</p> : null}
               <section className="space-y-2">
-                <h3 className="font-serif text-lg text-forest">{t.panel.rootstocks}</h3>
+                <h3 className="text-lg font-semibold tracking-tight text-ink">{t.panel.rootstocks}</h3>
                 {rootstocks.length === 0 ? (
                   <p className="text-muted">{t.panel.noRootstock}</p>
                 ) : (
                   <ul className="space-y-2">
                     {rootstocks.map((relation) => (
-                      <li key={`${relation.scionId}-${relation.rootstockId}`} className="rounded-2xl border border-line px-3 py-2">
+                      <li key={`${relation.scionId}-${relation.rootstockId}`} className="surface rounded-2xl px-3 py-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <TaxonLink id={relation.rootstockId} onOpen={(id) => onOpen(id, "graft")} />
                           <Badge className={STATUS_CLASS[relation.status]}>{t.graftStatus[relation.status]}</Badge>
@@ -294,13 +294,13 @@ export function TaxonPanel({
                 )}
               </section>
               <section className="space-y-2">
-                <h3 className="font-serif text-lg text-forest">{t.panel.scions}</h3>
+                <h3 className="text-lg font-semibold tracking-tight text-ink">{t.panel.scions}</h3>
                 {scions.length === 0 ? (
                   <p className="text-muted">{t.panel.noScion}</p>
                 ) : (
                   <ul className="space-y-2">
                     {scions.map((relation) => (
-                      <li key={`${relation.scionId}-${relation.rootstockId}-scion`} className="rounded-2xl border border-line px-3 py-2">
+                      <li key={`${relation.scionId}-${relation.rootstockId}-scion`} className="surface rounded-2xl px-3 py-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <TaxonLink id={relation.scionId} onOpen={(id) => onOpen(id, "graft")} />
                           <Badge className={STATUS_CLASS[relation.status]}>{t.graftStatus[relation.status]}</Badge>
@@ -314,7 +314,7 @@ export function TaxonPanel({
                 )}
               </section>
               <section className="space-y-2">
-                <h3 className="font-serif text-lg text-forest">{t.panel.relatives}</h3>
+                <h3 className="text-lg font-semibold tracking-tight text-ink">{t.panel.relatives}</h3>
                 {relatives.length === 0 ? (
                   <p className="text-muted">{t.panel.noRelatives}</p>
                 ) : (

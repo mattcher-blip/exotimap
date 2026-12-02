@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BranchIcon, KinshipIcon, OriginIcon } from "@/components/CardIcons";
 import { HeroArt } from "@/components/HeroArt";
 import { PageShell } from "@/components/PageShell";
+import { SisterNote } from "@/components/SiteFooter";
 import { usePrefs } from "@/components/Preferences";
 
 const icons = [OriginIcon, BranchIcon, KinshipIcon];
@@ -15,7 +16,7 @@ export function HomeView() {
       <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 py-16 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(280px,0.9fr)] lg:gap-16 lg:py-28">
         <div>
           <p className="text-xs font-semibold tracking-[0.18em] text-leaf uppercase">{t.home.eyebrow}</p>
-          <h1 className="mt-4 max-w-xl font-serif text-4xl leading-[1.12] text-balance text-forest sm:text-5xl lg:text-6xl">
+          <h1 className="mt-4 max-w-xl text-4xl leading-[1.12] font-semibold tracking-tight text-balance text-ink sm:text-5xl lg:text-6xl">
             {t.home.title}
           </h1>
           <div className="mt-6 max-w-xl space-y-4 text-lg leading-relaxed text-pretty text-ink">
@@ -33,7 +34,7 @@ export function HomeView() {
           <div className="mt-8">
             <Link
               href="/kladogramm"
-              className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-forest px-8 text-base font-semibold text-paper shadow-[0_16px_36px_-18px_rgba(26,60,48,0.85)] transition-colors hover:bg-forest-mid sm:w-auto"
+              className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-forest px-8 text-base font-semibold text-paper shadow-[0_16px_36px_-18px_var(--shadow)] transition-colors hover:bg-forest-mid sm:w-auto"
             >
               {t.home.open}
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
@@ -47,6 +48,7 @@ export function HomeView() {
                 />
               </svg>
             </Link>
+            <SisterNote className="mt-4" />
           </div>
         </div>
         <HeroArt />
@@ -54,7 +56,7 @@ export function HomeView() {
 
       <section className="mx-auto max-w-6xl px-5 pb-20 sm:px-6 sm:pb-28" aria-labelledby="erklaerung">
         <div className="max-w-2xl">
-          <h2 id="erklaerung" className="font-serif text-3xl text-forest sm:text-4xl">
+          <h2 id="erklaerung" className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             {t.home.stepsTitle}
           </h2>
           <p className="mt-3 text-base leading-relaxed text-muted">{t.home.stepsLead}</p>
@@ -63,12 +65,12 @@ export function HomeView() {
           {t.home.cards.map((card, index) => {
             const Icon = icons[index] ?? OriginIcon;
             return (
-              <li key={card.title} className="rounded-3xl border border-line bg-paper px-6 py-7">
+              <li key={card.title} className="surface rounded-3xl px-6 py-7">
                 <div className="flex items-center justify-between">
                   <Icon />
-                  <span className="font-serif text-sm text-gold">0{index + 1}</span>
+                  <span className="text-sm font-semibold tracking-tight text-gold">0{index + 1}</span>
                 </div>
-                <h3 className="mt-5 font-serif text-2xl leading-snug text-forest">{card.title}</h3>
+                <h3 className="mt-5 text-2xl leading-snug font-semibold tracking-tight text-ink">{card.title}</h3>
                 <p className="mt-3 text-sm leading-relaxed text-ink">{card.text}</p>
               </li>
             );

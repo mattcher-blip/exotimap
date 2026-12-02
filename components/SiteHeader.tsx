@@ -53,10 +53,10 @@ export function SiteHeader({
     );
     return (
       <header className="z-30 w-full min-w-0 shrink-0 border-b border-line/80 bg-cream/85 backdrop-blur-md">
-        <div className="grid w-full items-center gap-x-1 gap-y-2 px-1.5 py-2 [grid-template-areas:'brand_cluster_zoom'_'search_search_search'] grid-cols-[auto_auto_minmax(max-content,1fr)] sm:gap-x-2 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-3 lg:[grid-template-areas:'brand_search_cluster']">
+        <div className="grid w-full min-w-0 items-center gap-x-1 gap-y-2 px-1.5 py-2 [grid-template-areas:'brand_cluster_zoom'_'search_search_search'] grid-cols-[auto_auto_minmax(max-content,1fr)] sm:gap-x-2 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-3 lg:[grid-template-areas:'brand_search_cluster']">
           <Link href="/" className="flex shrink-0 items-center gap-2.5 text-forest [grid-area:brand]">
             <LeafMark className="h-7 w-7 shrink-0" />
-            <span className="max-sm:sr-only truncate font-serif text-xl tracking-tight sm:not-sr-only">exotimap</span>
+            <span className="max-sm:sr-only truncate text-xl font-semibold tracking-tight sm:not-sr-only">exotimap</span>
           </Link>
           <div className="flex items-center justify-end gap-1 [grid-area:cluster] sm:gap-2 lg:min-w-max lg:gap-3">
             <LocaleControls id="cladogram-lang" compact />
@@ -66,7 +66,7 @@ export function SiteHeader({
             <div className="hidden shrink-0 lg:block">{renderTools?.()}</div>
           </div>
           <div className="shrink-0 justify-self-end [grid-area:zoom] lg:hidden">{renderTools?.()}</div>
-          <div className="min-w-0 [grid-area:search]">{search}</div>
+          <div className="w-full min-w-0 max-w-full [grid-area:search]">{search}</div>
         </div>
       </header>
     );
@@ -77,7 +77,7 @@ export function SiteHeader({
       <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:px-6">
         <Link href="/" className="flex min-w-0 items-center gap-2.5 text-forest">
           <LeafMark className="h-7 w-7 shrink-0" />
-          <span className="truncate font-serif text-xl tracking-tight">exotimap</span>
+          <span className="truncate text-xl font-semibold tracking-tight">exotimap</span>
         </Link>
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <LocaleControls id={onCladogram ? "cladogram-lang" : "site-lang"} />

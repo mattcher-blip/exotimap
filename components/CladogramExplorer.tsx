@@ -167,7 +167,7 @@ function ZoomGroup({
   labels: Dictionary["cladogram"];
 }) {
   return (
-    <div className="inline-flex shrink-0 overflow-hidden rounded-full border border-line bg-paper">
+    <div className="surface inline-flex shrink-0 overflow-hidden rounded-full">
       <button type="button" onClick={onOut} className="min-h-10 min-w-6 text-lg text-forest sm:min-h-11 sm:min-w-9" aria-label={labels.zoomOut}>
         −
       </button>
@@ -622,12 +622,12 @@ export function CladogramExplorer() {
           />
         )}
         search={
-          <div className="flex min-w-0 items-center gap-2">
-            <div ref={searchRef} className="relative min-w-0 flex-1">
+          <div className="flex w-full min-w-0 max-w-full items-center gap-2">
+            <div ref={searchRef} className="relative w-0 min-w-0 flex-1">
               <label htmlFor="taxon-search" className="sr-only">
                 {t.cladogram.searchLabel}
               </label>
-              <div className="flex h-11 min-w-0 items-center rounded-full border border-line bg-paper focus-within:border-leaf">
+              <div className="surface flex h-11 min-w-0 items-center rounded-full focus-within:border-leaf">
                 <input
                   id="taxon-search"
                   role="combobox"
@@ -663,7 +663,7 @@ export function CladogramExplorer() {
                 <ul
                   id="taxon-search-list"
                   role="listbox"
-                  className="absolute top-[calc(100%+0.4rem)] z-40 max-h-72 w-full overflow-auto rounded-2xl border border-line bg-paper p-1 shadow-[0_18px_40px_-24px_rgba(26,60,48,0.45)]"
+                  className="surface absolute top-[calc(100%+0.4rem)] z-40 max-h-72 w-full overflow-auto rounded-2xl p-1"
                 >
                   {results.map((taxon, index) => (
                     <li key={taxon.id} role="presentation">
@@ -690,7 +690,7 @@ export function CladogramExplorer() {
                 </ul>
               ) : null}
               {searchOpen && query.trim() && results.length === 0 ? (
-                <p className="absolute top-[calc(100%+0.4rem)] z-40 w-full rounded-2xl border border-line bg-paper px-4 py-3 text-sm text-muted">
+                <p className="surface absolute top-[calc(100%+0.4rem)] z-40 w-full rounded-2xl px-4 py-3 text-sm text-muted">
                   {t.cladogram.noHit}
                 </p>
               ) : null}
@@ -739,7 +739,7 @@ export function CladogramExplorer() {
                       y={4}
                       fill="var(--chart-muted)"
                       fontSize="12"
-                      fontFamily="var(--font-source), sans-serif"
+                      fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
                     >
                       {mark.id === "m0" ? t.cladogram.today : mark.label}
                     </text>
@@ -755,14 +755,14 @@ export function CladogramExplorer() {
                   stroke={streetMode ? "var(--chart-line-dim)" : "var(--chart-line)"}
                   strokeWidth={stroke}
                   strokeLinejoin="round"
-                  opacity={streetMode ? 0.85 : 1}
                 />
               ))}
               {streetMode
                 ? focusEdges.map((edge) => (
                     <g key={edge.id}>
-                      <path d={edge.d} fill="none" stroke="var(--chart-street-glow)" strokeWidth={8 / view.k} strokeLinejoin="round" opacity={0.7} />
-                      <path d={edge.d} fill="none" stroke="var(--chart-street)" strokeWidth={2.8 / view.k} strokeLinejoin="round" />
+                      <path d={edge.d} fill="none" stroke="var(--chart-street-glow)" strokeWidth={16 / view.k} strokeLinejoin="round" opacity={0.28} />
+                      <path d={edge.d} fill="none" stroke="var(--chart-street-glow)" strokeWidth={7 / view.k} strokeLinejoin="round" opacity={0.9} />
+                      <path d={edge.d} fill="none" stroke="var(--chart-street)" strokeWidth={2.6 / view.k} strokeLinejoin="round" />
                     </g>
                   ))
                 : focusEdges.map((edge) => (
@@ -793,7 +793,7 @@ export function CladogramExplorer() {
                     data-node={node.id}
                     role="button"
                     tabIndex={0}
-                    opacity={dim ? 0.32 : 1}
+                    opacity={dim ? 0.62 : 1}
                     aria-pressed={active}
                     aria-label={`${common}. ${node.name}${badge ? `. ${badge}` : ""}`}
                     onKeyDown={(event) => {
@@ -829,7 +829,7 @@ export function CladogramExplorer() {
                       cy={node.y}
                       r={dot}
                       fill={active ? "var(--chart-gold)" : "var(--chart-paper)"}
-                      stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--forest)"}
+                      stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-line)"}
                       strokeWidth={1.4 / view.k}
                     />
                     {show ? (
@@ -841,7 +841,7 @@ export function CladogramExplorer() {
                           fill={labelFill}
                           fontSize="14"
                           fontStyle={italic ? "italic" : "normal"}
-                          fontFamily="var(--font-fraunces), Georgia, serif"
+                          fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
                         >
                           {node.name}
                         </text>
@@ -852,7 +852,7 @@ export function CladogramExplorer() {
                             textAnchor={node.tip ? "middle" : "start"}
                             fill="var(--chart-muted)"
                             fontSize="12"
-                            fontFamily="var(--font-source), sans-serif"
+                            fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
                           >
                             {common}
                           </text>
@@ -873,7 +873,7 @@ export function CladogramExplorer() {
                               textAnchor={node.tip ? "middle" : "start"}
                               fill="var(--chart-badge-ink)"
                               fontSize="11"
-                              fontFamily="var(--font-source), sans-serif"
+                              fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
                             >
                               {badge}
                             </text>
@@ -904,7 +904,7 @@ export function CladogramExplorer() {
         {marker && stations.length > 0 ? (
           <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center px-3">
             <div
-              className="pointer-events-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-3xl border border-line bg-paper/96 px-4 py-2 shadow-[0_18px_40px_-28px_rgba(26,60,48,0.45)]"
+              className="surface pointer-events-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-3xl px-4 py-2"
               role="status"
               aria-live="polite"
             >

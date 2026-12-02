@@ -16,7 +16,7 @@ export type Dictionary = {
   light: string;
   dark: string;
   nav: { main: string; home: string; cladogram: string; legal: string; impressum: string; privacy: string; skip: string };
-  footer: { about: string };
+  footer: { about: string; sister: string };
   home: {
     eyebrow: string;
     title: string;
@@ -149,6 +149,7 @@ function de(): Dictionary {
     },
     footer: {
       about: `Informationsangebot der Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`,
+      sister: "Schwesterprojekt zum Entdecken und Kartieren von Pflanzen:",
     },
     home: {
       eyebrow: "Landpflanzen · Myrtaceae · Zeit",
@@ -419,7 +420,7 @@ function en(): Dictionary {
     light: "Light",
     dark: "Dark",
     nav: { main: "Main", home: "Home", cladogram: "Cladogram", legal: "Legal", impressum: "Legal notice", privacy: "Privacy", skip: "Skip to content" },
-    footer: { about: `Information site of Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
+    footer: { about: `Information site of Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Sister project for discovering and mapping plants:" },
     home: {
       eyebrow: "Land plants · Myrtaceae · Time",
       title: "From the first plants on land to the myrtle family (Myrtaceae).",
@@ -577,7 +578,7 @@ function pt(): Dictionary {
     light: "Claro",
     dark: "Escuro",
     nav: { main: "Principal", home: "Início", cladogram: "Cladograma", legal: "Informação legal", impressum: "Aviso legal", privacy: "Privacidade", skip: "Ir para o conteúdo" },
-    footer: { about: `Sítio informativo da Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
+    footer: { about: `Sítio informativo da Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Projeto irmão para descobrir e mapear plantas:" },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tempo",
       title: "Da primeira ida para terra até à família das mirtáceas (Myrtaceae).",
@@ -727,7 +728,7 @@ function es(): Dictionary {
     light: "Claro",
     dark: "Oscuro",
     nav: { main: "Principal", home: "Inicio", cladogram: "Cladograma", legal: "Información legal", impressum: "Aviso legal", privacy: "Privacidad", skip: "Ir al contenido" },
-    footer: { about: `Sitio informativo de Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
+    footer: { about: `Sitio informativo de Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Proyecto hermano para descubrir y cartografiar plantas:" },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tiempo",
       title: "Del primer paso a tierra hasta la familia de las mirtáceas (Myrtaceae).",
@@ -877,7 +878,7 @@ function fr(): Dictionary {
     light: "Clair",
     dark: "Sombre",
     nav: { main: "Principal", home: "Accueil", cladogram: "Cladogramme", legal: "Mentions", impressum: "Mentions légales", privacy: "Confidentialité", skip: "Aller au contenu" },
-    footer: { about: `Site d’information d’Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
+    footer: { about: `Site d’information d’Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Projet jumeau pour découvrir et cartographier les plantes :" },
     home: {
       eyebrow: "Plantes terrestres · Myrtaceae · Temps",
       title: "Du premier pas sur la terre ferme jusqu’à la famille des myrtacées (Myrtaceae).",
@@ -1027,7 +1028,7 @@ function it(): Dictionary {
     light: "Chiaro",
     dark: "Scuro",
     nav: { main: "Principale", home: "Inizio", cladogram: "Cladogramma", legal: "Note legali", impressum: "Note legali", privacy: "Privacy", skip: "Vai al contenuto" },
-    footer: { about: `Sito informativo di Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
+    footer: { about: `Sito informativo di Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Progetto gemello per scoprire e mappare le piante:" },
     home: {
       eyebrow: "Piante terrestri · Myrtaceae · Tempo",
       title: "Dal primo passo sulla terraferma fino alla famiglia delle mirtacee (Myrtaceae).",

@@ -42,7 +42,7 @@ function Blocks({ blocks }: { blocks: LegalBlock[] }) {
       {blocks.map((block, index) => {
         if (block.kind === "h2") {
           return (
-            <h2 key={index} className="mt-10 font-serif text-2xl text-forest">
+            <h2 key={index} className="mt-10 text-2xl font-semibold tracking-tight text-ink">
               {block.text}
             </h2>
           );
@@ -76,7 +76,7 @@ export function LegalArticle({ kind }: { kind: "impressum" | "privacy" }) {
     <PageShell>
       <article className="mx-auto w-full max-w-2xl px-5 py-16 sm:px-6 sm:py-24">
         <p className="text-xs font-semibold tracking-[0.16em] text-leaf uppercase">{t.legal.kicker}</p>
-        <h1 className="mt-3 font-serif text-4xl text-forest sm:text-5xl">{title}</h1>
+        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-ink sm:text-5xl">{title}</h1>
         <Blocks blocks={blocks} />
         {kind === "impressum" ? <p className="mt-12 text-sm text-muted">{t.legal.updated}</p> : null}
       </article>

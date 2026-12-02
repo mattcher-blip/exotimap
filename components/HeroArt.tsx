@@ -56,7 +56,7 @@ export function HeroArt() {
       </g>
       <circle cx="548" cy="600" r="6" fill="var(--gold)" stroke="var(--forest)" strokeWidth="1.4" />
 
-      <g fill="var(--forest)" fontFamily="var(--font-fraunces), Georgia, serif">
+      <g fill="var(--ink)" fontFamily="var(--font-sans), ui-sans-serif, sans-serif" fontWeight="600">
         <text x="172" y="338" fontSize="16">
           {h.land}
         </text>
