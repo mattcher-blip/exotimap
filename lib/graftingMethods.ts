@@ -1,4 +1,5 @@
 import type { GraftImage, GraftMethod, GraftText } from "@/lib/graftingCatalog";
+import { GRAFT_LESSONS } from "@/lib/graftingLessons";
 
 const L = (de: string, en: string, pt: string, es: string, fr: string, it: string): GraftText => ({ de, en, pt, es, fr, it });
 
@@ -17,7 +18,7 @@ function pic(src: string, fit: GraftImage["fit"], credit: string | undefined, al
   return { src, alt, credit, fit };
 }
 
-export const GRAFT_METHODS: GraftMethod[] = [
+const METHODS: Omit<GraftMethod, "why" | "point" | "pitfalls">[] = [
   {
     id: "v-graft",
     name: L("V-Graft — Keil- und Triebspitzenveredelung", "V-graft — wedge and shoot-tip graft", "V-graft — cunha e ponta de rebento", "V-graft — cuña y punta de brote", "V-graft — coin et pointe de pousse", "V-graft — cuneo e punta di germoglio"),
@@ -398,3 +399,16 @@ export const GRAFT_METHODS: GraftMethod[] = [
     related: ["approach", "bark", "wound"],
   },
 ];
+
+export const GRAFT_METHODS: GraftMethod[] = METHODS.map((method) => {
+  const lesson = GRAFT_LESSONS[method.id];
+  return {
+    ...method,
+    summary: lesson.summary,
+    why: lesson.why,
+    point: lesson.point,
+    pitfalls: lesson.pitfalls,
+    images: [pic(`/grafting/${method.id}.svg`, "contain", undefined, lesson.alt)],
+    steps: method.steps.map((step) => ({ ...step, image: step.image === undefined ? undefined : 0 })),
+  };
+});

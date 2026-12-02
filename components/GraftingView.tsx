@@ -265,9 +265,27 @@ function GraftingModal({
                 ) : null}
               </dl>
             ) : null}
-            <section>
-              <p className="text-sm leading-relaxed text-muted">{hit.summary}</p>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{hit.detail}</p>
+            <section className="space-y-4">
+              <p className="text-sm leading-relaxed text-ink">{hit.summary}</p>
+              {hit.why ? (
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">{copy.why}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted">{hit.why}</p>
+                </div>
+              ) : null}
+              {hit.point ? (
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">{copy.point}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted">{hit.point}</p>
+                </div>
+              ) : null}
+              {hit.pitfalls ? (
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">{copy.pitfalls}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted">{hit.pitfalls}</p>
+                </div>
+              ) : null}
+              <p className="text-sm leading-relaxed text-muted">{hit.detail}</p>
             </section>
             {hit.tools.length ? (
               <section>

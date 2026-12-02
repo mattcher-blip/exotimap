@@ -71,6 +71,9 @@ export type Dictionary = {
     difficulty: string;
     season: string;
     plants: string;
+    why: string;
+    point: string;
+    pitfalls: string;
     tools: string;
     steps: string;
     aftercare: string;
@@ -312,6 +315,9 @@ function de(): Dictionary {
       difficulty: "Schwierigkeit",
       season: "Beste Phase",
       plants: "Typische Pflanzen",
+      why: "Wozu gut?",
+      point: "Worauf es ankommt",
+      pitfalls: "Häufige Fehler",
       tools: "Utensilien",
       steps: "Schritt für Schritt",
       aftercare: "Nachsorge",
@@ -709,6 +715,9 @@ function en(): Dictionary {
       difficulty: "Difficulty",
       season: "Best phase",
       plants: "Typical plants",
+      why: "What it is for",
+      point: "What matters",
+      pitfalls: "Common mistakes",
       tools: "Tools",
       steps: "Step by step",
       aftercare: "Aftercare",
@@ -989,6 +998,9 @@ function pt(): Dictionary {
       difficulty: "Dificuldade",
       season: "Melhor fase",
       plants: "Plantas típicas",
+      why: "Para que serve?",
+      point: "O que importa",
+      pitfalls: "Erros frequentes",
       tools: "Utensílios",
       steps: "Passo a passo",
       aftercare: "Cuidados",
@@ -1269,6 +1281,9 @@ function es(): Dictionary {
       difficulty: "Dificultad",
       season: "Mejor fase",
       plants: "Plantas típicas",
+      why: "¿Para qué sirve?",
+      point: "En qué hay que fijarse",
+      pitfalls: "Errores frecuentes",
       tools: "Útiles",
       steps: "Paso a paso",
       aftercare: "Cuidados",
@@ -1549,6 +1564,9 @@ function fr(): Dictionary {
       difficulty: "Difficulté",
       season: "Meilleure phase",
       plants: "Plantes typiques",
+      why: "À quoi ça sert ?",
+      point: "Ce qui compte",
+      pitfalls: "Erreurs fréquentes",
       tools: "Outils",
       steps: "Pas à pas",
       aftercare: "Soins",
@@ -1829,6 +1847,9 @@ function it(): Dictionary {
       difficulty: "Difficoltà",
       season: "Fase migliore",
       plants: "Piante tipiche",
+      why: "A che serve?",
+      point: "Quello che conta",
+      pitfalls: "Errori frequenti",
       tools: "Attrezzi",
       steps: "Passo dopo passo",
       aftercare: "Cure",

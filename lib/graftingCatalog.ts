@@ -22,6 +22,9 @@ export type GraftMethod = {
   lead: GraftText;
   accent: GraftText;
   summary: GraftText;
+  why: GraftText;
+  point: GraftText;
+  pitfalls: GraftText;
   detail: GraftText;
   season: GraftText;
   plants: GraftText;
@@ -53,6 +56,9 @@ export type GraftHit = {
   kind: "method" | "term" | "principles";
   title: string;
   summary: string;
+  why?: string;
+  point?: string;
+  pitfalls?: string;
   detail: string;
   level?: GraftLevel;
   season?: string;
