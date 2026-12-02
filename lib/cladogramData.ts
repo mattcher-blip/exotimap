@@ -22,6 +22,9 @@ export type DarwinCoreTaxon = {
   nomenclaturalCode?: "ICN";
 };
 
+export type UiLang = "de" | "en" | "pt" | "es" | "fr" | "it";
+export type LangText = Partial<Record<UiLang, string>>;
+
 export type TaxonNode = {
   id: string;
   name: string;
@@ -29,14 +32,28 @@ export type TaxonNode = {
   parentId: string | null;
   cladeLabel?: string;
   synonyms?: string[];
-  commonNames?: { de?: string; en?: string; pt?: string };
+  commonNames?: LangText;
   origin?: string;
   growthHabit?: string;
+  /** Übersetzungen des Wuchses. Ohne Eintrag gilt `growthHabit`. */
+  growthHabitByLang?: LangText;
   minTempC?: string;
   fruitNotes?: string;
+  /** Übersetzungen der Fruchtnotizen. Ohne Eintrag gilt `fruitNotes`. */
+  fruitNotesByLang?: LangText;
+  /** Übersetzungen der Kurzbeschreibung. Ohne Eintrag gilt `summary` auf dem Datensatz. */
+  descriptions?: LangText;
   graftingNotes?: string;
   dwc?: DarwinCoreTaxon;
 };
+
+export function textByLang(locale: UiLang, localized: LangText | undefined, fallback?: string) {
+  return localized?.[locale] || localized?.de || fallback;
+}
+
+export function commonName(taxon: { name: string; commonNames?: LangText }, locale: UiLang) {
+  return textByLang(locale, taxon.commonNames, taxon.name) ?? taxon.name;
+}
 
 export type GraftingStatus = "proven" | "experimental" | "incompatible";
 export type VigorEffect = "dwarfing" | "neutral" | "vigorous";
@@ -139,7 +156,7 @@ export const TAXA: TaxonRecord[] = [
     name: "Embryophyta",
     rank: "clade",
     parentId: null,
-    commonNames: { de: "Landpflanzen", en: "land plants" },
+    commonNames: { de: "Landpflanzen", en: "land plants", pt: "plantas terrestres", es: "plantas terrestres", fr: "plantes terrestres", it: "piante terrestri" },
     mya: 475,
     summary: "Hier beginnt die Ansicht: Pflanzen, die das Wasser verlassen und das Festland besiedelt haben.",
   },
@@ -456,7 +473,14 @@ export const TAXA: TaxonRecord[] = [
     name: "Myrtaceae",
     rank: "family",
     parentId: "myrtales",
-    commonNames: { de: "Myrtengewächse", en: "myrtle family", pt: "mirtáceas" },
+    commonNames: { de: "Myrtengewächse", en: "myrtle family", pt: "mirtáceas", es: "mirtáceas", fr: "myrtacées", it: "mirtacee" },
+    descriptions: {
+      en: "Family of aromatic woody plants. This branch runs from the two subfamilies through the tribes to Eugenia, Plinia, Myrciaria, Psidium, Campomanesia and Syzygium.",
+      pt: "Família de plantas lenhosas aromáticas. Este ramo vai das duas subfamílias pelas tribos até Eugenia, Plinia, Myrciaria, Psidium, Campomanesia e Syzygium.",
+      es: "Familia de plantas leñosas aromáticas. Esta rama va de las dos subfamilias, por las tribus, hasta Eugenia, Plinia, Myrciaria, Psidium, Campomanesia y Syzygium.",
+      fr: "Famille de plantes ligneuses aromatiques. Cette branche va des deux sous-familles, par les tribus, jusqu’à Eugenia, Plinia, Myrciaria, Psidium, Campomanesia et Syzygium.",
+      it: "Famiglia di piante legnose aromatiche. Questo ramo va dalle due sottofamiglie, attraverso le tribù, fino a Eugenia, Plinia, Myrciaria, Psidium, Campomanesia e Syzygium.",
+    },
     mya: 72,
     summary:
       "Immergrüne, oft aromatische Gehölze. Die Familie teilt sich in Psiloxyloideae und Myrtoideae, darin die fleischfrüchtigen Myrteae und mehrere holzige Tribus.",
@@ -864,10 +888,31 @@ export const TAXA: TaxonRecord[] = [
     parentId: "syzygium",
     cladeLabel: "Syzygieae",
     synonyms: ["Eugenia jambos"],
-    commonNames: { de: "Rosenapfel", en: "rose apple", pt: "Jambo" },
+    commonNames: { de: "Rosenapfel", en: "rose apple", pt: "Jambo", es: "pomarrosa", fr: "pomme rose", it: "mela rosa" },
     origin: "Südostasien, weit in den Tropen gepflanzt",
     growthHabit: "Immergrüner Mittelbaum",
+    growthHabitByLang: {
+      en: "Evergreen medium tree",
+      pt: "Árvore perene de porte médio",
+      es: "Árbol perenne de porte medio",
+      fr: "Arbre sempervirent de taille moyenne",
+      it: "Albero sempreverde di media taglia",
+    },
     fruitNotes: "Birnenförmige, hohle Früchte. Der Geschmack ist mild und nach Rose.",
+    fruitNotesByLang: {
+      en: "Pear-shaped, hollow fruit. The taste is mild and rose-like.",
+      pt: "Frutos piriformes e ocos. O sabor é suave e lembra rosa.",
+      es: "Frutos piriformes y huecos. El sabor es suave y recuerda a la rosa.",
+      fr: "Fruits piriformes et creux. Le goût est doux et rappelle la rose.",
+      it: "Frutti piriformi e cavi. Il sapore è delicato e ricorda la rosa.",
+    },
+    descriptions: {
+      en: "Rose apple: a Southeast Asian fruit tree, widely planted in the tropics, with hollow rose-scented fruit.",
+      pt: "Jambo: árvore frutífera do Sudeste Asiático, muito plantada nos trópicos, de frutos ocos com aroma de rosa.",
+      es: "Pomarrosa: frutal del sudeste asiático, muy plantado en los trópicos, de frutos huecos con aroma de rosa.",
+      fr: "Pomme rose : fruitier d’Asie du Sud-Est, très planté sous les tropiques, aux fruits creux parfumés de rose.",
+      it: "Mela rosa: albero da frutto del Sud-est asiatico, molto coltivato ai tropici, dai frutti cavi al profumo di rosa.",
+    },
     mya: 0,
     summary: "Rosenapfel mit knackigem, rosenartig duftendem Fruchtfleisch und ein bis zwei großen Samen.",
     dwc: {
@@ -1227,11 +1272,32 @@ export const TAXA: TaxonRecord[] = [
   namedSpecies("plinia-cauliflora", "Plinia cauliflora", "plinia", "Jaboticaba: stammblütiger Baum mit dunklen, traubenartigen Früchten und süßem Fruchtfleisch.", {
     author: "(Mart.) Kausel",
     synonyms: ["Myrciaria cauliflora"],
-    commonNames: { de: "Jaboticaba", en: "jaboticaba", pt: "Jabuticaba" },
+    commonNames: { de: "Jaboticaba", en: "jaboticaba", pt: "Jabuticaba", es: "jaboticaba", fr: "jaboticaba", it: "jaboticaba" },
     origin: "Südostbrasilien",
     growthHabit: "Langsam wachsender immergrüner Baum",
+    growthHabitByLang: {
+      en: "Slow-growing evergreen tree",
+      pt: "Árvore perene de crescimento lento",
+      es: "Árbol perenne de crecimiento lento",
+      fr: "Arbre sempervirent à croissance lente",
+      it: "Albero sempreverde a crescita lenta",
+    },
     minTempC: "Kurzzeitig nahe 0 °C, besser frostfrei",
     fruitNotes: "Dunkle, dünnschalige Früchte direkt am Stamm, meist mit einem bis wenigen Samen.",
+    fruitNotesByLang: {
+      en: "Dark, thin-skinned fruit borne on the trunk, usually with one to a few seeds.",
+      pt: "Frutos escuros de casca fina, direto no tronco, em geral com uma a poucas sementes.",
+      es: "Frutos oscuros de piel fina, directamente en el tronco, por lo general con una o pocas semillas.",
+      fr: "Fruits sombres à peau fine, directement sur le tronc, en général avec une à quelques graines.",
+      it: "Frutti scuri a buccia sottile, direttamente sul tronco, di solito con uno o pochi semi.",
+    },
+    descriptions: {
+      en: "Jaboticaba: a cauliflorous tree with dark, grape-like fruit and sweet pulp.",
+      pt: "Jabuticaba: árvore cauliflora com frutos escuros, semelhantes a uvas, e polpa doce.",
+      es: "Jaboticaba: árbol caulifloro de frutos oscuros, parecidos a uvas, y pulpa dulce.",
+      fr: "Jaboticaba : arbre cauliflore aux fruits sombres, proches du raisin, à pulpe sucrée.",
+      it: "Jaboticaba: albero caulifloro dai frutti scuri, simili all’uva, e polpa dolce.",
+    },
     graftingNotes: "Im Beispiel die Unterlage für weitere Plinia-Arten.",
   }),
   namedSpecies("plinia-trunciflora", "Plinia trunciflora", "plinia", "Jaboticaba-de-cabinho: ähnliche stammblütige Art, im Beispiel auf Plinia cauliflora veredelt.", {
@@ -1492,10 +1558,31 @@ export const TAXA: TaxonRecord[] = [
   },
   namedSpecies("psidium-guajava", "Psidium guajava", "psidium", "Echte Guave: weit gepflanzter Obstbaum mit aromatischem, samenreichem Fruchtfleisch.", {
     author: "L.",
-    commonNames: { de: "Guave", en: "guava", pt: "Goiaba" },
+    commonNames: { de: "Guave", en: "guava", pt: "Goiaba", es: "guayaba", fr: "goyave", it: "guava" },
     origin: "Tropisches Amerika, weltweit in den Tropen gepflanzt",
     growthHabit: "Immergrüner Kleinbaum",
+    growthHabitByLang: {
+      en: "Evergreen small tree",
+      pt: "Pequena árvore perene",
+      es: "Arbolito perenne",
+      fr: "Petit arbre sempervirent",
+      it: "Piccolo albero sempreverde",
+    },
     fruitNotes: "Runde bis birnenförmige Beeren, weißes oder rosa Fleisch, viele harte Samen.",
+    fruitNotesByLang: {
+      en: "Round to pear-shaped berries, white or pink flesh, many hard seeds.",
+      pt: "Bagas redondas a piriformes, polpa branca ou rosa, muitas sementes duras.",
+      es: "Bayas de redondas a piriformes, pulpa blanca o rosa, muchas semillas duras.",
+      fr: "Baies rondes à piriformes, chair blanche ou rose, nombreuses graines dures.",
+      it: "Bacche da rotonde a piriformi, polpa bianca o rosa, molti semi duri.",
+    },
+    descriptions: {
+      en: "Common guava: a widely planted fruit tree with aromatic, seed-rich pulp.",
+      pt: "Goiaba verdadeira: árvore frutífera muito plantada, de polpa aromática e rica em sementes.",
+      es: "Guayaba común: frutal muy plantado, de pulpa aromática y rica en semillas.",
+      fr: "Goyavier commun : arbre fruitier très planté, à pulpe aromatique et riche en graines.",
+      it: "Guava comune: albero da frutto molto coltivato, dalla polpa aromatica e ricca di semi.",
+    },
     graftingNotes: "Im Beispiel Unterlage für Psidium cattleyanum und Campomanesia xanthocarpa.",
   }),
   namedSpecies("psidium-cattleyanum", "Psidium cattleyanum", "psidium", "Erdbeerguave: dichter Strauch mit roten oder gelben, würzigen Früchten. Im Beispiel auf der echten Guave.", {
@@ -1589,7 +1676,14 @@ export const TAXA: TaxonRecord[] = [
     name: "Eugenia",
     rank: "genus",
     parentId: "eugeniinae",
-    commonNames: { de: "Kirschmyrten", en: "eugenia", pt: "Eugênias" },
+    commonNames: { de: "Kirschmyrten", en: "eugenia", pt: "Eugênias", es: "eugenias", fr: "eugénies", it: "eugenie" },
+    descriptions: {
+      en: "Large genus of the Eugeniinae. This excerpt keeps clades 1 to 13, from subg. Pseudeugenia to sect. Umbellatae.",
+      pt: "Grande gênero das Eugeniinae. Este recorte mantém os clados 1 a 13, do subg. Pseudeugenia à sect. Umbellatae.",
+      es: "Gran género de las Eugeniinae. Este recorte conserva los clados 1 a 13, del subg. Pseudeugenia a la sect. Umbellatae.",
+      fr: "Grand genre des Eugeniinae. Cet extrait conserve les clades 1 à 13, du subg. Pseudeugenia à la sect. Umbellatae.",
+      it: "Grande genere delle Eugeniinae. Questo estratto conserva i cladi 1–13, dal subg. Pseudeugenia alla sect. Umbellatae.",
+    },
     origin: "Tropen und Subtropen, Schwerpunkt Amerika",
     growthHabit: "Immergrüne Sträucher und Kleinbäume",
     graftingNotes:
@@ -1673,11 +1767,32 @@ export const TAXA: TaxonRecord[] = [
     author: "L.",
     taxonID: "urn:lsid:ipni.org:names:596263-1",
     synonyms: ["Eugenia michelii", "Stenocalyx uniflorus"],
-    commonNames: { de: "Surinamkirsche", en: "Surinam cherry", pt: "Pitanga" },
+    commonNames: { de: "Surinamkirsche", en: "Surinam cherry", pt: "Pitanga", es: "pitanga", fr: "cerise de Cayenne", it: "ciliegia di Suriname" },
     origin: "Östliches und südliches Südamerika, Schwerpunkt Brasilien",
     growthHabit: "Mehrstämmiger Kleinbaum oder Großstrauch, mäßiger Wuchs",
+    growthHabitByLang: {
+      en: "Multi-stemmed small tree or large shrub, moderate vigour",
+      pt: "Pequena árvore de vários troncos ou arbusto grande, vigor moderado",
+      es: "Arbolito de varios troncos o arbusto grande, vigor moderado",
+      fr: "Petit arbre multicaule ou grand arbuste, vigueur modérée",
+      it: "Piccolo albero a più fusti o grande arbusto, vigore moderato",
+    },
     minTempC: "Kurzzeitig nahe 0 °C, sonst frostfrei halten",
     fruitNotes: "Achtfach gerippte Früchte, sauer-aromatisch, mit einem oder wenigen Samen.",
+    fruitNotesByLang: {
+      en: "Eight-ribbed fruit, tart and aromatic, with one or a few seeds.",
+      pt: "Frutos com oito costelas, ácidos e aromáticos, com uma ou poucas sementes.",
+      es: "Frutos con ocho costillas, ácidos y aromáticos, con una o pocas semillas.",
+      fr: "Fruits à huit côtes, acidulés et aromatiques, à une ou quelques graines.",
+      it: "Frutti con otto coste, aciduli e aromatici, con uno o pochi semi.",
+    },
+    descriptions: {
+      en: "Surinam cherry with ribbed, cherry-sized fruit. In Brazil the usual name is pitanga.",
+      pt: "Pitanga de frutos costados, do tamanho de uma cereja. No Brasil, Pitanga é o nome usual.",
+      es: "Pitanga de frutos acostillados, del tamaño de una cereza. En Brasil, pitanga es el nombre habitual.",
+      fr: "Cerise de Cayenne aux fruits côtelés, de la taille d’une cerise. Au Brésil, le nom courant est pitanga.",
+      it: "Ciliegia di Suriname dai frutti costati, grandi come una ciliegia. In Brasile il nome usuale è pitanga.",
+    },
     graftingNotes: "Dient im Beispiel als Edelreis auf Grumichama und Feijoa und als Unterlage für nahe Arten.",
   }),
   eugeniaSpecies("pitanga", "eugenia-sect-eugenia", "Clade 3", "Niedrige Pitanga des Campos mit kleinen gerippten Früchten. Eugenia selloi ist eine eigene akzeptierte Art und hier kein Synonym.", {
@@ -2040,9 +2155,7 @@ export function searchTaxa(query: string, limit = 8) {
         taxon.name,
         taxon.cladeLabel,
         ...(taxon.synonyms ?? []),
-        taxon.commonNames?.de,
-        taxon.commonNames?.en,
-        taxon.commonNames?.pt,
+        ...Object.values(taxon.commonNames ?? {}),
         taxon.dwc?.scientificName,
         taxon.dwc?.scientificNameAuthorship,
         taxon.dwc?.taxonID,

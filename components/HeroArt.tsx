@@ -1,21 +1,22 @@
-export function HeroArt() {
-  return (
-    <svg
-      viewBox="0 0 600 640"
-      className="h-auto w-full"
-      role="img"
-      aria-label="Stilisiertes Kladogramm von den Landpflanzen bis zu den Myrtengewächsen"
-    >
-      <rect width="600" height="640" rx="28" fill="#fbf8f2" stroke="#e3dac8" />
-      <text x="36" y="46" fill="#3c5348" fontSize="12" letterSpacing="1.8">
-        VERGANGENHEIT
-      </text>
-      <text x="500" y="46" fill="#3c5348" fontSize="12" letterSpacing="1.8">
-        HEUTE
-      </text>
-      <line x1="36" y1="62" x2="564" y2="62" stroke="#e3dac8" />
+"use client";
 
-      <g fill="none" stroke="#1a3c30" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round">
+import { usePrefs } from "@/components/Preferences";
+
+export function HeroArt() {
+  const { t } = usePrefs();
+  const h = t.home;
+  return (
+    <svg viewBox="0 0 600 640" className="h-auto w-full" role="img" aria-label={h.heroLabel}>
+      <rect width="600" height="640" rx="28" fill="var(--paper)" stroke="var(--line)" />
+      <text x="36" y="46" fill="var(--muted)" fontSize="12" letterSpacing="1.8">
+        {h.past}
+      </text>
+      <text x="564" y="46" fill="var(--muted)" fontSize="12" letterSpacing="1.2" textAnchor="end">
+        {h.today}
+      </text>
+      <line x1="36" y1="62" x2="564" y2="62" stroke="var(--line)" />
+
+      <g fill="none" stroke="var(--forest)" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round">
         <path d="M72 312 H156" />
         <path d="M156 128 V520" />
         <path d="M156 148 H236" />
@@ -38,13 +39,13 @@ export function HeroArt() {
       <path
         d="M72 312 H156 V468 H310 V520 H456 V600 H548"
         fill="none"
-        stroke="#8d6432"
+        stroke="var(--gold)"
         strokeWidth="1.9"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
 
-      <g fill="#fbf8f2" stroke="#1a3c30" strokeWidth="1.6">
+      <g fill="var(--paper)" stroke="var(--forest)" strokeWidth="1.6">
         <circle cx="72" cy="312" r="5.5" />
         <circle cx="332" cy="108" r="4" />
         <circle cx="332" cy="148" r="4" />
@@ -53,31 +54,31 @@ export function HeroArt() {
         <circle cx="520" cy="468" r="4" />
         <circle cx="520" cy="560" r="4.5" />
       </g>
-      <circle cx="548" cy="600" r="6" fill="#8d6432" stroke="#1a3c30" strokeWidth="1.4" />
+      <circle cx="548" cy="600" r="6" fill="var(--gold)" stroke="var(--forest)" strokeWidth="1.4" />
 
-      <g fill="#1a3c30" fontFamily="var(--font-fraunces), Georgia, serif">
+      <g fill="var(--forest)" fontFamily="var(--font-fraunces), Georgia, serif">
         <text x="172" y="338" fontSize="16">
-          Landpflanzen
+          {h.land}
         </text>
         <text x="164" y="132" fontSize="15">
-          Moose
+          {h.moss}
         </text>
         <text x="164" y="450" fontSize="15">
-          Gefäßpflanzen
+          {h.vascular}
         </text>
         <text x="442" y="346" fontSize="15">
-          Farne
+          {h.ferns}
         </text>
         <text x="318" y="504" fontSize="15">
-          Samenpflanzen
+          {h.seeds}
         </text>
         <text x="468" y="452" fontSize="14">
-          Nacktsamer
+          {h.gymno}
         </text>
-        <text x="470" y="534" fontSize="15" fill="#8d6432">
+        <text x="470" y="534" fontSize="15" fill="var(--gold)">
           Myrtaceae
         </text>
-        <text x="470" y="628" fontSize="16" fill="#8d6432">
+        <text x="470" y="628" fontSize="16" fill="var(--gold)">
           Myrteae
         </text>
       </g>
@@ -85,7 +86,7 @@ export function HeroArt() {
       <path
         d="M556 586c8-10 15-8 18-16-8 8-12 10-18 16Z"
         fill="none"
-        stroke="#8d6432"
+        stroke="var(--gold)"
         strokeWidth="1.2"
         strokeLinecap="round"
       />

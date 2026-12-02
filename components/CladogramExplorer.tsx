@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GRAFTING, italicName, searchTaxa, taxonById } from "@/lib/cladogramData";
+import { LocaleControls, usePrefs } from "@/components/Preferences";
+import { GRAFTING, commonName, italicName, searchTaxa, taxonById, type UiLang } from "@/lib/cladogramData";
+import { fill } from "@/lib/i18n";
 import {
   CLADOGRAM,
   isCollapsible,
@@ -22,15 +24,7 @@ const MIN_K = 0.08;
 const MAX_K = 3.6;
 const INITIAL_VIEW: View = { x: 0, y: 0, k: 0.3 };
 
-const SHORTCUTS = [
-  { id: "embryophyta", label: "Landpflanzen" },
-  { id: "myrtaceae", label: "Myrtaceae" },
-  { id: "myrteae", label: "Tribus Myrteae" },
-  { id: "pliniinae", label: "Plinia & Myrciaria" },
-  { id: "pimentinae", label: "Psidium & Campomanesia" },
-  { id: "syzygium", label: "Syzygium" },
-  { id: "eugenia", label: "Eugenia" },
-];
+const SHORTCUTS = ["embryophyta", "myrtaceae", "myrteae", "pliniinae", "pimentinae", "syzygium", "eugenia"] as const;
 
 const GRAFT_IDS = new Set(GRAFTING.flatMap((relation) => [relation.scionId, relation.rootstockId]));
 
@@ -144,7 +138,7 @@ function viewFit(model: CladogramModel, width: number, height: number): View {
 
 type RideStation = { id: string; label: string; t: number };
 
-function bannerStations(stations: { id: string; t: number }[]): RideStation[] {
+function bannerStations(stations: { id: string; t: number }[], locale: UiLang): RideStation[] {
   const decorated = stations.map((station, index) => ({ ...station, taxon: taxonById(station.id), index }));
   const last = decorated.length - 1;
   let picked = decorated.filter((station, index) => {
@@ -162,8 +156,8 @@ function bannerStations(stations: { id: string; t: number }[]): RideStation[] {
   for (const station of picked) {
     if (unique.some((item) => item.id === station.id)) continue;
     const label =
-      station.index === 0
-        ? (station.taxon?.commonNames?.de ?? station.taxon?.name ?? station.id)
+      station.index === 0 && station.taxon
+        ? commonName(station.taxon, locale)
         : (station.taxon?.name ?? station.id);
     unique.push({ id: station.id, t: station.t, label });
   }
@@ -171,6 +165,7 @@ function bannerStations(stations: { id: string; t: number }[]): RideStation[] {
 }
 
 export function CladogramExplorer() {
+  const { locale, t } = usePrefs();
   const frameRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<View>(INITIAL_VIEW);
@@ -378,7 +373,7 @@ export function CladogramExplorer() {
 
   function launchRide(id: string) {
     const route = streetRoute(model, id);
-    const nextStations = bannerStations(route.stations);
+    const nextStations = bannerStations(route.stations, locale);
     setStations(nextStations);
     setStreetId(id);
     setSelected(null);
@@ -597,51 +592,54 @@ export function CladogramExplorer() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-cream text-ink">
       <header className="z-20 flex flex-col gap-3 border-b border-line bg-paper/95 px-4 py-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-x-4 gap-y-2">
             <Link
               href="/"
               className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-cream px-4 text-sm font-semibold text-forest transition-colors hover:border-forest"
             >
               <span aria-hidden="true">←</span>
-              <span className="hidden sm:inline">Zurück zur Startseite</span>
-              <span className="sm:hidden">Start</span>
+              <span className="hidden sm:inline">{t.cladogram.back}</span>
+              <span className="sm:hidden">{t.cladogram.backShort}</span>
             </Link>
             <div className="min-w-0">
-              <p className="truncate font-serif text-lg leading-tight text-forest">Kladogramm</p>
+              <p className="truncate font-serif text-lg leading-tight text-forest">{t.cladogram.title}</p>
               <p className="hidden text-xs text-muted sm:block">
-                Landpflanzen bis Myrtaceae ·{" "}
+                {t.cladogram.range} ·{" "}
                 <Link href="/impressum" className="underline-offset-2 hover:underline">
-                  Impressum
+                  {t.nav.impressum}
                 </Link>
                 {" · "}
                 <Link href="/datenschutz" className="underline-offset-2 hover:underline">
-                  Datenschutz
+                  {t.nav.privacy}
                 </Link>
               </p>
             </div>
           </div>
-          <div className="inline-flex shrink-0 overflow-hidden rounded-full border border-line bg-cream">
-            <button type="button" onClick={() => zoomBy(1 / 1.28)} className="min-h-11 min-w-11 text-lg text-forest" aria-label="Verkleinern">
-              −
-            </button>
-            <button
-              type="button"
-              onClick={resetView}
-              className="min-h-11 border-x border-line px-3 text-sm font-semibold text-forest"
-              aria-label="Ansicht zurücksetzen"
-            >
-              Reset
-            </button>
-            <button type="button" onClick={() => zoomBy(1.28)} className="min-h-11 min-w-11 text-lg text-forest" aria-label="Vergrößern">
-              +
-            </button>
+          <div className="flex max-w-full shrink-0 items-center gap-2 overflow-x-auto">
+            <LocaleControls id="cladogram-lang" />
+            <div className="inline-flex shrink-0 overflow-hidden rounded-full border border-line bg-cream">
+              <button type="button" onClick={() => zoomBy(1 / 1.28)} className="min-h-11 min-w-11 text-lg text-forest" aria-label={t.cladogram.zoomOut}>
+                −
+              </button>
+              <button
+                type="button"
+                onClick={resetView}
+                className="min-h-11 border-x border-line px-3 text-sm font-semibold text-forest"
+                aria-label={t.cladogram.reset}
+              >
+                Reset
+              </button>
+              <button type="button" onClick={() => zoomBy(1.28)} className="min-h-11 min-w-11 text-lg text-forest" aria-label={t.cladogram.zoomIn}>
+                +
+              </button>
+            </div>
           </div>
         </div>
         <div className="mx-auto flex w-full max-w-2xl min-w-0 items-center gap-2">
           <div ref={searchRef} className="relative min-w-0 flex-1">
             <label htmlFor="taxon-search" className="sr-only">
-              Taxon suchen
+              {t.cladogram.searchLabel}
             </label>
             <input
               id="taxon-search"
@@ -650,7 +648,7 @@ export function CladogramExplorer() {
               aria-controls="taxon-search-list"
               aria-autocomplete="list"
               value={query}
-              placeholder="Familie, Gattung oder Artname suchen …"
+              placeholder={t.cladogram.searchPlaceholder}
               autoComplete="off"
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -688,7 +686,7 @@ export function CladogramExplorer() {
                         {taxon.name}
                       </span>
                       <span className="text-xs text-muted">
-                        {taxon.commonNames?.de ?? taxon.cladeLabel ?? taxon.rank}
+                        {commonName(taxon, locale) !== taxon.name ? commonName(taxon, locale) : (taxon.cladeLabel ?? t.ranks[taxon.rank] ?? taxon.rank)}
                       </span>
                     </button>
                   </li>
@@ -697,7 +695,7 @@ export function CladogramExplorer() {
             ) : null}
             {searchOpen && query.trim() && results.length === 0 ? (
               <p className="absolute top-[calc(100%+0.4rem)] z-30 w-full rounded-2xl border border-line bg-paper px-4 py-3 text-sm text-muted">
-                Kein Treffer im Beispielkladogramm.
+                {t.cladogram.noHit}
               </p>
             ) : null}
           </div>
@@ -707,22 +705,22 @@ export function CladogramExplorer() {
             disabled={!query.trim() || results.length === 0}
             className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-forest px-4 text-sm font-semibold text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45"
           >
-            Jetzt suchen
+            {t.cladogram.searchButton}
           </button>
         </div>
         <div className="flex min-w-0 touch-pan-x gap-2 overflow-x-auto pb-1">
-          {SHORTCUTS.map((shortcut) => (
+          {SHORTCUTS.map((id) => (
             <button
-              key={shortcut.id}
+              key={id}
               type="button"
-              onClick={() => focusNode(shortcut.id)}
+              onClick={() => focusNode(id)}
               className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold whitespace-nowrap sm:text-sm ${
-                selected === shortcut.id
+                selected === id
                   ? "border-forest bg-forest text-paper"
                   : "border-line bg-cream text-forest hover:border-forest"
               }`}
             >
-              {shortcut.label}
+              {t.shortcuts[id]}
             </button>
           ))}
           <button
@@ -733,7 +731,7 @@ export function CladogramExplorer() {
               graftOnly ? "border-gold bg-gold-soft text-forest" : "border-line bg-cream text-forest hover:border-gold"
             }`}
           >
-            Nur Arten mit Veredelungsdaten
+            {t.cladogram.graftOnly}
           </button>
         </div>
       </header>
@@ -750,7 +748,7 @@ export function CladogramExplorer() {
           <svg
             className="h-full w-full"
             role="application"
-            aria-label="Interaktives Kladogramm. Unten die Basis, oben die Gegenwart. Ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen."
+            aria-label={t.cladogram.svgLabel}
           >
             <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
               {model.marks.map((mark) => (
@@ -760,7 +758,7 @@ export function CladogramExplorer() {
                     x2={model.maxX}
                     y1={mark.y}
                     y2={mark.y}
-                    stroke="#e3dac8"
+                    stroke="var(--chart-mark)"
                     strokeWidth={1 / view.k}
                   />
                   <g transform={`translate(${model.minX} ${mark.y}) scale(${1 / view.k})`}>
@@ -768,11 +766,11 @@ export function CladogramExplorer() {
                       textAnchor="end"
                       x={-12}
                       y={4}
-                      fill="#3c5348"
+                      fill="var(--chart-muted)"
                       fontSize="12"
                       fontFamily="var(--font-source), sans-serif"
                     >
-                      {mark.label}
+                      {mark.id === "m0" ? t.cladogram.today : mark.label}
                     </text>
                   </g>
                 </g>
@@ -783,7 +781,7 @@ export function CladogramExplorer() {
                   key={edge.id}
                   d={edge.d}
                   fill="none"
-                  stroke={streetMode ? "#c8c1b3" : "#245743"}
+                  stroke={streetMode ? "var(--chart-line-dim)" : "var(--chart-line)"}
                   strokeWidth={stroke}
                   strokeLinejoin="round"
                   opacity={streetMode ? 0.85 : 1}
@@ -792,30 +790,32 @@ export function CladogramExplorer() {
               {streetMode
                 ? focusEdges.map((edge) => (
                     <g key={edge.id}>
-                      <path d={edge.d} fill="none" stroke="#8fd19a" strokeWidth={8 / view.k} strokeLinejoin="round" opacity={0.55} />
-                      <path d={edge.d} fill="none" stroke="#1f8a4c" strokeWidth={2.8 / view.k} strokeLinejoin="round" />
+                      <path d={edge.d} fill="none" stroke="var(--chart-street-glow)" strokeWidth={8 / view.k} strokeLinejoin="round" opacity={0.7} />
+                      <path d={edge.d} fill="none" stroke="var(--chart-street)" strokeWidth={2.8 / view.k} strokeLinejoin="round" />
                     </g>
                   ))
                 : focusEdges.map((edge) => (
-                    <path key={edge.id} d={edge.d} fill="none" stroke="#8d6432" strokeWidth={focusStroke} strokeLinejoin="round" />
+                    <path key={edge.id} d={edge.d} fill="none" stroke="var(--chart-gold)" strokeWidth={focusStroke} strokeLinejoin="round" />
                   ))}
 
               {orderedNodes.map((node) => {
                 const active = node.id === selected;
                 const onPath = pathIds.has(node.id);
                 const show = visibleLabels.has(node.id);
-                const showCommon = node.common !== node.name;
+                const record = taxonById(node.id);
+                const common = record ? commonName(record, locale) : node.common;
+                const showCommon = common !== node.name;
                 const italic = italicName(node.rank);
                 const hit = Math.min(18, Math.max(8, model.leafGap * view.k * 0.42)) / view.k;
                 const dot = (active ? 6.5 : 4.6) / view.k;
-                const labelFill = streetMode && onPath ? "#1a3c30" : onPath ? "#8d6432" : "#1b2c24";
+                const labelFill = streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-label)";
                 const graftMark = graftOnly && (GRAFT_IDS.has(node.id) || (node.collapsed && GRAFT_LINEAGE.has(node.id)));
                 const dim = (graftOnly && node.tip && !graftMark) || (streetMode && !onPath);
                 const badge =
                   node.collapsed && node.hiddenSpecies > 0
-                    ? `+${node.hiddenSpecies} Arten`
+                    ? fill(t.cladogram.species, { n: node.hiddenSpecies })
                     : node.collapsed && node.hiddenTips > 0
-                      ? `+${node.hiddenTips} Zweige`
+                      ? fill(t.cladogram.groups, { n: node.hiddenTips })
                       : "";
                 return (
                   <g
@@ -825,7 +825,7 @@ export function CladogramExplorer() {
                     tabIndex={0}
                     opacity={dim ? 0.32 : 1}
                     aria-pressed={active}
-                    aria-label={`${node.common}. ${node.name}${badge ? `. ${badge}` : ""}`}
+                    aria-label={`${common}. ${node.name}${badge ? `. ${badge}` : ""}`}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
@@ -849,7 +849,7 @@ export function CladogramExplorer() {
                         cy={node.y}
                         r={11 / view.k}
                         fill="none"
-                        stroke="#2f6b4f"
+                        stroke="var(--leaf)"
                         strokeWidth={1.6 / view.k}
                       />
                     ) : null}
@@ -858,8 +858,8 @@ export function CladogramExplorer() {
                       cx={node.x}
                       cy={node.y}
                       r={dot}
-                      fill={active ? "#8d6432" : "#fbf8f2"}
-                      stroke={streetMode && onPath ? "#1f8a4c" : onPath || graftMark ? "#8d6432" : "#1a3c30"}
+                      fill={active ? "var(--chart-gold)" : "var(--chart-paper)"}
+                      stroke={streetMode && onPath ? "var(--chart-street)" : onPath || graftMark ? "var(--chart-gold)" : "var(--forest)"}
                       strokeWidth={1.4 / view.k}
                     />
                     {graftMark ? (
@@ -867,8 +867,8 @@ export function CladogramExplorer() {
                         cx={node.x + 8 / view.k}
                         cy={node.y - 8 / view.k}
                         r={3.1 / view.k}
-                        fill="#8d6432"
-                        stroke="#fbf8f2"
+                        fill="var(--chart-gold)"
+                        stroke="var(--chart-paper)"
                         strokeWidth={1 / view.k}
                       />
                     ) : null}
@@ -890,11 +890,11 @@ export function CladogramExplorer() {
                             x={node.tip ? 0 : 14}
                             y={node.tip ? -14 : 2}
                             textAnchor={node.tip ? "middle" : "start"}
-                            fill="#3c5348"
+                            fill="var(--chart-muted)"
                             fontSize="12"
                             fontFamily="var(--font-source), sans-serif"
                           >
-                            {node.common}
+                            {common}
                           </text>
                         ) : null}
                         {badge ? (
@@ -905,13 +905,13 @@ export function CladogramExplorer() {
                               width={badge.length * 6.4 + 14}
                               height={18}
                               rx={9}
-                              fill="#e5efe6"
+                              fill="var(--chart-badge)"
                             />
                             <text
                               x={node.tip ? 0 : 21}
                               y={21}
                               textAnchor={node.tip ? "middle" : "start"}
-                              fill="#1a3c30"
+                              fill="var(--chart-badge-ink)"
                               fontSize="11"
                               fontFamily="var(--font-source), sans-serif"
                             >
@@ -926,13 +926,13 @@ export function CladogramExplorer() {
               })}
               {marker ? (
                 <g>
-                  <circle cx={marker.x} cy={marker.y} r={11 / view.k} fill="#1f8a4c" opacity={0.28} />
+                  <circle cx={marker.x} cy={marker.y} r={11 / view.k} fill="var(--chart-street)" opacity={0.28} />
                   <circle
                     cx={marker.x}
                     cy={marker.y}
                     r={5.2 / view.k}
-                    fill="#1f8a4c"
-                    stroke="#fbf8f2"
+                    fill="var(--chart-street)"
+                    stroke="var(--chart-paper)"
                     strokeWidth={1.7 / view.k}
                   />
                 </g>
@@ -960,7 +960,7 @@ export function CladogramExplorer() {
                 })}
               </p>
               <button type="button" onClick={cancelRide} className="min-h-11 rounded-full px-3 text-sm font-semibold text-muted hover:text-forest">
-                Abbrechen
+                {t.cladogram.cancel}
               </button>
               <button
                 type="button"
@@ -970,7 +970,7 @@ export function CladogramExplorer() {
                 }}
                 className="min-h-11 rounded-full bg-forest px-3 text-sm font-semibold text-paper"
               >
-                Überspringen
+                {t.cladogram.skip}
               </button>
             </div>
           </div>
@@ -990,11 +990,8 @@ export function CladogramExplorer() {
         ) : marker ? null : (
           <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-start p-3 sm:p-4">
             <div className="pointer-events-auto max-w-md rounded-3xl border border-line bg-paper/95 p-4 shadow-[0_18px_40px_-28px_rgba(26,60,48,0.45)]">
-              <p className="font-serif text-lg text-forest">Basis der Landpflanzen</p>
-              <p className="mt-2 text-sm leading-relaxed text-ink">
-                Unten der Ursprung vor etwa 475 Mio. Jahren, oben die Gegenwart. Ziehen, zoomen oder einen Namen
-                antippen. „Jetzt suchen“ fährt den Weg als grüne Straße nach oben.
-              </p>
+              <p className="font-serif text-lg text-forest">{t.cladogram.baseTitle}</p>
+              <p className="mt-2 text-sm leading-relaxed text-ink">{t.cladogram.baseText}</p>
             </div>
           </aside>
         )}
