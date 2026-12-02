@@ -47,18 +47,18 @@ export function HomeView() {
 
   return (
     <PageShell>
-      <section className="mx-auto max-w-6xl px-5 py-10 sm:px-6 sm:py-14" aria-labelledby="start">
+      <section className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 py-10 sm:px-6 sm:py-14" aria-labelledby="start">
         <h1 id="start" className="max-w-xl text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl">
           {t.home.compass}
         </h1>
-        <ul className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5">
+        <ul className="mt-8 grid w-full min-w-0 grid-cols-2 gap-3.5 sm:mt-10 sm:gap-5">
           {tiles.map((tile) => {
             const body = (
               <>
-                <span
-                  className="absolute inset-0 bg-cover bg-center transition duration-700 group-hover:scale-[1.04]"
-                  style={{ backgroundImage: `url(${tile.image})` }}
-                  aria-hidden="true"
+                <img
+                  src={tile.image}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
                 />
                 <span
                   className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,9,0.82)_0%,rgba(7,11,9,0.28)_36%,transparent_62%)]"
@@ -74,9 +74,9 @@ export function HomeView() {
               </>
             );
             const className =
-              "group relative flex aspect-[4/5] h-full min-h-[240px] items-start overflow-hidden rounded-3xl border border-white/10 p-3 shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:p-4 md:aspect-auto md:min-h-64";
+              "group relative flex aspect-[4/5] h-full min-h-[240px] w-full min-w-0 max-w-full items-start overflow-hidden rounded-3xl border border-white/10 p-3 shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:p-4 md:aspect-auto md:min-h-64";
             return (
-              <li key={tile.lead + tile.accent} className="min-w-0">
+              <li key={tile.lead + tile.accent} className="min-w-0 overflow-hidden">
                 {tile.href ? (
                   <Link
                     href={tile.href}
