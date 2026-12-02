@@ -53,6 +53,15 @@ body {
   outline-offset: 3px;
 }
 
-[data-node]:focus-visible .focus-ring {
+[data-node] {
+  cursor: pointer;
+}
+
+[data-node]:focus-visible .focus-ring,
+[data-node]:hover .focus-ring {
+  stroke: var(--leaf);
+}
+
+[data-node]:hover .node-dot {
   stroke: var(--leaf);
 }

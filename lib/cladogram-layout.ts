@@ -1,23 +1,22 @@
-import { LAND_PLANTS, type Clade } from "@/lib/clades";
+import { TAXA, TAXON_INDEX, type TaxonRank, type TaxonRecord } from "@/lib/cladogramData";
 
 export type CladeNode = {
   id: string;
   parentId: string | null;
   name: string;
   common: string;
-  rank: string;
+  rank: TaxonRank;
   mya: number;
   summary: string;
   x: number;
   y: number;
   tip: boolean;
-  focus: boolean;
 };
 
 export type CladeEdge = {
   id: string;
+  targetId: string;
   d: string;
-  focus: boolean;
 };
 
 export type TimeMark = {
@@ -31,7 +30,6 @@ export type CladogramModel = {
   edges: CladeEdge[];
   marks: TimeMark[];
   rootId: string;
-  focusId: string;
   minX: number;
   maxX: number;
   minY: number;
@@ -57,11 +55,6 @@ function xOf(mya: number) {
   return X_START + ((MAX_MYA - mya) / MAX_MYA) * (X_END - X_START);
 }
 
-function isFocusClade(clade: Clade): boolean {
-  if (clade.id === "eugenia" || clade.id.startsWith("eugenia-")) return true;
-  return clade.children?.some(isFocusClade) ?? false;
-}
-
 function roundedBranch(x1: number, y1: number, elbow: number, x2: number, y2: number) {
   if (Math.abs(y1 - y2) < 0.5) return `M ${x1} ${y1} H ${x2}`;
   const dir = y2 > y1 ? 1 : -1;
@@ -82,55 +75,52 @@ function roundedBranch(x1: number, y1: number, elbow: number, x2: number, y2: nu
   ].join(" ");
 }
 
-type Built = { id: string; x: number; y: number; focus: boolean };
+function childrenOf(parentId: string | null) {
+  return TAXA.filter((taxon) => taxon.parentId === parentId);
+}
 
-function layoutTree(root: Clade): CladogramModel {
+function toNode(taxon: TaxonRecord, x: number, y: number, tip: boolean): CladeNode {
+  return {
+    id: taxon.id,
+    parentId: taxon.parentId,
+    name: taxon.name,
+    common: taxon.commonNames?.de ?? taxon.commonNames?.en ?? taxon.name,
+    rank: taxon.rank,
+    mya: taxon.mya,
+    summary: taxon.summary,
+    x,
+    y,
+    tip,
+  };
+}
+
+type Built = { id: string; x: number; y: number };
+
+function layoutTree(): CladogramModel {
+  const roots = childrenOf(null);
+  if (roots.length !== 1) {
+    throw new Error("Das Kladogramm braucht genau eine Wurzel.");
+  }
   const nodes: CladeNode[] = [];
   const edges: CladeEdge[] = [];
   let leaf = 0;
 
-  function walk(clade: Clade, parentId: string | null, parentMya: number): Built {
-    if (clade.mya > parentMya) {
-      throw new Error(`Zeitfolge stimmt nicht: ${clade.id} liegt vor dem Elternknoten.`);
+  function walk(taxon: TaxonRecord, parentMya: number): Built {
+    if (taxon.mya > parentMya) {
+      throw new Error(`Zeitfolge stimmt nicht: ${taxon.id} liegt vor dem Elternknoten.`);
     }
-    const x = xOf(clade.mya);
-    const children = clade.children ?? [];
+    const x = xOf(taxon.mya);
+    const children = childrenOf(taxon.id);
     if (children.length === 0) {
       const y = Y_START + leaf * LEAF_GAP;
       leaf += 1;
-      const focus = isFocusClade(clade);
-      nodes.push({
-        id: clade.id,
-        parentId,
-        name: clade.name,
-        common: clade.common,
-        rank: clade.rank,
-        mya: clade.mya,
-        summary: clade.summary,
-        x,
-        y,
-        tip: true,
-        focus,
-      });
-      return { id: clade.id, x, y, focus };
+      nodes.push(toNode(taxon, x, y, true));
+      return { id: taxon.id, x, y };
     }
 
-    const built = children.map((child) => walk(child, clade.id, clade.mya));
+    const built = children.map((child) => walk(child, taxon.mya));
     const y = (built[0].y + built[built.length - 1].y) / 2;
-    const focus = isFocusClade(clade);
-    nodes.push({
-      id: clade.id,
-      parentId,
-      name: clade.name,
-      common: clade.common,
-      rank: clade.rank,
-      mya: clade.mya,
-      summary: clade.summary,
-      x,
-      y,
-      tip: false,
-      focus,
-    });
+    nodes.push(toNode(taxon, x, y, false));
 
     const minChildX = Math.min(...built.map((child) => child.x));
     const gap = Math.max(0, minChildX - x);
@@ -138,15 +128,15 @@ function layoutTree(root: Clade): CladogramModel {
     const elbow = x + offset;
     for (const child of built) {
       edges.push({
-        id: `${clade.id}-${child.id}`,
+        id: `${taxon.id}-${child.id}`,
+        targetId: child.id,
         d: roundedBranch(x, y, elbow, child.x, child.y),
-        focus: child.focus,
       });
     }
-    return { id: clade.id, x, y, focus };
+    return { id: taxon.id, x, y };
   }
 
-  walk(root, null, Number.POSITIVE_INFINITY);
+  walk(roots[0], Number.POSITIVE_INFINITY);
 
   const lastY = Y_START + Math.max(0, leaf - 1) * LEAF_GAP;
   return {
@@ -157,8 +147,7 @@ function layoutTree(root: Clade): CladogramModel {
       label: mark.label,
       x: xOf(mark.mya),
     })),
-    rootId: root.id,
-    focusId: "eugenia",
+    rootId: roots[0].id,
     minX: 36,
     maxX: X_END + 12,
     minY: 28,
@@ -167,7 +156,7 @@ function layoutTree(root: Clade): CladogramModel {
   };
 }
 
-export const CLADOGRAM = layoutTree(LAND_PLANTS);
+export const CLADOGRAM = layoutTree();
 
 export const CLADOGRAM_INDEX = new Map(CLADOGRAM.nodes.map((node) => [node.id, node]));
 
@@ -183,7 +172,7 @@ export function lineageOf(id: string) {
   return chain.reverse();
 }
 
-export function labelPriority(node: CladeNode) {
+export function labelPriority(node: CladeNode, highlighted = false) {
   if (node.id === "embryophyta") return 100;
   if (node.id === "eugenia") return 96;
   if (node.id === "myrtaceae") return 92;
@@ -195,19 +184,24 @@ export function labelPriority(node: CladeNode) {
   ) {
     return 84;
   }
-  if (node.focus && node.rank === "Klade") return 72;
-  if (node.rank === "Klade") return 62;
-  if (node.rank === "Ordnung" || node.rank === "Familie") return 52;
-  if (node.rank === "Klasse" || node.rank === "Unterklasse") return 46;
-  if (node.rank === "Gattung") return 30;
+  if (highlighted && node.rank === "clade") return 72;
+  if (node.rank === "clade") return 62;
+  if (node.rank === "family" || node.rank === "subfamily") return 52;
+  if (node.rank === "genus" || node.rank === "subgenus" || node.rank === "section") return 30;
   return 12;
 }
 
-export function wantsLabel(node: CladeNode, scale: number) {
-  const priority = labelPriority(node);
+export function wantsLabel(node: CladeNode, scale: number, highlighted = false) {
+  const priority = labelPriority(node, highlighted);
   if (priority >= 84) return true;
   if (scale >= 0.58 && priority >= 62) return true;
   if (scale >= 0.9 && priority >= 46) return true;
   if (scale >= 1.15 && priority >= 30) return true;
   return scale >= 1.4;
+}
+
+export function taxonOf(id: string) {
+  const taxon = TAXON_INDEX.get(id);
+  if (!taxon) throw new Error(`Unbekanntes Taxon: ${id}`);
+  return taxon;
 }
