@@ -61,6 +61,7 @@ export type Dictionary = {
     searchPlaceholder: string;
     searchButton: string;
     methods: string;
+    more: string;
     glossary: string;
     jump: string;
     letterGroup: string;
@@ -307,6 +308,7 @@ function de(): Dictionary {
       searchPlaceholder: "Methode oder Begriff suchen …",
       searchButton: "Suchen",
       methods: "Wichtige Methoden",
+      more: "Mehr erfahren →",
       glossary: "Veredelungs-Lexikon von A bis Z",
       jump: "Buchstaben",
       letterGroup: "Begriffe mit {letter}",
@@ -709,6 +711,7 @@ function en(): Dictionary {
       searchPlaceholder: "Search for a method or a term …",
       searchButton: "Search",
       methods: "Main methods",
+      more: "Learn more →",
       glossary: "Grafting lexicon from A to Z",
       jump: "Letters",
       letterGroup: "Terms with {letter}",
@@ -994,6 +997,7 @@ function pt(): Dictionary {
       searchPlaceholder: "Procurar um método ou um termo …",
       searchButton: "Procurar",
       methods: "Métodos principais",
+      more: "Saiba mais →",
       glossary: "Léxico de enxertia de A a Z",
       jump: "Letras",
       letterGroup: "Termos com {letter}",
@@ -1279,6 +1283,7 @@ function es(): Dictionary {
       searchPlaceholder: "Buscar un método o un término …",
       searchButton: "Buscar",
       methods: "Métodos principales",
+      more: "Saber más →",
       glossary: "Léxico de injerto de la A a la Z",
       jump: "Letras",
       letterGroup: "Términos con {letter}",
@@ -1564,6 +1569,7 @@ function fr(): Dictionary {
       searchPlaceholder: "Chercher une méthode ou un terme …",
       searchButton: "Chercher",
       methods: "Méthodes principales",
+      more: "En savoir plus →",
       glossary: "Lexique de la greffe de A à Z",
       jump: "Lettres",
       letterGroup: "Termes en {letter}",
@@ -1849,6 +1855,7 @@ function it(): Dictionary {
       searchPlaceholder: "Cercare un metodo o un termine …",
       searchButton: "Cerca",
       methods: "Metodi principali",
+      more: "Scopri di più →",
       glossary: "Lessico dell’innesto dalla A alla Z",
       jump: "Lettere",
       letterGroup: "Termini con {letter}",

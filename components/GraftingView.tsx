@@ -88,16 +88,16 @@ export function GraftingView() {
                 <button
                   type="button"
                   onClick={() => show(openGrafting(card.id, "method", locale))}
-                  className="group relative flex aspect-[4/5] h-full min-h-[200px] w-full min-w-0 max-w-full items-start overflow-hidden rounded-3xl border border-white/10 p-3 text-left shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:min-h-[220px] sm:p-4"
+                  className="group relative flex aspect-[4/5] h-full min-h-[200px] w-full min-w-0 max-w-full overflow-hidden rounded-3xl border border-white/10 p-3 text-left shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:min-h-[220px] sm:p-4"
                 >
                   <GraftPhoto src={card.image} alt="" fit="cover" className="absolute inset-0 h-full w-full transition duration-700 group-hover:scale-[1.04]" />
-                  <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,9,0.82)_0%,rgba(7,11,9,0.28)_36%,transparent_62%)]" aria-hidden="true" />
-                  <span className="relative z-10 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
+                  <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,9,0.82)_0%,rgba(7,11,9,0.18)_30%,transparent_46%,transparent_74%,rgba(7,11,9,0.62)_100%)]" aria-hidden="true" />
+                  <span className="relative z-10 flex h-full w-full flex-col justify-between drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
                     <span className="block text-sm leading-tight tracking-tight text-white sm:text-base">
                       <span className="font-light text-white/90">{card.lead}</span>
                       <span className="font-bold text-forest">{card.accent}</span>
                     </span>
-                    <span className="mt-1 line-clamp-2 block text-xs leading-snug text-white/80">{card.summary}</span>
+                    <span className="text-xs font-semibold tracking-wide text-white/90">{copy.more}</span>
                   </span>
                 </button>
               </li>
