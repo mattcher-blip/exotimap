@@ -19,6 +19,7 @@ export function HomeView() {
       href: "/kladogramm",
       external: false,
       index: "01",
+      image: "/tiles/tile-cladogram.jpg",
       title: t.home.tiles.cladogramTitle,
       text: t.home.tiles.cladogramText,
     },
@@ -26,6 +27,7 @@ export function HomeView() {
       href: "/lexikon",
       external: false,
       index: "02",
+      image: "/tiles/tile-lexicon.jpg",
       title: t.home.tiles.lexiconTitle,
       text: t.home.tiles.lexiconText,
     },
@@ -33,6 +35,7 @@ export function HomeView() {
       href: null,
       external: false,
       index: "03",
+      image: "/tiles/tile-soon.jpg",
       title: t.home.tiles.soonTitle,
       text: t.home.tiles.soonText,
     },
@@ -40,6 +43,7 @@ export function HomeView() {
       href: "https://www.floraspotter.com",
       external: true,
       index: "04",
+      image: "/tiles/tile-floraspotter.jpg",
       title: t.home.tiles.sisterTitle,
       text: t.home.tiles.sisterText,
     },
@@ -56,23 +60,35 @@ export function HomeView() {
           {tiles.map((tile) => {
             const body = (
               <>
-                <span className="text-sm font-semibold tracking-tight text-gold">{tile.index}</span>
-                <h2 className="mt-4 text-lg leading-snug font-semibold tracking-tight text-ink sm:text-2xl">{tile.title}</h2>
-                <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">{tile.text}</p>
-                {tile.href ? (
-                  <span className="mt-6 inline-flex text-leaf">
-                    <Arrow />
-                  </span>
-                ) : null}
+                <span
+                  className="absolute inset-0 bg-cover bg-center transition duration-700 group-hover:scale-[1.04]"
+                  style={{ backgroundImage: `url(${tile.image})` }}
+                  aria-hidden="true"
+                />
+                <span
+                  className="absolute inset-0 bg-gradient-to-t from-[#070b09]/95 via-[#070b09]/48 to-[#070b09]/15"
+                  aria-hidden="true"
+                />
+                <span className="relative z-10 flex h-full flex-col drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
+                  <span className="text-sm font-semibold tracking-tight text-forest">{tile.index}</span>
+                  <h2 className="mt-4 text-lg leading-snug font-semibold tracking-tight text-white sm:text-2xl">{tile.title}</h2>
+                  <p className="mt-2 flex-1 text-sm leading-relaxed text-white/88">{tile.text}</p>
+                  {tile.href ? (
+                    <span className="mt-6 inline-flex text-forest">
+                      <Arrow />
+                    </span>
+                  ) : null}
+                </span>
               </>
             );
-            const className = "surface flex h-full min-h-52 flex-col rounded-3xl p-4 sm:min-h-64 sm:p-7";
+            const className =
+              "group relative flex h-full min-h-56 flex-col overflow-hidden rounded-3xl border border-white/10 p-4 shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:min-h-72 sm:p-7";
             return (
               <li key={tile.index} className="min-w-0">
                 {tile.href ? (
                   <Link
                     href={tile.href}
-                    className={`${className} transition-colors hover:border-leaf`}
+                    className={className}
                     {...(tile.external ? { target: "_blank", rel: "noreferrer" } : {})}
                   >
                     {body}

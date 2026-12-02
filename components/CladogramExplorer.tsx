@@ -882,7 +882,7 @@ export function CladogramExplorer() {
               {streetMode
                 ? focusEdges.map((edge) => (
                     <g key={edge.id}>
-                      <path d={edge.d} fill="none" stroke="var(--chart-street-glow)" strokeWidth={16 / view.k} strokeLinejoin="round" opacity={0.28} />
+                      <path d={edge.d} fill="none" stroke="var(--chart-street-glow)" strokeWidth={16 / view.k} strokeLinejoin="round" opacity={0.46} />
                       <path d={edge.d} fill="none" stroke="var(--chart-street-glow)" strokeWidth={7 / view.k} strokeLinejoin="round" opacity={0.9} />
                       <path d={edge.d} fill="none" stroke="var(--chart-street)" strokeWidth={2.6 / view.k} strokeLinejoin="round" />
                     </g>

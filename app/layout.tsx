@@ -22,13 +22,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="de"
+      data-theme="dark"
       suppressHydrationWarning
       className={`${geist.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans text-ink">
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var l=localStorage.getItem("exotimap-lang");var q=new URLSearchParams(location.search).get("lang");var lang=q||l;if(lang)document.documentElement.lang=lang;var t=localStorage.getItem("exotimap-theme");var dark=t==="dark"||((t!=="light")&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=dark?"dark":"light";}catch(e){}})();`,
+            __html: `(function(){try{document.documentElement.dataset.theme="dark";var l=localStorage.getItem("exotimap-lang");var q=new URLSearchParams(location.search).get("lang");var lang=q||l;if(lang)document.documentElement.lang=lang;}catch(e){}})();`,
           }}
         />
         <PreferencesProvider>{children}</PreferencesProvider>

@@ -1,69 +1,37 @@
 @import "tailwindcss";
 
-:root {
-  color-scheme: light;
-  --cream: #f4f0e6;
-  --paper: #fffcf6;
-  --ink: #143028;
-  --muted: #3e5c4e;
-  --forest: #047857;
-  --forest-mid: #065f46;
-  --leaf: #047857;
-  --line: color-mix(in srgb, #14532d 14%, transparent);
-  --gold: #b45309;
-  --gold-soft: #fef3c7;
-  --sage: #ecfdf5;
-  --danger-bg: #fde8e4;
-  --danger-ink: #9f3a32;
-  --background: #f4f0e6;
-  --foreground: var(--ink);
-  --shadow: rgba(4, 47, 46, 0.22);
-  --sheen: color-mix(in srgb, white 70%, transparent);
-  --chart-line: #166534;
-  --chart-line-dim: #b7c9bf;
-  --chart-mark: color-mix(in srgb, #14532d 16%, transparent);
-  --chart-label: #143028;
-  --chart-muted: #3e5c4e;
-  --chart-gold: #d97706;
-  --chart-paper: #fffcf6;
-  --chart-street: #16a34a;
-  --chart-street-glow: #86efac;
-  --chart-badge: #ecfdf5;
-  --chart-badge-ink: #14532d;
-}
-
-/* Exotimap dark scheme: forest slate, moss cards, leaf green, warm gold.
+/* Exotimap scheme. Always dark: forest slate, leaf green, amber, and a warm orange path.
    Components read only these tokens, so another project can swap the palette. */
-:root[data-theme="dark"] {
+:root {
   color-scheme: dark;
-  --cream: #121916;
-  --paper: #1c2822;
-  --ink: #e4efe6;
-  --muted: #a3b8aa;
-  --forest: #3dba74;
-  --forest-mid: #62d09a;
-  --leaf: #7dce9e;
-  --line: color-mix(in srgb, #8eae98 22%, transparent);
-  --gold: #e2b15a;
-  --gold-soft: color-mix(in srgb, #e2b15a 18%, transparent);
-  --sage: color-mix(in srgb, #3dba74 16%, transparent);
-  --danger-bg: color-mix(in srgb, #f87171 16%, transparent);
+  --cream: #101614;
+  --paper: #1a2620;
+  --ink: #f4f7f2;
+  --muted: #c5d4c8;
+  --forest: #f97316;
+  --forest-mid: #fb923c;
+  --leaf: #3dd68c;
+  --line: color-mix(in srgb, #fb923c 32%, #1e3328);
+  --gold: #f5b942;
+  --gold-soft: color-mix(in srgb, #f97316 24%, transparent);
+  --sage: color-mix(in srgb, #3dd68c 20%, transparent);
+  --danger-bg: color-mix(in srgb, #f87171 18%, transparent);
   --danger-ink: #fecaca;
-  --background: #121916;
+  --background: #101614;
   --foreground: var(--ink);
-  --shadow: rgba(0, 0, 0, 0.48);
-  --sheen: color-mix(in srgb, #d7e6dc 10%, transparent);
-  --chart-line: #8eae9c;
-  --chart-line-dim: #6a8578;
-  --chart-mark: color-mix(in srgb, #8eae9c 32%, transparent);
-  --chart-label: #d7e6dc;
-  --chart-muted: #93a99a;
-  --chart-gold: #e2b15a;
-  --chart-paper: #24352c;
-  --chart-street: #3dba74;
-  --chart-street-glow: #8ed9ae;
-  --chart-badge: color-mix(in srgb, #3dba74 22%, #1c2822);
-  --chart-badge-ink: #d8f3e4;
+  --shadow: rgba(0, 0, 0, 0.55);
+  --sheen: color-mix(in srgb, #fb923c 14%, transparent);
+  --chart-line: #5ecf93;
+  --chart-line-dim: #3d6450;
+  --chart-mark: color-mix(in srgb, #fb923c 42%, transparent);
+  --chart-label: #f7f3ea;
+  --chart-muted: #c5d4c8;
+  --chart-gold: #f5b942;
+  --chart-paper: #24382c;
+  --chart-street: #f97316;
+  --chart-street-glow: #fb923c;
+  --chart-badge: color-mix(in srgb, #f97316 28%, #1a2620);
+  --chart-badge-ink: #ffedd5;
 }
 
 @theme inline {
@@ -88,8 +56,8 @@
 
 body {
   background:
-    radial-gradient(980px 460px at 8% -12%, color-mix(in srgb, var(--leaf) 16%, transparent), transparent 62%),
-    radial-gradient(720px 380px at 100% 0%, color-mix(in srgb, var(--gold) 12%, transparent), transparent 56%),
+    radial-gradient(880px 420px at 0% -8%, color-mix(in srgb, var(--leaf) 18%, transparent), transparent 62%),
+    radial-gradient(760px 420px at 100% 0%, color-mix(in srgb, var(--forest) 22%, transparent), transparent 58%),
     var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
@@ -105,7 +73,7 @@ body {
 }
 
 .surface:focus-within {
-  border-color: var(--leaf);
+  border-color: var(--forest);
 }
 
 ::selection {
@@ -114,7 +82,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--leaf);
+  outline: 2px solid var(--forest);
   outline-offset: 3px;
 }
 
@@ -124,9 +92,9 @@ body {
 
 [data-node]:focus-visible .focus-ring,
 [data-node]:hover .focus-ring {
-  stroke: var(--leaf);
+  stroke: var(--forest);
 }
 
 [data-node]:hover .node-dot {
-  stroke: var(--leaf);
+  stroke: var(--forest);
 }

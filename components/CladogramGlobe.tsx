@@ -424,7 +424,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     if (rideRef.current) rideRef.current.follow = false;
     setCamera((current) => ({
       ...current,
-      yaw: current.yaw - dx * 0.0075,
+      yaw: current.yaw + dx * 0.0075,
       pitch: clamp(current.pitch + dy * 0.006, -1.2, 1.05),
     }));
   }
@@ -471,7 +471,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
               <circle cx={cx} cy={cy} r={Math.max(0, radius - 1)} />
             </clipPath>
           </defs>
-          <circle cx={cx} cy={cy} r={radius + 10} fill="none" stroke="var(--chart-street)" strokeOpacity={0.16} strokeWidth={10} />
+          <circle cx={cx} cy={cy} r={radius + 12} fill="none" stroke="var(--chart-street)" strokeOpacity={0.28} strokeWidth={14} />
           <circle cx={cx} cy={cy} r={radius} fill="url(#globe-body)" stroke="var(--line)" strokeWidth={1.4} />
           <g clipPath="url(#globe-clip)">
             {graticule.map((line, index) => {
@@ -491,7 +491,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
             {runs.map((run, index) =>
               run.street && streetMode ? (
                 <g key={`s-${index}`}>
-                  <path d={run.d} fill="none" stroke="var(--chart-street-glow)" strokeWidth={7 + run.z * 3} strokeOpacity={0.35 + run.z * 0.4} strokeLinejoin="round" />
+                  <path d={run.d} fill="none" stroke="var(--chart-street-glow)" strokeWidth={8 + run.z * 4} strokeOpacity={0.5 + run.z * 0.35} strokeLinejoin="round" />
                   <path d={run.d} fill="none" stroke="var(--chart-street)" strokeWidth={2.4} strokeLinejoin="round" />
                 </g>
               ) : (

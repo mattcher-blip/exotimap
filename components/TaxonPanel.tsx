@@ -20,7 +20,7 @@ import { fill } from "@/lib/i18n";
 export type PanelTab = "overview" | "graft";
 
 const STATUS_CLASS: Record<GraftingStatus, string> = {
-  proven: "bg-sage text-forest",
+  proven: "bg-sage text-leaf",
   experimental: "bg-gold-soft text-gold",
   incompatible: "bg-danger-bg text-danger-ink",
 };
@@ -179,7 +179,7 @@ export function TaxonPanel({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap gap-1.5">
-                <Badge className="bg-sage text-forest">{t.ranks[taxon.rank] ?? taxon.rank}</Badge>
+                <Badge className="bg-sage text-leaf">{t.ranks[taxon.rank] ?? taxon.rank}</Badge>
                 {taxon.cladeLabel ? <Badge className="bg-gold-soft text-gold">{taxon.cladeLabel}</Badge> : null}
               </div>
               <h2 className={`mt-2 text-2xl leading-tight font-semibold tracking-tight text-ink ${italicName(taxon.rank) ? "italic" : ""}`}>
