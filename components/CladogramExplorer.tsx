@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
 import { commonName, italicName, searchTaxa, taxonById, type UiLang } from "@/lib/cladogramData";
-import { fill } from "@/lib/i18n";
+import { fill, type Dictionary } from "@/lib/i18n";
 import {
   CLADOGRAM,
   isCollapsible,
@@ -153,6 +153,37 @@ function bannerStations(stations: { id: string; t: number }[], locale: UiLang): 
     unique.push({ id: station.id, t: station.t, label });
   }
   return unique;
+}
+
+function ZoomGroup({
+  onOut,
+  onIn,
+  onReset,
+  labels,
+}: {
+  onOut: () => void;
+  onIn: () => void;
+  onReset: () => void;
+  labels: Dictionary["cladogram"];
+}) {
+  return (
+    <div className="inline-flex shrink-0 overflow-hidden rounded-full border border-line bg-paper">
+      <button type="button" onClick={onOut} className="min-h-10 min-w-6 text-lg text-forest sm:min-h-11 sm:min-w-9" aria-label={labels.zoomOut}>
+        −
+      </button>
+      <button
+        type="button"
+        onClick={onReset}
+        className="min-h-10 border-x border-line px-1.5 text-xs font-semibold text-forest sm:min-h-11 sm:px-3 sm:text-sm"
+        aria-label={labels.reset}
+      >
+        Reset
+      </button>
+      <button type="button" onClick={onIn} className="min-h-10 min-w-6 text-lg text-forest sm:min-h-11 sm:min-w-9" aria-label={labels.zoomIn}>
+        +
+      </button>
+    </div>
+  );
 }
 
 export function CladogramExplorer() {
@@ -581,97 +612,100 @@ export function CladogramExplorer() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-cream text-ink">
-      <SiteHeader />
-      <div className="z-20 border-b border-line bg-paper/95 px-4 py-2">
-        <div className="flex w-full min-w-0 items-center gap-2">
-          <div ref={searchRef} className="relative min-w-0 flex-1">
-            <label htmlFor="taxon-search" className="sr-only">
-              {t.cladogram.searchLabel}
-            </label>
-            <input
-              id="taxon-search"
-              role="combobox"
-              aria-expanded={searchOpen && results.length > 0}
-              aria-controls="taxon-search-list"
-              aria-autocomplete="list"
-              value={query}
-              placeholder={t.cladogram.searchPlaceholder}
-              autoComplete="off"
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setSearchOpen(true);
-                setActiveHit(0);
-              }}
-              onFocus={() => setSearchOpen(true)}
-              onBlur={(event) => {
-                if (searchRef.current?.contains(event.relatedTarget)) return;
-                setSearchOpen(false);
-              }}
-              onKeyDown={onSearchKey}
-              className="h-11 w-full rounded-full border border-line bg-cream px-4 text-sm text-ink outline-none placeholder:text-muted/80 focus:border-leaf"
-            />
-            {searchOpen && query.trim() && results.length > 0 ? (
-              <ul
-                id="taxon-search-list"
-                role="listbox"
-                className="absolute top-[calc(100%+0.4rem)] z-30 max-h-72 w-full overflow-auto rounded-2xl border border-line bg-paper p-1 shadow-[0_18px_40px_-24px_rgba(26,60,48,0.45)]"
-              >
-                {results.map((taxon, index) => (
-                  <li key={taxon.id} role="presentation">
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={index === activeHit}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onMouseEnter={() => setActiveHit(index)}
-                      onClick={() => startRide(taxon.id)}
-                      className={`flex w-full flex-col rounded-xl px-3 py-2 text-left ${
-                        index === activeHit ? "bg-sage" : "hover:bg-sage/70"
-                      }`}
-                    >
-                      <span className={`text-sm text-forest ${italicName(taxon.rank) ? "italic" : ""}`}>
-                        {taxon.name}
-                      </span>
-                      <span className="text-xs text-muted">
-                        {commonName(taxon, locale) !== taxon.name ? commonName(taxon, locale) : (taxon.cladeLabel ?? t.ranks[taxon.rank] ?? taxon.rank)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {searchOpen && query.trim() && results.length === 0 ? (
-              <p className="absolute top-[calc(100%+0.4rem)] z-30 w-full rounded-2xl border border-line bg-paper px-4 py-3 text-sm text-muted">
-                {t.cladogram.noHit}
-              </p>
-            ) : null}
-          </div>
-          <button
-            type="button"
-            onClick={runSearch}
-            disabled={!query.trim() || results.length === 0}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-forest px-4 text-sm font-semibold text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            {t.cladogram.searchButton}
-          </button>
-          <div className="inline-flex shrink-0 overflow-hidden rounded-full border border-line bg-cream">
-            <button type="button" onClick={() => zoomBy(1 / 1.28)} className="min-h-11 min-w-9 text-lg text-forest" aria-label={t.cladogram.zoomOut}>
-              −
-            </button>
+      <SiteHeader
+        renderTools={() => (
+          <ZoomGroup
+            labels={t.cladogram}
+            onOut={() => zoomBy(1 / 1.28)}
+            onIn={() => zoomBy(1.28)}
+            onReset={resetView}
+          />
+        )}
+        search={
+          <div className="flex min-w-0 items-center gap-2">
+            <div ref={searchRef} className="relative min-w-0 flex-1">
+              <label htmlFor="taxon-search" className="sr-only">
+                {t.cladogram.searchLabel}
+              </label>
+              <div className="flex h-11 min-w-0 items-center rounded-full border border-line bg-paper focus-within:border-leaf">
+                <input
+                  id="taxon-search"
+                  role="combobox"
+                  aria-expanded={searchOpen && results.length > 0}
+                  aria-controls="taxon-search-list"
+                  aria-autocomplete="list"
+                  value={query}
+                  placeholder={t.cladogram.searchPlaceholder}
+                  autoComplete="off"
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setSearchOpen(true);
+                    setActiveHit(0);
+                  }}
+                  onFocus={() => setSearchOpen(true)}
+                  onBlur={(event) => {
+                    if (searchRef.current?.contains(event.relatedTarget as Node | null)) return;
+                    setSearchOpen(false);
+                  }}
+                  onKeyDown={onSearchKey}
+                  className="h-full min-w-0 flex-1 rounded-full bg-transparent px-4 text-sm text-ink outline-none placeholder:text-muted/80"
+                />
+                <button
+                  type="button"
+                  onClick={runSearch}
+                  disabled={!query.trim() || results.length === 0}
+                  className="mr-1 hidden h-9 shrink-0 items-center rounded-full bg-forest px-3.5 text-sm font-semibold whitespace-nowrap text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45 lg:inline-flex"
+                >
+                  {t.cladogram.searchButton}
+                </button>
+              </div>
+              {searchOpen && query.trim() && results.length > 0 ? (
+                <ul
+                  id="taxon-search-list"
+                  role="listbox"
+                  className="absolute top-[calc(100%+0.4rem)] z-40 max-h-72 w-full overflow-auto rounded-2xl border border-line bg-paper p-1 shadow-[0_18px_40px_-24px_rgba(26,60,48,0.45)]"
+                >
+                  {results.map((taxon, index) => (
+                    <li key={taxon.id} role="presentation">
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={index === activeHit}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onMouseEnter={() => setActiveHit(index)}
+                        onClick={() => startRide(taxon.id)}
+                        className={`flex w-full flex-col rounded-xl px-3 py-2 text-left ${
+                          index === activeHit ? "bg-sage" : "hover:bg-sage/70"
+                        }`}
+                      >
+                        <span className={`text-sm text-forest ${italicName(taxon.rank) ? "italic" : ""}`}>
+                          {taxon.name}
+                        </span>
+                        <span className="text-xs text-muted">
+                          {commonName(taxon, locale) !== taxon.name ? commonName(taxon, locale) : (taxon.cladeLabel ?? t.ranks[taxon.rank] ?? taxon.rank)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {searchOpen && query.trim() && results.length === 0 ? (
+                <p className="absolute top-[calc(100%+0.4rem)] z-40 w-full rounded-2xl border border-line bg-paper px-4 py-3 text-sm text-muted">
+                  {t.cladogram.noHit}
+                </p>
+              ) : null}
+            </div>
             <button
               type="button"
-              onClick={resetView}
-              className="min-h-11 border-x border-line px-2.5 text-xs font-semibold text-forest sm:px-3 sm:text-sm"
-              aria-label={t.cladogram.reset}
+              onClick={runSearch}
+              disabled={!query.trim() || results.length === 0}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-forest px-4 text-sm font-semibold whitespace-nowrap text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45 lg:hidden"
             >
-              Reset
-            </button>
-            <button type="button" onClick={() => zoomBy(1.28)} className="min-h-11 min-w-9 text-lg text-forest" aria-label={t.cladogram.zoomIn}>
-              +
+              {t.cladogram.searchButton}
             </button>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       <div className="relative min-h-0 flex-1">
         <div

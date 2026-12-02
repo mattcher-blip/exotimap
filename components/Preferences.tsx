@@ -95,7 +95,7 @@ export function usePrefs() {
   return value;
 }
 
-export function LocaleControls({ id = "exotimap-lang" }: { id?: string }) {
+export function LocaleControls({ id = "exotimap-lang", compact = false }: { id?: string; compact?: boolean }) {
   const { locale, setLocale, theme, setTheme, t } = usePrefs();
   return (
     <div className="flex shrink-0 items-center gap-1.5">
@@ -108,7 +108,7 @@ export function LocaleControls({ id = "exotimap-lang" }: { id?: string }) {
         onChange={(event) => {
           if (isLocale(event.target.value)) setLocale(event.target.value);
         }}
-        className="h-11 rounded-full border border-line bg-cream px-2 text-sm font-semibold text-forest"
+        className={`h-11 rounded-full border border-line bg-cream px-2 text-sm font-semibold text-forest ${compact ? "max-sm:h-10 max-sm:px-1 max-sm:text-xs" : ""}`}
       >
         {LOCALES.map((code) => (
           <option key={code} value={code}>
@@ -121,7 +121,7 @@ export function LocaleControls({ id = "exotimap-lang" }: { id?: string }) {
           type="button"
           aria-pressed={theme === "light"}
           onClick={() => setTheme("light")}
-          className={`h-11 px-2.5 text-xs font-semibold sm:px-3 sm:text-sm ${theme === "light" ? "bg-forest text-paper" : "text-forest"}`}
+          className={`h-11 px-2.5 text-xs font-semibold sm:px-3 sm:text-sm ${compact ? "max-sm:h-10 max-sm:px-1" : ""} ${theme === "light" ? "bg-forest text-paper" : "text-forest"}`}
         >
           {t.light}
         </button>
@@ -129,7 +129,7 @@ export function LocaleControls({ id = "exotimap-lang" }: { id?: string }) {
           type="button"
           aria-pressed={theme === "dark"}
           onClick={() => setTheme("dark")}
-          className={`h-11 px-2.5 text-xs font-semibold sm:px-3 sm:text-sm ${theme === "dark" ? "bg-forest text-paper" : "text-forest"}`}
+          className={`h-11 px-2.5 text-xs font-semibold sm:px-3 sm:text-sm ${compact ? "max-sm:h-10 max-sm:px-1" : ""} ${theme === "dark" ? "bg-forest text-paper" : "text-forest"}`}
         >
           {t.dark}
         </button>
