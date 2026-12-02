@@ -15,7 +15,7 @@ export type Dictionary = {
   theme: string;
   light: string;
   dark: string;
-  nav: { main: string; cladogram: string; legal: string; impressum: string; privacy: string; skip: string };
+  nav: { main: string; home: string; cladogram: string; legal: string; impressum: string; privacy: string; skip: string };
   footer: { about: string };
   home: {
     eyebrow: string;
@@ -140,6 +140,7 @@ function de(): Dictionary {
     dark: "Dunkel",
     nav: {
       main: "Hauptnavigation",
+      home: "Startseite",
       cladogram: "Kladogramm",
       legal: "Rechtliches",
       impressum: "Impressum",
@@ -417,7 +418,7 @@ function en(): Dictionary {
     theme: "Appearance",
     light: "Light",
     dark: "Dark",
-    nav: { main: "Main", cladogram: "Cladogram", legal: "Legal", impressum: "Legal notice", privacy: "Privacy", skip: "Skip to content" },
+    nav: { main: "Main", home: "Home", cladogram: "Cladogram", legal: "Legal", impressum: "Legal notice", privacy: "Privacy", skip: "Skip to content" },
     footer: { about: `Information site of Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
     home: {
       eyebrow: "Land plants · Myrtaceae · Time",
@@ -575,7 +576,7 @@ function pt(): Dictionary {
     theme: "Aparência",
     light: "Claro",
     dark: "Escuro",
-    nav: { main: "Principal", cladogram: "Cladograma", legal: "Informação legal", impressum: "Aviso legal", privacy: "Privacidade", skip: "Ir para o conteúdo" },
+    nav: { main: "Principal", home: "Início", cladogram: "Cladograma", legal: "Informação legal", impressum: "Aviso legal", privacy: "Privacidade", skip: "Ir para o conteúdo" },
     footer: { about: `Sítio informativo da Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tempo",
@@ -725,7 +726,7 @@ function es(): Dictionary {
     theme: "Apariencia",
     light: "Claro",
     dark: "Oscuro",
-    nav: { main: "Principal", cladogram: "Cladograma", legal: "Información legal", impressum: "Aviso legal", privacy: "Privacidad", skip: "Ir al contenido" },
+    nav: { main: "Principal", home: "Inicio", cladogram: "Cladograma", legal: "Información legal", impressum: "Aviso legal", privacy: "Privacidad", skip: "Ir al contenido" },
     footer: { about: `Sitio informativo de Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tiempo",
@@ -875,7 +876,7 @@ function fr(): Dictionary {
     theme: "Apparence",
     light: "Clair",
     dark: "Sombre",
-    nav: { main: "Principal", cladogram: "Cladogramme", legal: "Mentions", impressum: "Mentions légales", privacy: "Confidentialité", skip: "Aller au contenu" },
+    nav: { main: "Principal", home: "Accueil", cladogram: "Cladogramme", legal: "Mentions", impressum: "Mentions légales", privacy: "Confidentialité", skip: "Aller au contenu" },
     footer: { about: `Site d’information d’Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
     home: {
       eyebrow: "Plantes terrestres · Myrtaceae · Temps",
@@ -1025,7 +1026,7 @@ function it(): Dictionary {
     theme: "Aspetto",
     light: "Chiaro",
     dark: "Scuro",
-    nav: { main: "Principale", cladogram: "Cladogramma", legal: "Note legali", impressum: "Note legali", privacy: "Privacy", skip: "Vai al contenuto" },
+    nav: { main: "Principale", home: "Inizio", cladogram: "Cladogramma", legal: "Note legali", impressum: "Note legali", privacy: "Privacy", skip: "Vai al contenuto" },
     footer: { about: `Sito informativo di Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
     home: {
       eyebrow: "Piante terrestri · Myrtaceae · Tempo",

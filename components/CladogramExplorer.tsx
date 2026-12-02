@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LocaleControls, usePrefs } from "@/components/Preferences";
+import { SiteHeader } from "@/components/SiteHeader";
+import { usePrefs } from "@/components/Preferences";
 import { GRAFTING, commonName, italicName, searchTaxa, taxonById, type UiLang } from "@/lib/cladogramData";
 import { fill } from "@/lib/i18n";
 import {
@@ -591,51 +591,8 @@ export function CladogramExplorer() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-cream text-ink">
-      <header className="z-20 flex flex-col gap-3 border-b border-line bg-paper/95 px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-x-4 gap-y-2">
-            <Link
-              href="/"
-              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-cream px-4 text-sm font-semibold text-forest transition-colors hover:border-forest"
-            >
-              <span aria-hidden="true">←</span>
-              <span className="hidden sm:inline">{t.cladogram.back}</span>
-              <span className="sm:hidden">{t.cladogram.backShort}</span>
-            </Link>
-            <div className="min-w-0">
-              <p className="truncate font-serif text-lg leading-tight text-forest">{t.cladogram.title}</p>
-              <p className="hidden text-xs text-muted sm:block">
-                {t.cladogram.range} ·{" "}
-                <Link href="/impressum" className="underline-offset-2 hover:underline">
-                  {t.nav.impressum}
-                </Link>
-                {" · "}
-                <Link href="/datenschutz" className="underline-offset-2 hover:underline">
-                  {t.nav.privacy}
-                </Link>
-              </p>
-            </div>
-          </div>
-          <div className="flex max-w-full shrink-0 items-center gap-2 overflow-x-auto">
-            <LocaleControls id="cladogram-lang" />
-            <div className="inline-flex shrink-0 overflow-hidden rounded-full border border-line bg-cream">
-              <button type="button" onClick={() => zoomBy(1 / 1.28)} className="min-h-11 min-w-11 text-lg text-forest" aria-label={t.cladogram.zoomOut}>
-                −
-              </button>
-              <button
-                type="button"
-                onClick={resetView}
-                className="min-h-11 border-x border-line px-3 text-sm font-semibold text-forest"
-                aria-label={t.cladogram.reset}
-              >
-                Reset
-              </button>
-              <button type="button" onClick={() => zoomBy(1.28)} className="min-h-11 min-w-11 text-lg text-forest" aria-label={t.cladogram.zoomIn}>
-                +
-              </button>
-            </div>
-          </div>
-        </div>
+      <SiteHeader />
+      <div className="z-20 flex flex-col gap-2 border-b border-line bg-paper/95 px-4 py-2">
         <div className="mx-auto flex w-full max-w-2xl min-w-0 items-center gap-2">
           <div ref={searchRef} className="relative min-w-0 flex-1">
             <label htmlFor="taxon-search" className="sr-only">
@@ -708,7 +665,8 @@ export function CladogramExplorer() {
             {t.cladogram.searchButton}
           </button>
         </div>
-        <div className="flex min-w-0 touch-pan-x gap-2 overflow-x-auto pb-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-1 touch-pan-x gap-2 overflow-x-auto pb-1">
           {SHORTCUTS.map((id) => (
             <button
               key={id}
@@ -733,8 +691,25 @@ export function CladogramExplorer() {
           >
             {t.cladogram.graftOnly}
           </button>
+          </div>
+          <div className="inline-flex shrink-0 overflow-hidden rounded-full border border-line bg-cream">
+            <button type="button" onClick={() => zoomBy(1 / 1.28)} className="min-h-11 min-w-9 text-lg text-forest" aria-label={t.cladogram.zoomOut}>
+              −
+            </button>
+            <button
+              type="button"
+              onClick={resetView}
+              className="min-h-11 border-x border-line px-2.5 text-xs font-semibold text-forest sm:px-3 sm:text-sm"
+              aria-label={t.cladogram.reset}
+            >
+              Reset
+            </button>
+            <button type="button" onClick={() => zoomBy(1.28)} className="min-h-11 min-w-9 text-lg text-forest" aria-label={t.cladogram.zoomIn}>
+              +
+            </button>
+          </div>
         </div>
-      </header>
+      </div>
 
       <div className="relative min-h-0 flex-1">
         <div
