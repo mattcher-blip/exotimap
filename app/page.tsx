@@ -6,7 +6,7 @@ import { PageShell } from "@/components/PageShell";
 const cards = [
   {
     title: "Ursprung bei den Landpflanzen",
-    text: "Die Basis links sind die Landpflanzen. Von diesem gemeinsamen Ursprung führen die Linien nach rechts, in Richtung der Gegenwart.",
+    text: "Die Basis unten sind die Landpflanzen. Von diesem gemeinsamen Ursprung führen die Linien nach oben, in Richtung der Gegenwart.",
     icon: OriginIcon,
   },
   {
@@ -16,7 +16,7 @@ const cards = [
   },
   {
     title: "Verwandtschaften verstehen",
-    text: "Je enger zwei Zweige an einer gemeinsamen Gabelung sitzen, desto näher sind sie verwandt. Die Myrtengewächse und darin Eugenia zeigen das bis zur Gattung.",
+    text: "Je enger zwei Zweige an einer gemeinsamen Gabelung sitzen, desto näher sind sie verwandt. In den Myrtengewächsen liegen Eugenia, Plinia, Myrciaria, Psidium, Campomanesia und Syzygium nebeneinander.",
     icon: KinshipIcon,
   },
 ];
@@ -27,21 +27,22 @@ export default function HomePage() {
       <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 py-16 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(280px,0.9fr)] lg:gap-16 lg:py-28">
         <div>
           <p className="text-xs font-semibold tracking-[0.18em] text-leaf uppercase">
-            Landpflanzen · Kladen · Zeit
+            Landpflanzen · Myrtaceae · Zeit
           </p>
           <h1 className="mt-4 max-w-xl font-serif text-4xl leading-[1.12] text-forest text-balance sm:text-5xl lg:text-6xl">
-            Vom ersten Landgang bis zur Gattung Eugenia.
+            Vom ersten Landgang bis zur Familie der Myrtengewächse (Myrtaceae).
           </h1>
           <div className="mt-6 max-w-xl space-y-4 text-lg leading-relaxed text-ink text-pretty">
             <p>
               Eine Klade ist eine Abstammungsgemeinschaft: ein Vorfahre und alle Lebewesen, die aus ihm
-              hervorgegangen sind. Im Kladogramm sitzt dieser Vorfahre an einer Verzweigung. Alles, was dahinter
+              hervorgegangen sind. Im Kladogramm sitzt dieser Vorfahre an einer Verzweigung. Alles, was darüber
               liegt, gehört zusammen.
             </p>
             <p>
-              Die Ansicht beginnt bei den Landpflanzen. Ziehen Sie die Fläche, um sie zu verschieben. Mit dem
-              Mausrad, zwei Fingern oder den Tasten + und − zoomen Sie hinein und wieder heraus — von der Basis
-              bis zu heutigen Gattungen wie Eugenia.
+              Die Ansicht beginnt bei den Landpflanzen und steigt bis in die Myrtengewächse. Dort liegen unter
+              anderem <em>Eugenia</em>, <em>Plinia</em>, <em>Myrciaria</em>, <em>Psidium</em>, <em>Campomanesia</em>{" "}
+              und <em>Syzygium</em>. Ziehen Sie die Fläche, um sie zu verschieben. Mit dem Mausrad, zwei Fingern
+              oder den Tasten + und − zoomen Sie hinein und wieder heraus.
             </p>
           </div>
           <div className="mt-8">

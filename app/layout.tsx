@@ -16,11 +16,11 @@ const sourceSans = Source_Sans_3({
 
 export const metadata: Metadata = {
   title: {
-    default: "exotimap — Kladogramm der Landpflanzen",
+    default: "exotimap — Kladogramm der Landpflanzen und Myrtengewächse",
     template: "%s — exotimap",
   },
   description:
-    "Verständliche Einführung in Kladen und ein interaktives Kladogramm von den Landpflanzen bis zur Gattung Eugenia.",
+    "Verständliche Einführung in Kladen und ein interaktives Kladogramm von den Landpflanzen bis zur Familie der Myrtengewächse (Myrtaceae).",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

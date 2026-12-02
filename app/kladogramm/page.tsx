@@ -4,7 +4,7 @@ import { CladogramExplorer } from "@/components/CladogramExplorer";
 export const metadata: Metadata = {
   title: "Kladogramm",
   description:
-    "Interaktives Beispielkladogramm von den Landpflanzen bis zu Myrtaceae und Eugenia. Verschieben, zoomen und Knoten nachlesen.",
+    "Interaktives Beispielkladogramm von den Landpflanzen bis zur Familie der Myrtengewächse (Myrtaceae). Verschieben, zoomen und Knoten nachlesen.",
 };
 
 export default function KladogrammPage() {

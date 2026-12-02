@@ -4,7 +4,7 @@ export function HeroArt() {
       viewBox="0 0 600 640"
       className="h-auto w-full"
       role="img"
-      aria-label="Stilisiertes Kladogramm von den Landpflanzen bis Eugenia"
+      aria-label="Stilisiertes Kladogramm von den Landpflanzen bis zu den Myrtengewächsen"
     >
       <rect width="600" height="640" rx="28" fill="#fbf8f2" stroke="#e3dac8" />
       <text x="36" y="46" fill="#3c5348" fontSize="12" letterSpacing="1.8">
@@ -78,7 +78,7 @@ export function HeroArt() {
           Myrtaceae
         </text>
         <text x="470" y="628" fontSize="16" fill="#8d6432">
-          Eugenia
+          Myrteae
         </text>
       </g>
 

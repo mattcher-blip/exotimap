@@ -23,12 +23,13 @@ const MAX_K = 3.6;
 const INITIAL_VIEW: View = { x: 0, y: 0, k: 0.3 };
 
 const SHORTCUTS = [
-  { id: "embryophyta", label: "Landpflanzen (Basis)" },
+  { id: "embryophyta", label: "Landpflanzen" },
   { id: "myrtaceae", label: "Myrtaceae" },
+  { id: "myrteae", label: "Tribus Myrteae" },
+  { id: "pliniinae", label: "Plinia & Myrciaria" },
+  { id: "pimentinae", label: "Psidium & Campomanesia" },
+  { id: "syzygium", label: "Syzygium" },
   { id: "eugenia", label: "Eugenia" },
-  { id: "eugenia-subg-pseudeugenia", label: "Subg. Pseudeugenia" },
-  { id: "eugenia-sect-eugenia", label: "Sect. Eugenia" },
-  { id: "eugenia-sect-umbellatae", label: "Sect. Umbellatae" },
 ];
 
 const GRAFT_IDS = new Set(GRAFTING.flatMap((relation) => [relation.scionId, relation.rootstockId]));
@@ -609,7 +610,7 @@ export function CladogramExplorer() {
             <div className="min-w-0">
               <p className="truncate font-serif text-lg leading-tight text-forest">Kladogramm</p>
               <p className="hidden text-xs text-muted sm:block">
-                Von der Basis nach oben ·{" "}
+                Landpflanzen bis Myrtaceae ·{" "}
                 <Link href="/impressum" className="underline-offset-2 hover:underline">
                   Impressum
                 </Link>
