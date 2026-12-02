@@ -8,6 +8,7 @@ export type BotanicalNameExplanation = {
   related: string[];
   imageQueries: string[];
   italic: boolean;
+  sparse?: boolean;
 };
 
 type Text = Record<Locale, string>;
@@ -1809,6 +1810,7 @@ function fromGenus(name: string, locale: Locale): BotanicalNameExplanation {
       related: RELATED[locale],
       imageQueries: [],
       italic: true,
+      sparse: true,
     };
   }
   return {

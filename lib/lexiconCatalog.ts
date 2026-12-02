@@ -1,6 +1,19 @@
 import type { Locale } from "@/lib/i18n";
 import { explainBotanicalName } from "@/lib/botanicalNames";
 
+export type LexiconImage = {
+  url: string;
+  alt: string;
+};
+
+export type LexiconProfile = {
+  summary?: string;
+  family?: string;
+  acceptedSpecies?: number;
+  distribution?: string;
+  size?: string;
+};
+
 export type LexiconExplanation = {
   term: string;
   definition: string;
@@ -9,9 +22,14 @@ export type LexiconExplanation = {
   related: string[];
   imageUrl: string | null;
   imageAlt: string;
+  images?: LexiconImage[];
+  profile?: LexiconProfile;
+  species?: string[];
+  sources?: string[];
   source: "model" | "lexicon";
   topic: "term" | "name";
   italic?: boolean;
+  sparse?: boolean;
 };
 
 type Text = Record<Locale, string>;
@@ -996,6 +1014,7 @@ export function unknownExplanation(query: string, locale: Locale): LexiconExplan
     imageAlt: safe,
     source: "lexicon",
     topic: "term",
+    sparse: true,
   };
 }
 
@@ -1015,6 +1034,7 @@ export function explainLocally(query: string, locale: Locale, id?: string): Lexi
       source: "lexicon",
       topic: "name",
       italic: named.italic,
+      sparse: named.sparse,
     };
   }
   return unknownExplanation(query, locale);

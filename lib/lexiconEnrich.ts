@@ -1,0 +1,497 @@
+import { explainBotanicalName } from "@/lib/botanicalNames";
+import type { Locale } from "@/lib/i18n";
+import type { LexiconEntry, LexiconExplanation, LexiconImage, LexiconProfile } from "@/lib/lexiconCatalog";
+
+const UA = "exotimap/0.1 (https://www.exotimap.com; botanical lexicon)";
+const SUCCESS_MS = 1000 * 60 * 60 * 12;
+const MISS_MS = 1000 * 60 * 15;
+
+type CacheHit<T> = { at: number; ttl: number; value: T };
+const memory = new Map<string, CacheHit<unknown>>();
+
+type Rank = "GENUS" | "SPECIES" | "FAMILY";
+
+type TaxonFacts = {
+  name: string;
+  rank: Rank;
+  family?: string;
+  genus?: string;
+  order?: string;
+  genusKey?: number;
+  species: string[];
+  source: "POWO" | "GBIF";
+};
+
+type WikiPage = {
+  language: string;
+  title: string;
+  description: string;
+  extract: string;
+  thumbnail: string | null;
+  kind: "plant" | "concept";
+};
+
+const ANIMAL =
+  /\b(moth|butterfly|beetle|insect|spider|fish|bird|wasp|ant|bee|fly|frog|snake|lizard|mammal|crustacean|mollusc|worm|larva|animal|reptile|amphibian|käfer|motte|schmetterling|spinne|fisch|vogel|insekt|tier|inseto|mariposa|insecto|pez|ave|oiseau|poisson|insecte|uccello|pesce|insetto|ragno|scarab|lepidoptera|coleoptera)\b/i;
+
+const PLANT =
+  /\b(plant|flowering plant|tree|shrub|herb|myrtle|myrtaceae|angiosperm|herbarium|leaf|flower|fruit|pflanze|baum|strauch|blüte|frucht|blatt|planta|árvore|arbusto|flor|fruto|folha|plante|arbre|arbuste|fleur|feuille|pianta|albero|fiore|foglia|gattung|genus of|species of|family of|famille|género|gênero|genere)\b/i;
+
+const SKIP_IMAGE =
+  /map|locator|distribution|range map|icon|logo|flag|acid|formula|molecule|chemical|skeleton|wikipedia-logo|commons-logo|red pencil|ambox|coat of arms|locator/i;
+
+type Copy = {
+  genus: string;
+  species: string;
+  family: string;
+  named: string;
+  area: string;
+  growth: string;
+  vary: string;
+  list: string;
+  example: string;
+  inFamily: string;
+  inGenus: string;
+  inOrder: string;
+};
+
+const COPY: Record<Locale, Copy> = {
+  de: {
+    genus: "{name} ist eine akzeptierte Pflanzengattung{family}.",
+    species: "{name} ist ein akzeptierter Artname{genus}{family}.",
+    family: "{name} ist eine akzeptierte Pflanzenfamilie{order}.",
+    named: "Benannt ist der Name nach {person}.",
+    area: "Das Areal umfasst {area}.",
+    growth: "Zum Wuchs nennen die Quellen: {size}.",
+    vary: "Wuchs, Blätter, Blüten und Früchte unterscheiden sich zwischen den Arten.",
+    list: "Die Artenliste nennt die akzeptierten Artnamen aus der taxonomischen Quelle.",
+    example: "{name} ist ein akzeptierter Artname.",
+    inFamily: " in der Familie {family}",
+    inGenus: " in der Gattung {genus}",
+    inOrder: " in der Ordnung {order}",
+  },
+  en: {
+    genus: "{name} is an accepted genus of plants{family}.",
+    species: "{name} is an accepted species name{genus}{family}.",
+    family: "{name} is an accepted plant family{order}.",
+    named: "The name commemorates {person}.",
+    area: "The range includes {area}.",
+    growth: "The sources describe the growth as: {size}.",
+    vary: "Habit, leaves, flowers and fruits differ among the species.",
+    list: "The species list gives the accepted names from the taxonomic source.",
+    example: "{name} is an accepted species name.",
+    inFamily: " in the family {family}",
+    inGenus: " in the genus {genus}",
+    inOrder: " in the order {order}",
+  },
+  pt: {
+    genus: "{name} é um género de plantas aceite{family}.",
+    species: "{name} é um nome de espécie aceite{genus}{family}.",
+    family: "{name} é uma família de plantas aceite{order}.",
+    named: "O nome recorda {person}.",
+    area: "A área inclui {area}.",
+    growth: "As fontes descrevem o porte assim: {size}.",
+    vary: "Porte, folhas, flores e frutos diferem entre as espécies.",
+    list: "A lista de espécies traz os nomes aceites da fonte taxonómica.",
+    example: "{name} é um nome de espécie aceite.",
+    inFamily: " na família {family}",
+    inGenus: " no género {genus}",
+    inOrder: " na ordem {order}",
+  },
+  es: {
+    genus: "{name} es un género de plantas aceptado{family}.",
+    species: "{name} es un nombre de especie aceptado{genus}{family}.",
+    family: "{name} es una familia de plantas aceptada{order}.",
+    named: "El nombre recuerda a {person}.",
+    area: "El área incluye {area}.",
+    growth: "Las fuentes describen el porte así: {size}.",
+    vary: "Porte, hojas, flores y frutos difieren entre las especies.",
+    list: "La lista de especies reúne los nombres aceptados de la fuente taxonómica.",
+    example: "{name} es un nombre de especie aceptado.",
+    inFamily: " en la familia {family}",
+    inGenus: " en el género {genus}",
+    inOrder: " en el orden {order}",
+  },
+  fr: {
+    genus: "{name} est un genre de plantes accepté{family}.",
+    species: "{name} est un nom d’espèce accepté{genus}{family}.",
+    family: "{name} est une famille de plantes acceptée{order}.",
+    named: "Le nom rappelle {person}.",
+    area: "L’aire comprend {area}.",
+    growth: "Les sources décrivent le port ainsi : {size}.",
+    vary: "Le port, les feuilles, les fleurs et les fruits diffèrent selon les espèces.",
+    list: "La liste d’espèces donne les noms acceptés de la source taxonomique.",
+    example: "{name} est un nom d’espèce accepté.",
+    inFamily: " dans la famille des {family}",
+    inGenus: " dans le genre {genus}",
+    inOrder: " dans l’ordre des {order}",
+  },
+  it: {
+    genus: "{name} è un genere di piante accettato{family}.",
+    species: "{name} è un nome di specie accettato{genus}{family}.",
+    family: "{name} è una famiglia di piante accettata{order}.",
+    named: "Il nome ricorda {person}.",
+    area: "L’areale comprende {area}.",
+    growth: "Le fonti descrivono il portamento così: {size}.",
+    vary: "Portamento, foglie, fiori e frutti differiscono tra le specie.",
+    list: "L’elenco delle specie riporta i nomi accettati della fonte tassonomica.",
+    example: "{name} è un nome di specie accettato.",
+    inFamily: " nella famiglia {family}",
+    inGenus: " nel genere {genus}",
+    inOrder: " nell’ordine {order}",
+  },
+};
+
+const REGIONS: { test: RegExp; label: Record<Locale, string> }[] = [
+  { test: /tropics|tropen|trópicos|tropiques|tropici/i, label: { de: "Tropen", en: "tropics", pt: "trópicos", es: "trópicos", fr: "tropiques", it: "tropici" } },
+  { test: /subtropics|subtropen|subtrópicos|subtropicales|subtropicales|subtropicaux|subtropicali/i, label: { de: "Subtropen", en: "subtropics", pt: "subtrópicos", es: "subtrópicos", fr: "subtropiques", it: "subtropicali" } },
+  { test: /\basia\b|asien|ásia|asie/i, label: { de: "Asien", en: "Asia", pt: "Ásia", es: "Asia", fr: "Asie", it: "Asia" } },
+  { test: /africa|afrika|áfrica|afrique/i, label: { de: "Afrika", en: "Africa", pt: "África", es: "África", fr: "Afrique", it: "Africa" } },
+  { test: /america|amerika|américa|amérique/i, label: { de: "Amerika", en: "America", pt: "América", es: "América", fr: "Amérique", it: "America" } },
+  { test: /australia|australien|austrália|australie/i, label: { de: "Australien", en: "Australia", pt: "Austrália", es: "Australia", fr: "Australie", it: "Australia" } },
+  { test: /europe|europa|europe/i, label: { de: "Europa", en: "Europe", pt: "Europa", es: "Europa", fr: "Europe", it: "Europa" } },
+  { test: /polynesia|polynesien|polinésia|polinesia|polynésie/i, label: { de: "Polynesien", en: "Polynesia", pt: "Polinésia", es: "Polinesia", fr: "Polynésie", it: "Polinesia" } },
+];
+
+const LIFE: { test: RegExp; label: Record<Locale, string> }[] = [
+  { test: /\b(trees?|bäume|baum|árvores|árboles|arbres|alberi)\b/i, label: { de: "Bäume", en: "trees", pt: "árvores", es: "árboles", fr: "arbres", it: "alberi" } },
+  { test: /\b(shrubs?|sträucher|strauch|arbustos|arbustes|arbusti)\b/i, label: { de: "Sträucher", en: "shrubs", pt: "arbustos", es: "arbustos", fr: "arbustes", it: "arbusti" } },
+  { test: /\b(lianas?|lianen|liane|trepadeiras|lianes)\b/i, label: { de: "Lianen", en: "lianas", pt: "lianas", es: "lianas", fr: "lianes", it: "liane" } },
+];
+
+function fill(template: string, values: Record<string, string>) {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
+}
+
+function clip(value: string, max: number) {
+  const clean = value.replace(/\s+/g, " ").trim();
+  return clean.length > max ? `${clean.slice(0, max - 1).trim()}…` : clean;
+}
+
+function remember<T>(key: string, value: T, ttl: number) {
+  memory.set(key, { at: Date.now(), ttl, value });
+  return value;
+}
+
+async function cached<T>(key: string, load: () => Promise<T | null>): Promise<T | null> {
+  const hit = memory.get(key);
+  if (hit && Date.now() - hit.at < hit.ttl) return hit.value as T | null;
+  const value = await load();
+  return remember(key, value, value == null ? MISS_MS : SUCCESS_MS);
+}
+
+async function getJson<T>(url: string, timeout: number): Promise<T | null> {
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "application/json", "User-Agent": UA, "Api-User-Agent": UA },
+      signal: AbortSignal.timeout(timeout),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+function wikiTitle(value: string) {
+  return encodeURIComponent(value.trim().replace(/ /g, "_"));
+}
+
+function absolute(url: string | undefined) {
+  if (!url) return null;
+  const full = url.startsWith("//") ? `https:${url}` : url;
+  return full.startsWith("https://") ? full : null;
+}
+
+async function wikiSummary(title: string, language: string): Promise<WikiPage | null> {
+  const key = `wiki:${language}:${title.toLowerCase()}`;
+  return cached(key, async () => {
+    const data = await getJson<{
+      type?: string;
+      title?: string;
+      description?: string;
+      extract?: string;
+      thumbnail?: { source?: string };
+    }>(`https://${language}.wikipedia.org/api/rest_v1/page/summary/${wikiTitle(title)}`, 4500);
+    if (!data || data.type === "disambiguation" || !data.extract) return null;
+    const description = data.description ?? "";
+    const extract = data.extract ?? "";
+    const blob = `${data.title ?? ""} ${description} ${extract.slice(0, 320)}`;
+    if (ANIMAL.test(description) || (ANIMAL.test(blob) && !PLANT.test(description))) return null;
+    const thumbnail = absolute(data.thumbnail?.source);
+    const plant = PLANT.test(description) || PLANT.test(extract.slice(0, 280));
+    if (thumbnail && ANIMAL.test(decodeURIComponent(thumbnail))) return { language, title: data.title || title, description, extract, thumbnail: null, kind: plant ? "plant" : "concept" };
+    return { language, title: data.title || title, description, extract, thumbnail, kind: plant ? "plant" : "concept" };
+  });
+}
+
+async function wikiMedia(title: string, language: string, mode: "plant" | "concept"): Promise<LexiconImage[]> {
+  const key = `media:${language}:${mode}:${title.toLowerCase()}`;
+  return (
+    (await cached(key, async () => {
+      const data = await getJson<{
+        items?: { title?: string; caption?: { text?: string }; srcset?: { src?: string }[] }[];
+      }>(`https://${language}.wikipedia.org/api/rest_v1/page/media-list/${wikiTitle(title)}`, 4500);
+      const images: LexiconImage[] = [];
+      for (const item of data?.items ?? []) {
+        const label = `${item.title ?? ""} ${item.caption?.text ?? ""}`;
+        if (ANIMAL.test(label) || SKIP_IMAGE.test(label)) continue;
+        if (mode === "plant" && /\b(diagram|chart|graph|cladogram|map)\b/i.test(label)) continue;
+        const url = absolute(item.srcset?.[0]?.src);
+        if (!url || ANIMAL.test(decodeURIComponent(url))) continue;
+        images.push({ url, alt: item.caption?.text || title });
+        if (images.length >= 6) break;
+      }
+      return images;
+    })) ?? []
+  );
+}
+
+function regionsOf(text: string, locale: Locale) {
+  const found: string[] = [];
+  for (const region of REGIONS) {
+    if (region.test.test(text) && !found.includes(region.label[locale])) found.push(region.label[locale]);
+  }
+  return found.join(", ");
+}
+
+function sizeOf(text: string, locale: Locale) {
+  const height = text.match(/[^.]{0,48}(\d+(?:[.,]\d+)?(?:\s*(?:–|-|to|bis|a)\s*\d+(?:[.,]\d+)?)?)\s*m\b[^.]{0,48}/i);
+  if (height && /tall|high|height|hoch|höhe|wuchsh|metre|meter|metro|mètre|metri|tree|baum|arbre|árvore|árbol|albero/i.test(height[0])) {
+    return `${height[1].replace(/\s+/g, " ")} m`;
+  }
+  const forms = LIFE.filter((item) => item.test.test(text)).map((item) => item.label[locale]);
+  return forms.length ? forms.join(", ") : "";
+}
+
+function personOf(extract: string) {
+  const match = extract.match(/named after (?:the )?(?:French |German |Swiss |Swedish |Dutch )?botanist ([^.]+)/i) ?? extract.match(/benannt nach ([^.]+)/i);
+  return match ? clip(match[1], 90) : "";
+}
+
+type GbifTaxon = {
+  usageKey?: number;
+  key?: number;
+  canonicalName?: string;
+  rank?: string;
+  status?: string;
+  taxonomicStatus?: string;
+  matchType?: string;
+  kingdom?: string;
+  family?: string;
+  genus?: string;
+  order?: string;
+  genusKey?: number;
+  confidence?: number;
+};
+
+async function gbifMatch(name: string): Promise<TaxonFacts | null> {
+  const key = `gbif:${name.toLowerCase()}`;
+  return cached(key, async () => {
+    const data = await getJson<GbifTaxon>(
+      `https://api.gbif.org/v1/species/match?name=${encodeURIComponent(name)}&kingdom=Plantae&verbose=false`,
+      5000,
+    );
+    if (!data || data.kingdom !== "Plantae" || data.status !== "ACCEPTED") return null;
+    if (data.matchType && data.matchType !== "EXACT") return null;
+    const rank = data.rank === "GENUS" || data.rank === "SPECIES" || data.rank === "FAMILY" ? data.rank : null;
+    if (!rank || !data.canonicalName) return null;
+    const usage = data.usageKey ?? data.key;
+    return {
+      name: data.canonicalName,
+      rank,
+      family: data.family,
+      genus: data.genus,
+      order: data.order,
+      genusKey: rank === "GENUS" ? usage : data.genusKey,
+      species: [],
+      source: "GBIF",
+    };
+  });
+}
+
+async function gbifSpecies(genusKey: number, genus: string): Promise<string[] | null> {
+  const key = `gbif-species:${genusKey}`;
+  return cached(key, async () => {
+    const names = new Set<string>();
+    let offset = 0;
+    for (let page = 0; page < 5; page += 1) {
+      const data = await getJson<{ endOfRecords?: boolean; results?: GbifTaxon[] }>(
+        `https://api.gbif.org/v1/species/${genusKey}/children?limit=300&offset=${offset}`,
+        8000,
+      );
+      const rows = data?.results ?? [];
+      if (!rows.length) break;
+      for (const row of rows) {
+        const scientific = row.canonicalName ?? "";
+        if (row.rank === "SPECIES" && row.taxonomicStatus === "ACCEPTED" && row.kingdom === "Plantae" && scientific.toLowerCase().startsWith(`${genus.toLowerCase()} `)) {
+          names.add(scientific);
+        }
+      }
+      offset += rows.length;
+      if (data?.endOfRecords) break;
+    }
+    return [...names].sort((a, b) => a.localeCompare(b, "en"));
+  });
+}
+
+type PowoRow = { name?: string; family?: string; rank?: string; accepted?: boolean; snippet?: string };
+
+async function powoFacts(name: string): Promise<TaxonFacts | null> {
+  const key = `powo:${name.toLowerCase()}`;
+  return cached(key, async () => {
+    const data = await getJson<{ results?: PowoRow[] }>(
+      `https://powo.science.kew.org/api/2/search?q=${encodeURIComponent(name)}&f=accepted,genera`,
+      4000,
+    );
+    const row = data?.results?.find((item) => item.accepted !== false && item.rank?.toLowerCase() === "genus" && item.name?.toLowerCase() === name.toLowerCase());
+    if (!row?.name) return null;
+    return { name: row.name, rank: "GENUS", family: row.family, genus: row.name, species: [], source: "POWO" };
+  });
+}
+
+function scientificName(query: string) {
+  const tokens = query
+    .replace(/[×*]/g, " ")
+    .replace(/[(),:;]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  if (tokens.length >= 2 && /^[A-Za-z][A-Za-z-]{2,}$/.test(tokens[0]) && /^[a-z][a-z-]{3,}$/i.test(tokens[1])) {
+    const genus = tokens[0][0].toUpperCase() + tokens[0].slice(1).toLowerCase();
+    return `${genus} ${tokens[1].toLowerCase()}`;
+  }
+  if (tokens.length === 1 && /^[A-Za-z][A-Za-z-]{3,}$/.test(tokens[0])) {
+    return tokens[0][0].toUpperCase() + tokens[0].slice(1).toLowerCase();
+  }
+  return null;
+}
+
+function bareEpithet(query: string, locale: Locale) {
+  const named = explainBotanicalName(query, locale);
+  return Boolean(named && !named.sparse && named.italic && !named.term.includes(" "));
+}
+
+function exampleNames(species: string[]) {
+  const preferred = species.filter((name) => / (mangostana|indica|edulis|officinalis|communis|uniflora|cauliflora)\b/i.test(name));
+  const picked = [...preferred, ...species].filter((name, index, all) => all.indexOf(name) === index).slice(0, 3);
+  return picked;
+}
+
+function prose(locale: Locale, taxon: TaxonFacts, extract: string) {
+  const copy = COPY[locale];
+  const family = taxon.family ? fill(copy.inFamily, { family: taxon.family }) : "";
+  const genus = taxon.rank === "SPECIES" && taxon.genus ? fill(copy.inGenus, { genus: taxon.genus }) : "";
+  const order = taxon.order ? fill(copy.inOrder, { order: taxon.order }) : "";
+  const lead =
+    taxon.rank === "GENUS"
+      ? fill(copy.genus, { name: taxon.name, family })
+      : taxon.rank === "SPECIES"
+        ? fill(copy.species, { name: taxon.name, genus, family })
+        : fill(copy.family, { name: taxon.name, order });
+  const person = personOf(extract);
+  const definition = clip(person ? `${lead} ${fill(copy.named, { person })}` : lead, 700);
+  const area = regionsOf(extract, locale);
+  const size = sizeOf(extract, locale);
+  const context = clip(
+    [area ? fill(copy.area, { area }) : "", size ? fill(copy.growth, { size }) : copy.vary, taxon.rank === "GENUS" ? copy.list : ""]
+      .filter(Boolean)
+      .join(" "),
+    900,
+  );
+  return { definition, context, area, size };
+}
+
+export async function enrichLexicon(query: string, locale: Locale, base: LexiconExplanation, entry: LexiconEntry | null): Promise<LexiconExplanation> {
+  const cacheKey = `dossier2:${locale}:${query.trim().toLowerCase()}`;
+  const stored = memory.get(cacheKey);
+  if (stored && Date.now() - stored.at < stored.ttl) return stored.value as LexiconExplanation;
+
+  const epithet = bareEpithet(query, locale);
+  const scientific = entry || epithet ? null : scientificName(base.term.includes(" ") ? base.term : query);
+  const titles = [
+    ...(entry ? [entry.term[locale], entry.wiki ?? ""] : []),
+    ...(explainBotanicalName(query, locale)?.imageQueries ?? []),
+    scientific ?? "",
+    entry || scientific || epithet ? "" : query,
+  ].filter(Boolean);
+
+  let page: WikiPage | null = null;
+  let english: WikiPage | null = null;
+  for (const title of [...new Set(titles)]) {
+    const local = locale === "en" ? null : await wikiSummary(title, locale);
+    const en = await wikiSummary(title, "en");
+    if (en) english = english ?? en;
+    const candidate = local?.kind === "plant" ? local : local ?? (en?.kind === "plant" ? en : en);
+    if (candidate && (!page || (candidate.language === locale && page.language !== locale))) page = candidate;
+    if (page?.language === locale && page.kind === "plant") break;
+  }
+
+  const [powo, gbif] = scientific ? await Promise.all([powoFacts(scientific), gbifMatch(scientific)]) : [null, null];
+  const taxon = gbif ? { ...gbif, family: powo?.family || gbif.family } : powo;
+  let species: string[] = [];
+  const genusName = taxon?.rank === "GENUS" ? taxon.name : taxon?.genus;
+  if (taxon?.genusKey && genusName && (taxon.rank === "GENUS" || taxon.rank === "SPECIES")) {
+    species = (await gbifSpecies(taxon.genusKey, genusName)) ?? [];
+  }
+
+  const media = page ? await wikiMedia(page.title, page.language, page.kind) : [];
+  const images: LexiconImage[] = [];
+  const seen = new Set<string>();
+  const push = (url: string | null, alt: string) => {
+    if (!url || seen.has(url)) return;
+    seen.add(url);
+    images.push({ url, alt });
+  };
+  if (page?.thumbnail && !(page.kind === "plant" && ANIMAL.test(decodeURIComponent(page.thumbnail)))) push(page.thumbnail, page.title);
+  for (const image of media) push(image.url, image.alt);
+
+  const aligned = Boolean(
+    page &&
+      [query, entry?.term[locale] ?? "", entry?.wiki ?? "", scientific ?? ""]
+        .filter(Boolean)
+        .some((item) => page.title.toLowerCase() === item.toLowerCase() || page.title.toLowerCase().startsWith(item.toLowerCase())),
+  );
+  const localeExtract = aligned && page && page.language === locale ? page.extract : "";
+  const anyExtract = [localeExtract, aligned && english ? english.extract : ""].filter(Boolean).join(" ");
+  const profile: LexiconProfile = {};
+  if (aligned && page?.description && page.language === locale) profile.summary = clip(page.description, 180);
+  if (taxon?.family) profile.family = taxon.family;
+  if (taxon?.rank === "GENUS" && species.length) profile.acceptedSpecies = species.length;
+  const area = regionsOf(`${localeExtract} ${anyExtract}`, locale);
+  const size = sizeOf(`${localeExtract} ${anyExtract}`, locale);
+  if (area) profile.distribution = area;
+  if (size) profile.size = size;
+
+  const sources = [...(page && (aligned || images.length) ? ["Wikipedia"] : []), ...(powo ? ["POWO"] : []), ...(gbif ? ["GBIF"] : [])];
+  let next: LexiconExplanation = {
+    ...base,
+    images: images.slice(0, 6),
+    imageUrl: images[0]?.url ?? null,
+    imageAlt: images[0]?.alt || base.term,
+    profile: Object.keys(profile).length ? profile : undefined,
+    species: species.length ? species : undefined,
+    sources: sources.length ? sources : undefined,
+  };
+
+  if (taxon && base.sparse) {
+    const spoken = prose(locale, taxon, localeExtract || anyExtract);
+    const definition = localeExtract ? clip(localeExtract.split(/(?<=[.!?])\s+/).slice(0, 2).join(" "), 700) : spoken.definition;
+    const examples = exampleNames(species).map((name) => fill(COPY[locale].example, { name }));
+    next = {
+      ...next,
+      term: taxon.name,
+      definition: definition || spoken.definition,
+      context: spoken.context || base.context,
+      examples: examples.length ? examples : base.examples,
+      topic: "name",
+      italic: true,
+      sparse: false,
+    };
+  } else if (localeExtract && !base.sparse) {
+    const extra = clip(localeExtract, 700);
+    if (!base.context.includes(extra.slice(0, 48))) next = { ...next, context: clip(`${base.context} ${extra}`, 1200) };
+  }
+
+  return remember(cacheKey, next, sources.length ? SUCCESS_MS : MISS_MS);
+}

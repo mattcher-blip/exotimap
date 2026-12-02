@@ -244,13 +244,14 @@ function LexiconModal({
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-5">
-          <TermImage url={data?.imageUrl ?? null} alt={data?.imageAlt || title} label={t.lexicon.imageLabel} italic={Boolean(data?.italic)} />
+          <Figure data={data} title={title} label={t.lexicon.imageLabel} gallery={t.lexicon.dossier.gallery} />
           {status === "loading" ? <p className="mt-4 text-sm text-muted">{t.lexicon.loading}</p> : null}
           {notice ? <p className="mt-4 text-sm text-gold">{notice}</p> : null}
           {data ? (
             <div className="mt-5 space-y-5">
+              <Profile data={data} />
               <p className="text-xs font-semibold tracking-wide text-muted uppercase">
-                {data.source === "model" ? t.lexicon.sourceModel : t.lexicon.sourceLexicon}
+                {data.sources?.length ? `${t.lexicon.dossier.sources}: ${data.sources.join(" · ")}` : data.source === "model" ? t.lexicon.sourceModel : t.lexicon.sourceLexicon}
               </p>
               <section>
                 <h3 className="text-sm font-semibold text-ink">{data.topic === "name" ? t.lexicon.sections.meaning : t.lexicon.sections.definition}</h3>
@@ -284,12 +285,103 @@ function LexiconModal({
                   </ul>
                 </section>
               ) : null}
+              {data.species?.length ? <SpeciesList names={data.species} onOpen={onRelated} /> : null}
               <p className="text-xs leading-relaxed text-muted">{t.lexicon.note}</p>
             </div>
           ) : null}
         </div>
       </div>
     </div>
+  );
+}
+
+function Figure({ data, title, label, gallery }: { data: LexiconExplanation | null; title: string; label: string; gallery: string }) {
+  const images = data?.images?.length ? data.images : data?.imageUrl ? [{ url: data.imageUrl, alt: data.imageAlt }] : [];
+  const [index, setIndex] = useState(0);
+  useEffect(() => setIndex(0), [data?.term]);
+  const current = images[index] ?? images[0];
+  return (
+    <div>
+      <TermImage url={current?.url ?? null} alt={current?.alt || data?.imageAlt || title} label={label} italic={Boolean(data?.italic)} />
+      {images.length > 1 ? (
+        <ul className="mt-2 flex gap-2 overflow-x-auto" aria-label={gallery}>
+          {images.map((image, imageIndex) => (
+            <li key={image.url} className="shrink-0">
+              <button
+                type="button"
+                onClick={() => setIndex(imageIndex)}
+                className={`h-14 w-14 overflow-hidden rounded-xl border ${imageIndex === index ? "border-forest" : "border-line"}`}
+                aria-label={image.alt}
+              >
+                <img src={image.url} alt="" className="h-full w-full object-cover" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function Profile({ data }: { data: LexiconExplanation }) {
+  const { t } = usePrefs();
+  const dossier = t.lexicon.dossier;
+  const profile = data.profile;
+  const facts = [
+    profile?.summary ? [dossier.summary, profile.summary] : null,
+    profile?.family ? [dossier.family, profile.family] : null,
+    typeof profile?.acceptedSpecies === "number" ? [dossier.accepted, String(profile.acceptedSpecies)] : null,
+    profile?.distribution ? [dossier.distribution, profile.distribution] : null,
+    profile?.size ? [dossier.size, profile.size] : null,
+  ].filter((item): item is [string, string] => Boolean(item));
+  if (!facts.length) return null;
+  return (
+    <section>
+      <h3 className="text-sm font-semibold text-ink">{dossier.profile}</h3>
+      <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {facts.map(([label, value]) => (
+          <div key={label} className="rounded-2xl border border-line px-3 py-2">
+            <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">{label}</dt>
+            <dd className="mt-0.5 text-sm leading-snug text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function SpeciesList({ names, onOpen }: { names: string[]; onOpen: (term: string) => void }) {
+  const { t } = usePrefs();
+  const [filter, setFilter] = useState("");
+  const needle = filter.trim().toLowerCase();
+  const shown = needle ? names.filter((name) => name.toLowerCase().includes(needle)) : names;
+  return (
+    <section>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-semibold text-ink">{t.lexicon.dossier.species}</h3>
+        <p className="text-xs text-muted">{names.length}</p>
+      </div>
+      <input
+        value={filter}
+        onChange={(event) => setFilter(event.target.value)}
+        placeholder={t.lexicon.dossier.filter}
+        className="mt-2 min-h-10 w-full rounded-full border border-line bg-transparent px-4 text-sm text-ink outline-none placeholder:text-muted focus:outline-none focus:ring-0"
+        aria-label={t.lexicon.dossier.filter}
+      />
+      {shown.length ? (
+        <ul className="mt-2 max-h-52 space-y-1 overflow-y-auto pr-1">
+          {shown.map((name) => (
+            <li key={name}>
+              <button type="button" onClick={() => onOpen(name)} className="italic text-sm text-forest hover:text-leaf">
+                {name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-muted">{t.lexicon.dossier.empty}</p>
+      )}
+    </section>
   );
 }
 
