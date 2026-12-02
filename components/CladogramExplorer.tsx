@@ -143,7 +143,7 @@ export function CladogramExplorer() {
     setSearchOpen(false);
     setActiveHit(0);
     const current = viewRef.current;
-    const k = clamp(Math.max(current.k, w < 640 ? 0.9 : 1.2), MIN_K, MAX_K);
+    const k = clamp(Math.max(current.k, w < 640 ? 1.15 : 1.25), MIN_K, MAX_K);
     const reserveX = w >= 640 ? 300 : 0;
     const reserveY = w < 640 ? Math.min(h * 0.38, 280) : 0;
     animateTo({
@@ -380,7 +380,7 @@ export function CladogramExplorer() {
               aria-controls="taxon-search-list"
               aria-autocomplete="list"
               value={query}
-              placeholder="Name, Synonym, Trivialname…"
+              placeholder="Name, Autor, Synonym, Trivialname…"
               autoComplete="off"
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -506,6 +506,7 @@ export function CladogramExplorer() {
                 const active = node.id === selected;
                 const onPath = pathIds.has(node.id);
                 const show = visibleLabels.has(node.id);
+                const showCommon = node.common !== node.name;
                 const italic = italicName(node.rank);
                 const hit = Math.min(18, Math.max(8, CLADOGRAM.leafGap * view.k * 0.42)) / view.k;
                 const dot = (active ? 6.5 : 4.6) / view.k;
@@ -558,7 +559,7 @@ export function CladogramExplorer() {
                       <g transform={`translate(${node.x} ${node.y}) scale(${1 / view.k})`}>
                         <text
                           x={14}
-                          y={node.tip ? -6 : -40}
+                          y={node.tip ? (showCommon ? -6 : 4) : showCommon ? -40 : -28}
                           fill={labelFill}
                           fontSize="14"
                           fontStyle={italic ? "italic" : "normal"}
@@ -566,15 +567,17 @@ export function CladogramExplorer() {
                         >
                           {node.name}
                         </text>
-                        <text
-                          x={14}
-                          y={node.tip ? 12 : -20}
-                          fill="#3c5348"
-                          fontSize="12"
-                          fontFamily="var(--font-source), sans-serif"
-                        >
-                          {node.common}
-                        </text>
+                        {showCommon ? (
+                          <text
+                            x={14}
+                            y={node.tip ? 12 : -20}
+                            fill="#3c5348"
+                            fontSize="12"
+                            fontFamily="var(--font-source), sans-serif"
+                          >
+                            {node.common}
+                          </text>
+                        ) : null}
                       </g>
                     ) : null}
                   </g>

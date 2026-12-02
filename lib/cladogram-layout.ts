@@ -39,9 +39,19 @@ export type CladogramModel = {
 
 const MAX_MYA = 480;
 const X_START = 168;
-const X_END = 1680;
+const X_END = 3720;
 const Y_START = 132;
-const LEAF_GAP = 86;
+/** Ab hier wird die Zeitachse gestreckt, damit die jungen Eugenia-Ränge Platz haben. */
+const RECENT_MYA = 80;
+const DEEP_FRACTION = 0.36;
+
+function leafGapFor(leafCount: number) {
+  const readableScale = 1.15;
+  const clearancePx = 128;
+  const base = Math.ceil(clearancePx / readableScale);
+  const extra = Math.round(Math.min(18, leafCount / 8));
+  return base + extra;
+}
 
 const TIME_MARKS: { id: string; mya: number; label: string }[] = [
   { id: "m400", mya: 400, label: "400" },
@@ -52,7 +62,19 @@ const TIME_MARKS: { id: string; mya: number; label: string }[] = [
 ];
 
 function xOf(mya: number) {
-  return X_START + ((MAX_MYA - mya) / MAX_MYA) * (X_END - X_START);
+  const width = X_END - X_START;
+  if (mya >= RECENT_MYA) {
+    const t = (MAX_MYA - mya) / (MAX_MYA - RECENT_MYA);
+    return X_START + t * width * DEEP_FRACTION;
+  }
+  const t = (RECENT_MYA - mya) / RECENT_MYA;
+  return X_START + width * DEEP_FRACTION + t * width * (1 - DEEP_FRACTION);
+}
+
+function tipCount(taxon: TaxonRecord): number {
+  const children = childrenOf(taxon.id);
+  if (children.length === 0) return 1;
+  return children.reduce((sum, child) => sum + tipCount(child), 0);
 }
 
 function roundedBranch(x1: number, y1: number, elbow: number, x2: number, y2: number) {
@@ -103,6 +125,8 @@ function layoutTree(): CladogramModel {
   }
   const nodes: CladeNode[] = [];
   const edges: CladeEdge[] = [];
+  const leafCount = tipCount(roots[0]);
+  const LEAF_GAP = leafGapFor(leafCount);
   let leaf = 0;
 
   function walk(taxon: TaxonRecord, parentMya: number): Built {
@@ -124,7 +148,7 @@ function layoutTree(): CladogramModel {
 
     const minChildX = Math.min(...built.map((child) => child.x));
     const gap = Math.max(0, minChildX - x);
-    const offset = Math.max(8, Math.min(gap * 0.42, 90, Math.max(8, gap - 8)));
+    const offset = Math.max(8, Math.min(gap * 0.42, 140, Math.max(8, gap - 8)));
     const elbow = x + offset;
     for (const child of built) {
       edges.push({
@@ -197,7 +221,7 @@ export function wantsLabel(node: CladeNode, scale: number, highlighted = false) 
   if (scale >= 0.58 && priority >= 62) return true;
   if (scale >= 0.9 && priority >= 46) return true;
   if (scale >= 1.15 && priority >= 30) return true;
-  return scale >= 1.4;
+  return scale >= 1.15;
 }
 
 export function taxonOf(id: string) {

@@ -14,6 +14,11 @@ import {
   type TaxonRecord,
 } from "@/lib/cladogramData";
 
+const DWC_STATUS: Record<"accepted" | "synonym", string> = {
+  accepted: "Akzeptiert",
+  synonym: "Synonym",
+};
+
 export type PanelTab = "overview" | "graft";
 
 const STATUS_CLASS: Record<GraftingStatus, string> = {
@@ -37,6 +42,33 @@ function Field({ label, value }: { label: string; value?: string }) {
       <span className="text-muted">{label}: </span>
       <span className="text-ink">{value}</span>
     </p>
+  );
+}
+
+function DarwinCoreDetails({ taxon }: { taxon: TaxonRecord }) {
+  const dwc = taxon.dwc;
+  if (!dwc) return null;
+  const rows = [
+    ["Wissenschaftlicher Name", dwc.scientificName],
+    ["Autor", dwc.scientificNameAuthorship],
+    ["Status", dwc.taxonomicStatus ? DWC_STATUS[dwc.taxonomicStatus] : undefined],
+    ["Akzeptierter Name", dwc.acceptedNameUsage],
+    ["Referenz-ID", dwc.taxonID],
+    ["Nomenklatur-Code", dwc.nomenclaturalCode],
+  ].filter((row): row is [string, string] => Boolean(row[1]));
+  if (rows.length === 0) return null;
+  return (
+    <details className="rounded-2xl border border-line bg-cream/80 px-3 py-2 text-xs leading-relaxed text-muted">
+      <summary className="cursor-pointer font-semibold text-forest">Taxonomische Metadaten (Darwin Core)</summary>
+      <dl className="mt-2 space-y-1">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt className="inline text-muted">{label}: </dt>
+            <dd className="inline text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }
 
@@ -91,7 +123,8 @@ export function TaxonPanel({
       taxon.origin ||
       taxon.growthHabit ||
       taxon.minTempC ||
-      taxon.fruitNotes,
+      taxon.fruitNotes ||
+      taxon.dwc,
   );
 
   return (
@@ -174,6 +207,7 @@ export function TaxonPanel({
               {hasProfile ? null : (
                 <p className="text-muted">Für diesen Knoten sind noch keine weiteren Angaben hinterlegt.</p>
               )}
+              <DarwinCoreDetails taxon={taxon} />
             </>
           ) : (
             <>
