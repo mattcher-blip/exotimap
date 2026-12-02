@@ -54,6 +54,10 @@ export type Dictionary = {
     zoomOut: string;
     zoomIn: string;
     reset: string;
+    globe: string;
+    tree: string;
+    viewMode: string;
+    globeLabel: string;
     searchLabel: string;
     searchPlaceholder: string;
     noHit: string;
@@ -209,6 +213,10 @@ function de(): Dictionary {
       zoomOut: "Verkleinern",
       zoomIn: "Vergrößern",
       reset: "Ansicht zurücksetzen",
+      globe: "Globus",
+      tree: "Baum",
+      viewMode: "Ansicht",
+      globeLabel: "Drehbarer Kladogramm-Globus. Die Basis liegt am Südpol, die Arten weiter nördlich. Ziehen zum Drehen, Mausrad oder zwei Finger zum Zoomen.",
       searchLabel: "Taxon suchen",
       searchPlaceholder: "Familie, Gattung oder Artname suchen …",
       noHit: "Kein Treffer im Beispielkladogramm.",
@@ -462,6 +470,10 @@ function en(): Dictionary {
       zoomOut: "Zoom out",
       zoomIn: "Zoom in",
       reset: "Reset the view",
+      globe: "Globe",
+      tree: "Tree",
+      viewMode: "View",
+      globeLabel: "Rotatable cladogram globe. The base is at the south pole, species lie further north. Drag to rotate, use the wheel or two fingers to zoom.",
       searchLabel: "Search for a taxon",
       searchPlaceholder: "Search for a family, genus or species …",
       noHit: "No match in this sample cladogram.",
@@ -612,6 +624,10 @@ function pt(): Dictionary {
       zoomOut: "Afastar",
       zoomIn: "Aproximar",
       reset: "Repor a vista",
+      globe: "Globo",
+      tree: "Árvore",
+      viewMode: "Vista",
+      globeLabel: "Globo cladístico rotativo. A base fica no polo sul e as espécies mais a norte. Arraste para rodar, use a roda ou dois dedos para ampliar.",
       searchLabel: "Procurar um táxon",
       searchPlaceholder: "Procurar família, género ou espécie …",
       noHit: "Nenhuma correspondência neste cladograma de exemplo.",
@@ -762,6 +778,10 @@ function es(): Dictionary {
       zoomOut: "Alejar",
       zoomIn: "Acercar",
       reset: "Restablecer la vista",
+      globe: "Globo",
+      tree: "Árbol",
+      viewMode: "Vista",
+      globeLabel: "Globo cladístico giratorio. La base está en el polo sur y las especies más al norte. Arrastre para girar, use la rueda o dos dedos para ampliar.",
       searchLabel: "Buscar un taxón",
       searchPlaceholder: "Buscar familia, género o especie …",
       noHit: "Ninguna coincidencia en este cladograma de ejemplo.",
@@ -912,6 +932,10 @@ function fr(): Dictionary {
       zoomOut: "Réduire",
       zoomIn: "Agrandir",
       reset: "Réinitialiser la vue",
+      globe: "Globe",
+      tree: "Arbre",
+      viewMode: "Vue",
+      globeLabel: "Globe cladistique rotatif. La base est au pôle sud, les espèces plus au nord. Glissez pour tourner, molette ou deux doigts pour zoomer.",
       searchLabel: "Chercher un taxon",
       searchPlaceholder: "Chercher une famille, un genre ou une espèce …",
       noHit: "Aucun résultat dans ce cladogramme d’exemple.",
@@ -1062,6 +1086,10 @@ function it(): Dictionary {
       zoomOut: "Riduci",
       zoomIn: "Ingrandisci",
       reset: "Reimposta la vista",
+      globe: "Globo",
+      tree: "Albero",
+      viewMode: "Vista",
+      globeLabel: "Globo cladistico ruotabile. La base è al polo sud, le specie più a nord. Trascinate per ruotare, rotella o due dita per lo zoom.",
       searchLabel: "Cerca un taxon",
       searchPlaceholder: "Cerca famiglia, genere o specie …",
       noHit: "Nessun risultato in questo cladogramma di esempio.",

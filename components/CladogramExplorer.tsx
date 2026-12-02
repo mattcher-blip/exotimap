@@ -16,7 +16,11 @@ import {
   wantsLabel,
   type CladogramModel,
 } from "@/lib/cladogram-layout";
+import { CladogramGlobe, type GlobeHandle } from "@/components/CladogramGlobe";
 import { TaxonPanel, type PanelTab } from "@/components/TaxonPanel";
+
+type CladogramView = "globe" | "tree";
+const VIEW_KEY = "exotimap-cladogram-view";
 
 type View = { x: number; y: number; k: number };
 
@@ -155,6 +159,52 @@ function bannerStations(stations: { id: string; t: number }[], locale: UiLang): 
   return unique;
 }
 
+function ViewSwitch({
+  mode,
+  onChange,
+  labels,
+}: {
+  mode: CladogramView;
+  onChange: (mode: CladogramView) => void;
+  labels: Dictionary["cladogram"];
+}) {
+  const items = [
+    { id: "globe" as const, text: labels.globe },
+    { id: "tree" as const, text: labels.tree },
+  ];
+  return (
+    <div className="surface inline-flex shrink-0 overflow-hidden rounded-full" role="group" aria-label={labels.viewMode}>
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          aria-pressed={mode === item.id}
+          onClick={() => onChange(item.id)}
+          className={`inline-flex min-h-10 items-center gap-1 px-2 text-xs font-semibold sm:min-h-11 sm:px-3 sm:text-sm ${
+            mode === item.id ? "bg-forest text-paper" : "text-forest"
+          }`}
+        >
+          {item.id === "globe" ? (
+            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <ellipse cx="12" cy="12" rx="3.2" ry="8" fill="none" stroke="currentColor" strokeWidth="1.3" />
+              <path d="M4 12h16M6.2 8h11.6M6.2 16h11.6" fill="none" stroke="currentColor" strokeWidth="1.3" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+              <path d="M12 20V8M12 14H7M12 10h5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <circle cx="12" cy="6" r="1.6" fill="currentColor" />
+              <circle cx="7" cy="14" r="1.6" fill="currentColor" />
+              <circle cx="17" cy="10" r="1.6" fill="currentColor" />
+            </svg>
+          )}
+          <span className="max-sm:sr-only">{item.text}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function ZoomGroup({
   onOut,
   onIn,
@@ -197,6 +247,9 @@ export function CladogramExplorer() {
   const rideRef = useRef<ActiveRide | null>(null);
   const pendingRide = useRef<string | null>(null);
   const didInit = useRef(false);
+  const globeRef = useRef<GlobeHandle>(null);
+  const modeRef = useRef<CladogramView>("globe");
+  const globeRiding = useRef(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ dist: number; cx: number; cy: number } | null>(null);
   const dragRef = useRef<{
@@ -220,8 +273,22 @@ export function CladogramExplorer() {
   const [activeHit, setActiveHit] = useState(0);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [streetId, setStreetId] = useState<string | null>(null);
+  const [mode, setMode] = useState<CladogramView>("globe");
+  const [modeReady, setModeReady] = useState(false);
+  modeRef.current = mode;
   const [stations, setStations] = useState<RideStation[]>([]);
   const [marker, setMarker] = useState<{ x: number; y: number; t: number } | null>(null);
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem(VIEW_KEY);
+    if (stored === "tree" || stored === "globe") setMode(stored);
+    setModeReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!modeReady) return;
+    window.localStorage.setItem(VIEW_KEY, mode);
+  }, [mode, modeReady]);
 
   const model = useMemo(() => layoutTree(collapsed), [collapsed]);
   const modelIndex = useMemo(() => new Map(model.nodes.map((node) => [node.id, node])), [model]);
@@ -262,11 +329,15 @@ export function CladogramExplorer() {
     setSearchOpen(false);
     setActiveHit(0);
     if (openAncestors(id, "focus")) return;
+    if (modeRef.current === "globe") {
+      globeRef.current?.lookAt(id);
+      return;
+    }
     frameNode(id);
   }
 
   function toggleBranch(id: string) {
-    if (rideRef.current) cancelRide();
+    if (rideRef.current || globeRiding.current) cancelRide();
     const closing = !collapsed.has(id);
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -281,6 +352,7 @@ export function CladogramExplorer() {
   }
 
   useEffect(() => {
+    if (mode !== "tree") return;
     const frame = frameRef.current;
     if (!frame) return;
     let active = true;
@@ -322,9 +394,13 @@ export function CladogramExplorer() {
       if (animRef.current) cancelAnimationFrame(animRef.current);
       if (rideFrame.current) cancelAnimationFrame(rideFrame.current);
     };
-  }, []);
+  }, [mode]);
 
   function zoomBy(factor: number) {
+    if (modeRef.current === "globe") {
+      globeRef.current?.zoomBy(factor);
+      return;
+    }
     const { w, h } = sizeRef.current;
     if (w === 0 || h === 0) return;
     if (rideRef.current) rideRef.current.follow = false;
@@ -333,6 +409,10 @@ export function CladogramExplorer() {
   }
 
   function resetView() {
+    if (modeRef.current === "globe") {
+      globeRef.current?.reset();
+      return;
+    }
     const { w, h } = sizeRef.current;
     if (w === 0 || h === 0) return;
     if (rideRef.current) rideRef.current.follow = false;
@@ -376,6 +456,8 @@ export function CladogramExplorer() {
   function cancelRide() {
     rideRef.current = null;
     pendingRide.current = null;
+    globeRiding.current = false;
+    globeRef.current?.stop();
     stopRideLoop();
     setMarker(null);
     setStreetId(null);
@@ -384,12 +466,14 @@ export function CladogramExplorer() {
 
   function arrive(id: string, follow: boolean) {
     rideRef.current = null;
+    globeRiding.current = false;
     stopRideLoop();
     setMarker(null);
     setStreetId(id);
     setSelected(id);
     setTab("overview");
-    if (follow) frameNode(id);
+    if (!follow || modeRef.current === "globe") return;
+    frameNode(id);
   }
 
   function launchRide(id: string) {
@@ -434,15 +518,32 @@ export function CladogramExplorer() {
     );
   }
 
+  function launchGlobeRide(id: string) {
+    const route = streetRoute(model, id);
+    globeRiding.current = true;
+    setStations(bannerStations(route.stations, locale));
+    setStreetId(id);
+    setSelected(null);
+    globeRef.current?.play(id);
+  }
+
+  function changeMode(next: CladogramView) {
+    if (next === modeRef.current) return;
+    cancelRide();
+    setMode(next);
+  }
+
   function startRide(id: string) {
     rideRef.current = null;
     stopRideLoop();
+    globeRef.current?.stop();
     setMarker(null);
     setSearchOpen(false);
     setSelected(null);
     setTab("overview");
     if (openAncestors(id, "ride")) return;
-    launchRide(id);
+    if (modeRef.current === "globe") launchGlobeRide(id);
+    else launchRide(id);
   }
 
   function runSearch() {
@@ -559,13 +660,15 @@ export function CladogramExplorer() {
     if (rideId && modelIndex.has(rideId)) {
       pendingRide.current = null;
       pendingFocus.current = null;
-      launchRide(rideId);
+      if (modeRef.current === "globe") launchGlobeRide(rideId);
+      else launchRide(rideId);
       return;
     }
     const id = pendingFocus.current;
     if (!id || !modelIndex.has(id)) return;
     pendingFocus.current = null;
-    frameNode(id);
+    if (modeRef.current === "globe") globeRef.current?.lookAt(id);
+    else frameNode(id);
     // frameNode and launchRide close over the layout from this render. The effect should run once, after that layout commits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelIndex]);
@@ -623,6 +726,7 @@ export function CladogramExplorer() {
         )}
         search={
           <div className="flex w-full min-w-0 max-w-full items-center gap-2">
+            <ViewSwitch mode={mode} onChange={changeMode} labels={t.cladogram} />
             <div ref={searchRef} className="relative w-0 min-w-0 flex-1">
               <label htmlFor="taxon-search" className="sr-only">
                 {t.cladogram.searchLabel}
@@ -708,6 +812,24 @@ export function CladogramExplorer() {
       />
 
       <div className="relative min-h-0 flex-1">
+        {mode === "globe" ? (
+          <CladogramGlobe
+            ref={globeRef}
+            model={model}
+            locale={locale}
+            streetId={streetId}
+            selected={selected}
+            pathIds={pathIds}
+            species={t.cladogram.species}
+            groups={t.cladogram.groups}
+            label={t.cladogram.globeLabel}
+            onOpen={focusNode}
+            onToggle={toggleBranch}
+            onProgress={(progress) => setMarker({ x: 0, y: 0, t: progress })}
+            onDone={(id) => arrive(id, true)}
+          />
+        ) : null}
+        {mode === "tree" ? (
         <div
           ref={frameRef}
           className={`h-full w-full touch-none select-none ${grabbing ? "cursor-grabbing" : "cursor-grab"} ${ready ? "opacity-100" : "opacity-0"}`}
@@ -900,6 +1022,7 @@ export function CladogramExplorer() {
             </g>
           </svg>
         </div>
+        ) : null}
 
         {marker && stations.length > 0 ? (
           <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center px-3">
@@ -925,6 +1048,10 @@ export function CladogramExplorer() {
               <button
                 type="button"
                 onClick={() => {
+                  if (modeRef.current === "globe") {
+                    globeRef.current?.finish();
+                    return;
+                  }
                   const ride = rideRef.current;
                   if (ride) arrive(ride.targetId, ride.follow);
                 }}
