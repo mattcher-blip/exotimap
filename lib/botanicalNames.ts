@@ -1535,51 +1535,51 @@ const GENUS_FRAME: Record<Locale, { definition: string; unknown: string; example
 
 const UNKNOWN_EPITHET: Record<Locale, { definition: string; context: string; examples: [string, string] }> = {
   de: {
-    definition: "{name} hat die Form eines Artepithetons, des zweiten Wortes im Artnamen. Die Wortwurzel ist im lokalen Lexikon nicht hinterlegt, deshalb wird keine Herkunft erfunden.",
-    context: "Ein Artepitheton nennt oft ein Merkmal, einen Ort oder eine Person. Welche Pflanze gemeint ist, entscheidet die Gattung davor. Endungen wie -ensis sind häufig Herkunftsangaben.",
+    definition: "{name} ist ein Artepitheton, das zweite Wort eines wissenschaftlichen Artnamens. Es wird kleingeschrieben.",
+    context: "In einer Artbeschreibung steht es hinter dem Gattungsnamen und kann ein Merkmal, einen Ort oder eine Person meinen, oft an Blatt, Spross, Blüte, Frucht oder am Herbarbeleg. Ohne die Gattung davor benennt es keine Art.",
     examples: [
-      "Eugenia uniflora zeigt ein Blüten-Epitheton bei einer Kirschmyrte.",
-      "Plinia cauliflora zeigt ein Epitheton für stammbürtige Blüten.",
+      "Der vollständige Artname setzt die Gattung davor, nach dem Muster Gattung {name}.",
+      "Welche Pflanze gemeint ist, entscheidet erst dieser Gattungsname.",
     ],
   },
   en: {
-    definition: "{name} has the form of a specific epithet, the second word of a species name. Its root is not stored in the local lexicon, so no origin is invented.",
-    context: "A specific epithet often names a feature, a place or a person. Which plant is meant is decided by the genus in front. Endings such as -ensis are often statements of origin.",
+    definition: "{name} is a specific epithet, the second word of a scientific species name. It is written in lower case.",
+    context: "In a species description it follows the genus and may name a feature, a place or a person, often of the leaf, shoot, flower, fruit or the herbarium specimen. Without the genus in front it does not name a species.",
     examples: [
-      "Eugenia uniflora shows a flower epithet on a cherry myrtle.",
-      "Plinia cauliflora shows an epithet for flowers borne on the trunk.",
+      "The full species name places the genus in front, on the pattern genus {name}.",
+      "Which plant is meant is decided only by that genus name.",
     ],
   },
   pt: {
-    definition: "{name} tem a forma de um epíteto específico, a segunda palavra do nome da espécie. A raiz não está no léxico local, por isso não se inventa uma origem.",
-    context: "Um epíteto específico nomeia muitas vezes um traço, um lugar ou uma pessoa. Qual a planta, decide o género à frente. Terminações como -ensis são muitas vezes origens.",
+    definition: "{name} é um epíteto específico, a segunda palavra de um nome científico de espécie. Escreve-se em minúsculas.",
+    context: "Numa descrição de espécie fica atrás do género e pode nomear um traço, um lugar ou uma pessoa, muitas vezes na folha, no rebento, na flor, no fruto ou no exemplar de herbário. Sem o género à frente não designa uma espécie.",
     examples: [
-      "Eugenia uniflora mostra um epíteto floral numa pitanga.",
-      "Plinia cauliflora mostra um epíteto para flores no tronco.",
+      "O nome completo da espécie põe o género à frente, pelo modelo género {name}.",
+      "Qual a planta, decide só esse nome de género.",
     ],
   },
   es: {
-    definition: "{name} tiene la forma de un epíteto específico, la segunda palabra del nombre de la especie. La raíz no está en el léxico local, así que no se inventa un origen.",
-    context: "Un epíteto específico nombra a menudo un rasgo, un lugar o una persona. Cuál es la planta, lo decide el género delante. Terminaciones como -ensis son a menudo orígenes.",
+    definition: "{name} es un epíteto específico, la segunda palabra de un nombre científico de especie. Se escribe en minúsculas.",
+    context: "En una descripción de especie va detrás del género y puede nombrar un rasgo, un lugar o una persona, a menudo en la hoja, el brote, la flor, el fruto o el ejemplar de herbario. Sin el género delante no designa una especie.",
     examples: [
-      "Eugenia uniflora muestra un epíteto floral en una pitanga.",
-      "Plinia cauliflora muestra un epíteto para flores en el tronco.",
+      "El nombre completo de la especie pone el género delante, según el modelo género {name}.",
+      "Cuál es la planta, lo decide solo ese nombre de género.",
     ],
   },
   fr: {
-    definition: "{name} a la forme d’une épithète spécifique, le second mot du nom d’espèce. La racine n’est pas dans le lexique local, donc aucune origine n’est inventée.",
-    context: "Une épithète spécifique nomme souvent un trait, un lieu ou une personne. La plante visée est décidée par le genre devant. Des finales comme -ensis sont souvent des origines.",
+    definition: "{name} est une épithète spécifique, le second mot d’un nom scientifique d’espèce. Elle s’écrit en minuscules.",
+    context: "Dans une description d’espèce elle suit le genre et peut nommer un trait, un lieu ou une personne, souvent sur la feuille, la pousse, la fleur, le fruit ou la part d’herbier. Sans le genre devant, elle ne nomme pas une espèce.",
     examples: [
-      "Eugenia uniflora montre une épithète florale sur une pitanga.",
-      "Plinia cauliflora montre une épithète pour des fleurs sur le tronc.",
+      "Le nom d’espèce complet place le genre devant, sur le modèle genre {name}.",
+      "La plante visée n’est décidée que par ce nom de genre.",
     ],
   },
   it: {
-    definition: "{name} ha la forma di un epiteto specifico, la seconda parola del nome di specie. La radice non è nel lessico locale, quindi non si inventa un’origine.",
-    context: "Un epiteto specifico nomina spesso un tratto, un luogo o una persona. Quale pianta si intenda, lo decide il genere davanti. Desinenze come -ensis sono spesso origini.",
+    definition: "{name} è un epiteto specifico, la seconda parola di un nome scientifico di specie. Si scrive in minuscolo.",
+    context: "In una descrizione di specie sta dopo il genere e può nominare un tratto, un luogo o una persona, spesso su foglia, germoglio, fiore, frutto o sul campione d’erbario. Senza il genere davanti non designa una specie.",
     examples: [
-      "Eugenia uniflora mostra un epiteto fiorale su una pitanga.",
-      "Plinia cauliflora mostra un epiteto per fiori sul tronco.",
+      "Il nome di specie completo mette il genere davanti, sul modello genere {name}.",
+      "Quale pianta si intenda, lo decide solo quel nome di genere.",
     ],
   },
 };
@@ -1825,112 +1825,18 @@ function fromGenus(name: string, locale: Locale): BotanicalNameExplanation {
   };
 }
 
-const STEM_GLOSS: { stem: string; gloss: Record<Locale, string> }[] = [
-  { stem: "lurid", gloss: { de: "gelblich-trüb, fahl", en: "dull yellow, wan", pt: "amarelo baço, pálido", es: "amarillo turbio, pálido", fr: "jaune terne, blême", it: "giallo spento, smorto" } },
-  { stem: "fusc", gloss: { de: "bräunlich, dunkel", en: "dusky brown", pt: "acastanhado, escuro", es: "pardusco, oscuro", fr: "brun sombre", it: "bruno scuro" } },
-  { stem: "alb", gloss: { de: "weiß", en: "white", pt: "branco", es: "blanco", fr: "blanc", it: "bianco" } },
-  { stem: "nigr", gloss: { de: "schwarz", en: "black", pt: "preto", es: "negro", fr: "noir", it: "nero" } },
-  { stem: "flav", gloss: { de: "gelb", en: "yellow", pt: "amarelo", es: "amarillo", fr: "jaune", it: "giallo" } },
-  { stem: "virid", gloss: { de: "grün", en: "green", pt: "verde", es: "verde", fr: "vert", it: "verde" } },
-  { stem: "glabr", gloss: { de: "kahl", en: "hairless", pt: "glabro", es: "glabro", fr: "glabre", it: "glabro" } },
-  { stem: "foli", gloss: { de: "Blatt", en: "leaf", pt: "folha", es: "hoja", fr: "feuille", it: "foglia" } },
-  { stem: "flor", gloss: { de: "Blüte", en: "flower", pt: "flor", es: "flor", fr: "fleur", it: "fiore" } },
-  { stem: "carp", gloss: { de: "Frucht", en: "fruit", pt: "fruto", es: "fruto", fr: "fruit", it: "frutto" } },
-  { stem: "phyll", gloss: { de: "Blatt", en: "leaf", pt: "folha", es: "hoja", fr: "feuille", it: "foglia" } },
-];
-
-const SUFFIX_GLOSS: { suffix: string; gloss: Record<Locale, string> }[] = [
-  { suffix: "escens", gloss: { de: "sich verfärbend, werdend", en: "becoming, turning", pt: "a tornar-se, a mudar de cor", es: "que se vuelve, que cambia de color", fr: "devenant, virant", it: "che diventa, che vira" } },
-  { suffix: "oides", gloss: { de: "ähnlich", en: "resembling", pt: "semelhante", es: "semejante", fr: "ressemblant à", it: "simile a" } },
-  { suffix: "ifolius", gloss: { de: "blättrig", en: "leaved", pt: "de folhas", es: "de hojas", fr: "à feuilles", it: "a foglie" } },
-  { suffix: "ifolium", gloss: { de: "blättrig", en: "leaved", pt: "de folhas", es: "de hojas", fr: "à feuilles", it: "a foglie" } },
-  { suffix: "ifolia", gloss: { de: "blättrig", en: "leaved", pt: "de folhas", es: "de hojas", fr: "à feuilles", it: "a foglie" } },
-  { suffix: "iflorus", gloss: { de: "blütig", en: "flowered", pt: "de flores", es: "de flores", fr: "à fleurs", it: "a fiori" } },
-  { suffix: "iflora", gloss: { de: "blütig", en: "flowered", pt: "de flores", es: "de flores", fr: "à fleurs", it: "a fiori" } },
-  { suffix: "iflorum", gloss: { de: "blütig", en: "flowered", pt: "de flores", es: "de flores", fr: "à fleurs", it: "a fiori" } },
-  { suffix: "ocarpus", gloss: { de: "früchtig", en: "fruited", pt: "de frutos", es: "de frutos", fr: "à fruits", it: "a frutti" } },
-  { suffix: "ocarpa", gloss: { de: "früchtig", en: "fruited", pt: "de frutos", es: "de frutos", fr: "à fruits", it: "a frutti" } },
-  { suffix: "ocarpum", gloss: { de: "früchtig", en: "fruited", pt: "de frutos", es: "de frutos", fr: "à fruits", it: "a frutti" } },
-  { suffix: "ensis", gloss: { de: "von einem Ort stammend", en: "from a place", pt: "originário de um lugar", es: "procedente de un lugar", fr: "originaire d’un lieu", it: "originario di un luogo" } },
-  { suffix: "icola", gloss: { de: "bewohnend", en: "dwelling", pt: "que habita", es: "que habita", fr: "qui habite", it: "che abita" } },
-  { suffix: "arius", gloss: { de: "zugehörig", en: "pertaining to", pt: "relativo a", es: "relativo a", fr: "relatif à", it: "relativo a" } },
-  { suffix: "aria", gloss: { de: "zugehörig", en: "pertaining to", pt: "relativo a", es: "relativo a", fr: "relatif à", it: "relativo a" } },
-  { suffix: "arium", gloss: { de: "zugehörig", en: "pertaining to", pt: "relativo a", es: "relativo a", fr: "relatif à", it: "relativo a" } },
-  { suffix: "atus", gloss: { de: "versehen mit", en: "provided with", pt: "provido de", es: "provisto de", fr: "muni de", it: "munito di" } },
-  { suffix: "ata", gloss: { de: "versehen mit", en: "provided with", pt: "provido de", es: "provisto de", fr: "muni de", it: "munito di" } },
-  { suffix: "atum", gloss: { de: "versehen mit", en: "provided with", pt: "provido de", es: "provisto de", fr: "muni de", it: "munito di" } },
-];
-
-const PART_DEF: Record<Locale, string> = {
-  de: "{name} ist ein zusammengesetztes Artepitheton. Erkennbare Teile: {parts}.",
-  en: "{name} is a compound specific epithet. Recognisable parts: {parts}.",
-  pt: "{name} é um epíteto específico composto. Partes reconhecíveis: {parts}.",
-  es: "{name} es un epíteto específico compuesto. Partes reconocibles: {parts}.",
-  fr: "{name} est une épithète spécifique composée. Parties reconnaissables : {parts}.",
-  it: "{name} è un epiteto specifico composto. Parti riconoscibili: {parts}.",
-};
-
-const PART_CONTEXT: Record<Locale, string> = {
-  de: "In Artnamen beschreibt so ein Epitheton Farbe, Form oder ein Organ, oft an Blatt, Blüte, Frucht oder am Herbarbeleg. Ohne die Gattung davor benennt es keine Art.",
-  en: "In a species name such an epithet describes a colour, a shape or an organ, often of the leaf, flower, fruit or the herbarium specimen. Without the genus in front it does not name a species.",
-  pt: "Num nome de espécie um epíteto assim descreve cor, forma ou um órgão, muitas vezes na folha, na flor, no fruto ou no exemplar de herbário. Sem o género à frente não designa uma espécie.",
-  es: "En un nombre de especie un epíteto así describe color, forma o un órgano, a menudo en la hoja, la flor, el fruto o el ejemplar de herbario. Sin el género delante no designa una especie.",
-  fr: "Dans un nom d’espèce une telle épithète décrit une couleur, une forme ou un organe, souvent sur la feuille, la fleur, le fruit ou la part d’herbier. Sans le genre devant, elle ne nomme pas une espèce.",
-  it: "In un nome di specie un epiteto così descrive colore, forma o un organo, spesso su foglia, fiore, frutto o sul campione d’erbario. Senza il genere davanti non designa una specie.",
-};
-
-const PART_REST: Record<Locale, string> = {
-  de: "Der Rest „{rest}“ steht nicht in der lokalen Stammliste und wird nicht übersetzt.",
-  en: "The remainder “{rest}” is not in the local stem list and is not translated.",
-  pt: "O resto “{rest}” não está na lista local de radicais e não é traduzido.",
-  es: "El resto “{rest}” no está en la lista local de raíces y no se traduce.",
-  fr: "Le reste « {rest} » n’est pas dans la liste locale des radicaux et n’est pas traduit.",
-  it: "Il resto “{rest}” non è nella lista locale dei temi e non viene tradotto.",
-};
-
-function parseEpithet(raw: string) {
-  const name = raw.toLowerCase();
-  const suffix = [...SUFFIX_GLOSS].sort((a, b) => b.suffix.length - a.suffix.length).find((item) => name.endsWith(item.suffix) && name.length > item.suffix.length + 2);
-  let rest = suffix ? name.slice(0, -suffix.suffix.length) : name;
-  const stems: (typeof STEM_GLOSS)[number][] = [];
-  while (rest) {
-    const hit = [...STEM_GLOSS].filter((item) => rest.startsWith(item.stem)).sort((a, b) => b.stem.length - a.stem.length)[0];
-    if (!hit) break;
-    stems.push(hit);
-    rest = rest.slice(hit.stem.length);
-    if ((rest.startsWith("i") || rest.startsWith("o")) && STEM_GLOSS.some((item) => rest.slice(1).startsWith(item.stem))) rest = rest.slice(1);
-  }
-  if (!suffix && !stems.length) return null;
-  return { suffix, stems, unknown: rest };
-}
-
 function fromUnknownEpithet(name: string, locale: Locale): BotanicalNameExplanation {
   const copy = UNKNOWN_EPITHET[locale];
-  const parsed = parseEpithet(name);
-  if (parsed && (parsed.stems.length || parsed.suffix)) {
-    const parts = [
-      ...parsed.stems.map((item) => `${item.stem}- (${item.gloss[locale]})`),
-      ...(parsed.suffix ? [`-${parsed.suffix.suffix} (${parsed.suffix.gloss[locale]})`] : []),
-    ].join(", ");
-    const rest = parsed.unknown ? fill(PART_REST[locale], { rest: parsed.unknown }) : "";
-    return {
-      term: name.toLowerCase(),
-      definition: fill(PART_DEF[locale], { name: name.toLowerCase(), parts }),
-      context: `${PART_CONTEXT[locale]} ${rest}`.trim(),
-      examples: copy.examples,
-      related: RELATED[locale],
-      imageQueries: [],
-      italic: true,
-    };
-  }
+  const shown = name.toLowerCase();
   return {
-    term: name.toLowerCase(),
-    definition: fill(copy.definition, { name: name.toLowerCase() }),
+    term: shown,
+    definition: fill(copy.definition, { name: shown }),
     context: copy.context,
-    examples: copy.examples,
+    examples: [fill(copy.examples[0], { name: shown }), copy.examples[1]],
     related: RELATED[locale],
     imageQueries: [],
     italic: true,
+    sparse: true,
   };
 }
 

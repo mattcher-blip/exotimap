@@ -513,7 +513,7 @@ function prose(locale: Locale, taxon: TaxonFacts, extract: string) {
 }
 
 export async function enrichLexicon(query: string, locale: Locale, base: LexiconExplanation, entry: LexiconEntry | null): Promise<LexiconExplanation> {
-  const cacheKey = `dossier6:${locale}:${query.trim().toLowerCase()}`;
+  const cacheKey = `dossier7:${locale}:${query.trim().toLowerCase()}`;
   const stored = memory.get(cacheKey);
   if (stored && Date.now() - stored.at < stored.ttl) return stored.value as LexiconExplanation;
 
