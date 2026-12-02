@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Placeholder } from "@/components/Placeholder";
 
 export function SiteFooter() {
   return (
@@ -8,13 +7,13 @@ export function SiteFooter() {
         <div className="max-w-md">
           <p className="font-serif text-lg text-forest">exotimap</p>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Informationsangebot der Exoteninsel Simone Thomas.
+            Informationsangebot der Exoteninsel, Frau Simone Thomas, Rosenstr. 15, 01723 Wilsdruff,
+            Germany.
           </p>
-          <p className="mt-3 text-sm leading-relaxed text-muted">
-            <Placeholder>
-              Straße und Hausnummer, Postleitzahl und Ort, Telefon, E-Mail der
-              Exoteninsel Simone Thomas
-            </Placeholder>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            <a className="underline-offset-4 hover:underline" href="mailto:post@exoteninsel.com">
+              post@exoteninsel.com
+            </a>
           </p>
         </div>
         <nav aria-label="Rechtliches" className="flex gap-6 text-sm font-semibold">
