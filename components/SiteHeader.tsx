@@ -29,7 +29,9 @@ export function SiteHeader({
   renderTools?: () => ReactNode;
 } = {}) {
   const { t } = usePrefs();
-  const onCladogram = usePathname() === "/kladogramm";
+  const pathname = usePathname();
+  const onCladogram = pathname === "/kladogramm";
+  const onHome = pathname === "/";
   const homeLink = onCladogram ? (
     <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest transition-colors hover:text-leaf">
       <ArrowLeft />
@@ -84,9 +86,11 @@ export function SiteHeader({
         </Link>
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <LocaleControls id={onCladogram ? "cladogram-lang" : "site-lang"} />
-          <nav aria-label={t.nav.main} className="shrink-0">
-            {homeLink}
-          </nav>
+          {onHome ? null : (
+            <nav aria-label={t.nav.main} className="shrink-0">
+              {homeLink}
+            </nav>
+          )}
         </div>
       </div>
     </header>
