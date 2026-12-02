@@ -400,15 +400,69 @@ const METHODS: Omit<GraftMethod, "why" | "point" | "pitfalls">[] = [
   },
 ];
 
+const PHASE_ALT = {
+  cut: L(
+    "Phase Schnitt: die Partner sind noch getrennt, der Schnitt wird vorbereitet.",
+    "Cut phase: the partners are still apart and the cut is prepared.",
+    "Fase do corte: os parceiros ainda estão separados e o corte é preparado.",
+    "Fase del corte: los socios aún están separados y el corte se prepara.",
+    "Phase de coupe : les partenaires sont encore séparés et la coupe se prépare.",
+    "Fase del taglio: i partner sono ancora separati e il taglio si prepara.",
+  ),
+  set: L(
+    "Phase Einsetzen: Orange markiert den Kambiumkontakt.",
+    "Setting phase: orange marks the cambium contact.",
+    "Fase de encaixe: o laranja marca o contacto do câmbio.",
+    "Fase de encaje: el naranja marca el contacto del cambium.",
+    "Phase de pose : l’orange marque le contact du cambium.",
+    "Fase di inserimento: l’arancione segna il contatto del cambio.",
+  ),
+  tie: L(
+    "Phase Verbinden: Band und Haube halten die Fuge feucht, ohne sie nass zu machen.",
+    "Tying phase: tape and a cover keep the union humid without leaving it wet.",
+    "Fase de ligadura: fita e campânula mantêm a junta húmida, sem a molhar.",
+    "Fase de atado: cinta y campana mantienen la junta húmeda, sin mojarla.",
+    "Phase de ligature : ruban et cloche gardent la soudure humide, sans la mouiller.",
+    "Fase di legatura: nastro e campana tengono la giuntura umida, senza bagnarla.",
+  ),
+};
+
+const kiwi = "Te Tumu Paeroa, CC BY-SA 4.0, Wikimedia Commons";
+
+const PRACTICE: Record<string, GraftImage> = {
+  "v-graft": pic("/grafting/kiwi-6.jpg", "cover", kiwi, L("Praxis an einer Kiwi: ein Reis wird in den abgesetzten Trieb gesetzt und mit Band verbunden. Der V-Schnitt selbst ist hier nicht zu sehen.", "Practice on a kiwifruit vine: a scion is set into the headed cane and wrapped. The V-cut itself is not shown.", "Prática numa kiwi: um garfo é posto no rebento cortado e ligado com fita. O corte em V em si não se vê.", "Práctica en un kiwi: una púa se pone en el brote cortado y se ata con cinta. El corte en V en sí no se ve.", "Pratique sur un kiwi : un greffon est posé dans la pousse rabattue et lié. La coupe en V elle-même ne se voit pas.", "Pratica su un kiwi: una marza è messa nel germoglio capitozzato e legata. Il taglio a V in sé non si vede.")),
+  cleft: pic("/grafting/cleft-union.jpg", "cover", "Chris Hibbard, CC BY-SA 3.0, Wikimedia Commons", L("Angewachsene Spaltpfropfung an einem abgesetzten Ast.", "A cleft graft that has taken on a headed branch.", "Fenda já pegada num ramo cortado.", "Hendidura ya prendida en una rama descabezada.", "Fente reprise sur une branche rabattue.", "Spacco attecchito su un ramo capitozzato.")),
+  approach: pic("/grafting/approach.jpg", "cover", "Gmihail, CC BY-SA 3.0, Wikimedia Commons", L("Ablaktieren: getopfte Partner bleiben an den eigenen Wurzeln, bis die Stelle verheilt.", "Approach grafting: potted partners stay on their own roots until the union heals.", "Encostia: parceiros em vaso ficam nas próprias raízes até a união sarar.", "Aproximación: socios en maceta siguen en sus raíces hasta que la unión sana.", "Approche : des partenaires en pot restent sur leurs racines jusqu’à ce que la soudure cicatrise.", "Approssimazione: partner in vaso restano sulle proprie radici finché l’unione guarisce.")),
+  veneer: pic("/grafting/veneer.jpg", "cover", "Gmihail, CC BY-SA 3.0, Wikimedia Commons", L("Seitlich veredelte Hibiscus syriacus. Der Schnitt ist derselbe an Mango.", "Side-grafted Hibiscus syriacus. The cut is the same on mango.", "Hibiscus syriacus enxertado de lado. O corte é o mesmo na manga.", "Hibiscus syriacus injertado de lado. El corte es el mismo en el mango.", "Hibiscus syriacus greffé de côté. La coupe est la même sur manguier.", "Hibiscus syriacus innestato di lato. Il taglio è lo stesso sul mango.")),
+  chip: pic("/grafting/chip.jpg", "cover", "Eiku, CC BY-SA 4.0, Wikimedia Commons", L("Frischer Chip an einer Rose. An Zitrus ist der Schnitt derselbe, das Auge bleibt frei.", "A fresh chip on a rose. On citrus the cut is the same, and the bud stays clear.", "Chip fresco numa rosa. Em citrinos o corte é o mesmo, e o gomo fica livre.", "Chip fresco en un rosal. En cítricos el corte es el mismo, y la yema queda libre.", "Chip frais sur un rosier. Sur agrumes la coupe est la même, et l’œil reste libre.", "Chip fresco su una rosa. Sugli agrumi il taglio è lo stesso, e la gemma resta libera.")),
+  tbud: pic("/grafting/tbud-tied.jpg", "cover", "Pologo77, CC0, Wikimedia Commons", L("Verbundene Okulation. Der Blattstiel bleibt als Griff.", "A tied bud. The petiole is left as a handle.", "Borbulha ligada. O pecíolo fica como pega.", "Yema atada. El pecíolo queda como asa.", "Écusson ligaturé. Le pétiole reste comme prise.", "Occhio legato. Il picciolo resta come manico.")),
+  "whip-tongue": pic("/grafting/kiwi-2.jpg", "cover", kiwi, L("Vor dem Schnitt: Reis und Werkzeug an einer Kiwi. Die Gegenzunge selbst ist hier nicht zu sehen.", "Before the cut: scion and tools on a kiwifruit vine. The tongue itself is not shown.", "Antes do corte: garfo e ferramenta numa kiwi. A língua em si não se vê.", "Antes del corte: púa y herramienta en un kiwi. La lengüeta en sí no se ve.", "Avant la coupe : greffon et outil sur un kiwi. La languette elle-même ne se voit pas.", "Prima del taglio: marza e attrezzo su un kiwi. La linguetta in sé non si vede.")),
+  splice: pic("/grafting/whip.jpg", "cover", "Chris Hibbard, GFDL, Wikimedia Commons", L("Verwachsene Schrägkopulation an einem grünen Trieb, mit Kallus an der Schnittfläche.", "A splice that has joined on a green shoot, with callus along the cut.", "Cópula em bisel já unida num rebento verde, com calo ao longo do corte.", "Cópula en bisel ya unida en un brote verde, con callo a lo largo del corte.", "Greffe en biseau soudée sur une pousse verte, avec du cal le long de la coupe.", "Innesto a smusso saldato su un germoglio verde, con callo lungo il taglio.")),
+  epicotyl: pic("/grafting/mango.jpg", "cover", "Touring Club Italiano, 1961, CC BY-SA 4.0, Wikimedia Commons", L("Mangoreis an einer jungen Pflanze, 1961. Der Epicotylschnitt selbst ist auf dem Foto nicht zu sehen.", "A mango scion on a young plant, 1961. The epicotyl cut itself is not visible.", "Garfo de manga numa planta jovem, 1961. O corte do epicótilo em si não se vê na foto.", "Púa de mango en una planta joven, 1961. El corte del epicótilo en sí no se ve en la foto.", "Greffon de manguier sur une jeune plante, 1961. La coupe de l’épicotyle elle-même ne se voit pas.", "Marza di mango su una pianta giovane, 1961. Il taglio dell’epicotile in sé non si vede.")),
+  bark: pic("/grafting/apple.jpg", "cover", "Karelj, public domain, Wikimedia Commons", L("Umveredelter Apfelast mit mehreren Reisern auf der Schnittfläche.", "A topworked apple branch with several scions on the cut face.", "Ramo de macieira reenxertado com vários garfos na face cortada.", "Rama de manzano reinjertada con varias púas en la cara cortada.", "Branche de pommier regreffée avec plusieurs greffons sur la face coupée.", "Ramo di melo reinnestato con più marze sulla faccia tagliata.")),
+  saddle: pic("/grafting/kiwi-2.jpg", "cover", kiwi, L("Reis und Werkzeug vor dem Schnitt an einer Kiwi. Der Sattel selbst ist hier nicht zu sehen.", "Scion and tools before the cut on a kiwifruit vine. The saddle itself is not shown.", "Garfo e ferramenta antes do corte numa kiwi. A sela em si não se vê.", "Púa y herramienta antes del corte en un kiwi. La silla en sí no se ve.", "Greffon et outil avant la coupe sur un kiwi. La selle elle-même ne se voit pas.", "Marza e attrezzo prima del taglio su un kiwi. La sella in sé non si vede.")),
+  bridge: pic("/grafting/inarch.jpg", "cover", "G. W. Oliver, USDA, 1911, public domain, Wikimedia Commons", L("Sämling mit noch hängendem Samen, der Partner der Stützpfropfung. Die Fuge am Stamm ist hier nicht zu sehen.", "A seedling with the seed still attached, the partner in inarching. The join on the trunk is not shown.", "Seedling com a semente ainda presa, o parceiro do apoio. A junta no tronco não se vê aqui.", "Plantón con la semilla aún unida, el socio del apoyo. La junta en el tronco no se ve aquí.", "Semis dont la graine est encore attachée, le partenaire du soutien. Le joint sur le tronc ne se voit pas.", "Plantula con il seme ancora attaccato, il partner del sostegno. La giuntura sul fusto non si vede.")),
+};
+
+function phaseImage(id: string, name: keyof typeof PHASE_ALT) {
+  return pic(`/grafting/phases/${id}-${name}.svg`, "contain", undefined, PHASE_ALT[name]);
+}
+
 export const GRAFT_METHODS: GraftMethod[] = METHODS.map((method) => {
   const lesson = GRAFT_LESSONS[method.id];
+  const photo = PRACTICE[method.id];
+  const images = [pic(`/grafting/${method.id}.svg`, "contain", undefined, lesson.alt), photo, phaseImage(method.id, "cut"), phaseImage(method.id, "set"), phaseImage(method.id, "tie")];
   return {
     ...method,
     summary: lesson.summary,
     why: lesson.why,
     point: lesson.point,
     pitfalls: lesson.pitfalls,
-    images: [pic(`/grafting/${method.id}.svg`, "contain", undefined, lesson.alt)],
-    steps: method.steps.map((step) => ({ ...step, image: step.image === undefined ? undefined : 0 })),
+    images,
+    steps: method.steps.map((step, index, all) => {
+      const last = index === all.length - 1;
+      const image = index === 0 ? 2 : last ? 4 : index === all.length - 2 ? 1 : 3;
+      return { ...step, image };
+    }),
   };
 });

@@ -164,14 +164,16 @@ export function GraftingView() {
   );
 }
 
-function GraftPhoto({ src, alt, fit, className }: { src: string; alt: string; fit: "cover" | "contain"; className: string }) {
+function GraftPhoto({ src, alt, fit, className, fallback = "/grafting/fallback.svg" }: { src: string; alt: string; fit: "cover" | "contain"; className: string; fallback?: string }) {
   const [failed, setFailed] = useState(false);
+  const shown = failed ? fallback : src;
+  const shownFit = failed ? "contain" : fit;
   return (
     <img
-      src={failed ? "/grafting/fallback.svg" : src}
+      src={shown}
       alt={alt}
       onError={() => setFailed(true)}
-      className={`${className} ${failed || fit === "cover" ? "object-cover" : "object-contain"}`}
+      className={`${className} ${shownFit === "cover" ? "object-cover" : "object-contain"}`}
     />
   );
 }
@@ -213,11 +215,11 @@ function GraftingModal({
             {copy.close}
           </button>
         </div>
-        <div className="overflow-y-auto px-5 py-5">
+        <div className="overflow-y-auto px-5 pt-5 pb-8">
           {current ? (
             <figure>
-              <span className="relative block aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 bg-[#14211b]">
-                <GraftPhoto src={current.src} alt={current.alt} fit={current.fit} className="absolute inset-0 h-full w-full" />
+              <span className="block overflow-hidden rounded-3xl border border-white/10 bg-[#14211b]">
+                <GraftPhoto src={current.src} alt={current.alt} fit={current.fit} fallback={hit.images[0]?.src} className="block h-auto w-full" />
               </span>
               <figcaption className="mt-2 text-xs leading-relaxed text-muted">
                 <p>{current.alt}</p>
@@ -227,15 +229,17 @@ function GraftingModal({
                   </p>
                 ) : null}
               </figcaption>
-              {hit.images.length > 1 ? (
-                <ul className="mt-2 flex gap-2 overflow-x-auto">
-                  {hit.images.map((image, imageIndex) => (
-                    <li key={image.src} className="shrink-0">
-                      <button type="button" onClick={() => setIndex(imageIndex)} className={`h-14 w-14 overflow-hidden rounded-xl border bg-[#14211b] ${imageIndex === index ? "border-forest" : "border-line"}`} aria-label={image.alt}>
-                        <GraftPhoto src={image.src} alt="" fit="cover" className="h-full w-full" />
-                      </button>
-                    </li>
-                  ))}
+              {hit.images.some((image) => image.credit) ? (
+                <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                  {hit.images.flatMap((image, imageIndex) =>
+                    imageIndex === 0 || image.credit ? (
+                      <li key={image.src} className="shrink-0">
+                        <button type="button" onClick={() => setIndex(imageIndex)} className={`h-14 w-14 overflow-hidden rounded-xl border bg-[#14211b] ${imageIndex === index ? "border-forest" : "border-line"}`} aria-label={image.alt}>
+                          <GraftPhoto src={image.src} alt="" fit="cover" fallback={hit.images[0]?.src} className="h-full w-full" />
+                        </button>
+                      </li>
+                    ) : [],
+                  )}
                 </ul>
               ) : null}
             </figure>
@@ -328,7 +332,9 @@ function GraftingModal({
                         {step.text}
                       </p>
                       {step.image ? (
-                        <GraftPhoto src={step.image.src} alt={step.image.alt} fit={step.image.fit} className="mt-2 max-h-56 w-full rounded-2xl border border-white/10 bg-[#14211b]" />
+                        <span className="mt-3 block overflow-hidden rounded-2xl border border-white/10 bg-[#14211b]">
+                          <GraftPhoto src={step.image.src} alt={step.image.alt} fit={step.image.fit} fallback={hit.images[0]?.src} className="block h-auto w-full" />
+                        </span>
                       ) : null}
                     </li>
                   ))}
