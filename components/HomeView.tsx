@@ -74,7 +74,7 @@ export function HomeView() {
               </>
             );
             const className =
-              "group relative flex h-full min-h-44 items-start overflow-hidden rounded-3xl border border-white/10 p-3 shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:min-h-64 sm:p-4";
+              "group relative flex aspect-[4/5] h-full min-h-[240px] items-start overflow-hidden rounded-3xl border border-white/10 p-3 shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:p-4 md:aspect-auto md:min-h-64";
             return (
               <li key={tile.lead + tile.accent} className="min-w-0">
                 {tile.href ? (

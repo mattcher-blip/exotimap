@@ -196,7 +196,7 @@ function de(): Dictionary {
     },
     home: {
       eyebrow: "Landpflanzen · Myrtaceae · Zeit",
-      compass: "Botanischer Stammbaum",
+      compass: "Botanischer Atlas",
       title: "Vom ersten Landgang bis zur Familie der Myrtengewächse (Myrtaceae).",
       lead1:
         "Eine Klade ist eine Abstammungsgemeinschaft: ein Vorfahre und alle Lebewesen, die aus ihm hervorgegangen sind. Im Kladogramm sitzt dieser Vorfahre an einer Verzweigung. Alles, was darüber liegt, gehört zusammen.",
@@ -558,7 +558,7 @@ function en(): Dictionary {
     footer: { about: `Information site of Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Sister project for discovering and mapping plants:" },
     home: {
       eyebrow: "Land plants · Myrtaceae · Time",
-      compass: "Botanical family tree",
+      compass: "Botanical Atlas",
       title: "From the first plants on land to the myrtle family (Myrtaceae).",
       lead1:
         "A clade is a group of common descent: an ancestor and every living thing that came from it. In the cladogram that ancestor sits at a branch point. Everything above it belongs together.",
@@ -804,7 +804,7 @@ function pt(): Dictionary {
     footer: { about: `Sítio informativo da Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Projeto irmão para descobrir e mapear plantas:" },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tempo",
-      compass: "Árvore botânica",
+      compass: "Atlas Botânico",
       title: "Da primeira ida para terra até à família das mirtáceas (Myrtaceae).",
       lead1: "Um clado é uma comunidade de descendência: um antepassado e todos os seres que dele provêm. No cladograma esse antepassado fica numa bifurcação. Tudo o que está acima pertence ao mesmo grupo.",
       lead2: "A vista começa nas plantas terrestres e sobe até às mirtáceas. Aí estão, entre outras, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia e Syzygium. Arraste a área para a deslocar. Com a roda do rato, dois dedos ou os botões + e − aproxima e afasta.",
@@ -1041,7 +1041,7 @@ function es(): Dictionary {
     footer: { about: `Sitio informativo de Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Proyecto hermano para descubrir y cartografiar plantas:" },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tiempo",
-      compass: "Árbol botánico",
+      compass: "Atlas Botánico",
       title: "Del primer paso a tierra hasta la familia de las mirtáceas (Myrtaceae).",
       lead1: "Un clado es una comunidad de descendencia: un antepasado y todos los seres que proceden de él. En el cladograma ese antepasado está en una bifurcación. Todo lo que queda por encima pertenece al mismo grupo.",
       lead2: "La vista empieza en las plantas terrestres y sube hasta las mirtáceas. Allí están, entre otras, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia y Syzygium. Arrastre el lienzo para moverlo. Con la rueda, dos dedos o los botones + y − acerca y aleja.",
@@ -1278,7 +1278,7 @@ function fr(): Dictionary {
     footer: { about: `Site d’information d’Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Projet jumeau pour découvrir et cartographier les plantes :" },
     home: {
       eyebrow: "Plantes terrestres · Myrtaceae · Temps",
-      compass: "Arbre botanique",
+      compass: "Atlas Botanique",
       title: "Du premier pas sur la terre ferme jusqu’à la famille des myrtacées (Myrtaceae).",
       lead1: "Un clade est une communauté de descendance : un ancêtre et tous les êtres qui en sont issus. Dans le cladogramme, cet ancêtre se trouve à une bifurcation. Tout ce qui est au-dessus forme le même ensemble.",
       lead2: "La vue part des plantes terrestres et monte jusqu’aux myrtacées. On y trouve notamment Eugenia, Plinia, Myrciaria, Psidium, Campomanesia et Syzygium. Faites glisser la surface pour la déplacer. La molette, deux doigts ou les boutons + et − rapprochent et éloignent.",
@@ -1515,7 +1515,7 @@ function it(): Dictionary {
     footer: { about: `Sito informativo di Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Progetto gemello per scoprire e mappare le piante:" },
     home: {
       eyebrow: "Piante terrestri · Myrtaceae · Tempo",
-      compass: "Albero botanico",
+      compass: "Atlante Botanico",
       title: "Dal primo passo sulla terraferma fino alla famiglia delle mirtacee (Myrtaceae).",
       lead1: "Un clade è una comunità di discendenza: un antenato e tutti gli esseri che ne derivano. Nel cladogramma quell’antenato sta in una biforcazione. Tutto ciò che sta sopra appartiene allo stesso insieme.",
       lead2: "La vista parte dalle piante terrestri e sale fino alle mirtacee. Vi si trovano, tra le altre, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia e Syzygium. Trascinate la superficie per spostarla. Con la rotella, due dita o i tasti + e − ingrandite e rimpicciolite.",
