@@ -32,6 +32,12 @@ export type LexiconExplanation = {
   sparse?: boolean;
 };
 
+export function hidesRelatedTerms(data: Pick<LexiconExplanation, "topic" | "italic" | "term" | "profile" | "species">) {
+  if (data.species?.length || data.profile?.family || data.profile?.acceptedSpecies) return true;
+  if (data.topic !== "name" || !data.italic) return false;
+  return /^[A-Z]/.test(data.term.trim());
+}
+
 type Text = Record<Locale, string>;
 
 export type LexiconEntry = {

@@ -3,6 +3,7 @@ import type { Locale } from "@/lib/i18n";
 import type { LexiconEntry, LexiconExplanation, LexiconImage, LexiconProfile } from "@/lib/lexiconCatalog";
 
 const UA = "exotimap/0.1 (https://www.exotimap.com; botanical lexicon)";
+const GBIF_BACKBONE = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c";
 const SUCCESS_MS = 1000 * 60 * 60 * 12;
 const MISS_MS = 1000 * 60 * 15;
 
@@ -279,6 +280,7 @@ type GbifTaxon = {
   taxonomicStatus?: string;
   matchType?: string;
   kingdom?: string;
+  kingdomKey?: number;
   family?: string;
   genus?: string;
   order?: string;
@@ -286,48 +288,83 @@ type GbifTaxon = {
   confidence?: number;
 };
 
+function plantKingdom(row: GbifTaxon) {
+  if (row.kingdomKey != null && row.kingdomKey !== 6) return false;
+  if (row.kingdom && row.kingdom !== "Plantae") return false;
+  return row.kingdom === "Plantae" || row.kingdomKey === 6;
+}
+
+function asPlantTaxon(data: GbifTaxon, expected: string): TaxonFacts | null {
+  const status = data.taxonomicStatus ?? data.status;
+  if (!plantKingdom(data) || status !== "ACCEPTED" || !data.canonicalName) return null;
+  if (data.canonicalName.toLowerCase() !== expected.toLowerCase()) return null;
+  const rank = data.rank === "GENUS" || data.rank === "SPECIES" || data.rank === "FAMILY" ? data.rank : null;
+  if (!rank) return null;
+  const usage = data.usageKey ?? data.key;
+  return {
+    name: data.canonicalName,
+    rank,
+    family: data.family,
+    genus: data.genus || (rank === "GENUS" ? data.canonicalName : undefined),
+    order: data.order,
+    genusKey: rank === "GENUS" ? usage : data.genusKey,
+    species: [],
+    source: "GBIF",
+  };
+}
+
+async function gbifSearch(name: string, rank: Rank): Promise<TaxonFacts | null> {
+  const data = await getJson<{ results?: GbifTaxon[] }>(
+    `https://api.gbif.org/v1/species/search?datasetKey=${GBIF_BACKBONE}&q=${encodeURIComponent(name)}&rank=${rank}&status=ACCEPTED&kingdomKey=6&limit=20`,
+    5000,
+  );
+  for (const row of data?.results ?? []) {
+    const hit = asPlantTaxon(row, name);
+    if (hit?.rank === rank) return hit;
+  }
+  return null;
+}
+
 async function gbifMatch(name: string): Promise<TaxonFacts | null> {
-  const key = `gbif:${name.toLowerCase()}`;
+  const key = `gbif3:${name.toLowerCase()}`;
   return cached(key, async () => {
-    const data = await getJson<GbifTaxon>(
-      `https://api.gbif.org/v1/species/match?name=${encodeURIComponent(name)}&kingdom=Plantae&verbose=false`,
+    const matched = await getJson<GbifTaxon>(
+      `https://api.gbif.org/v1/species/match?name=${encodeURIComponent(name)}&kingdom=Plantae&kingdomKey=6&verbose=false`,
       5000,
     );
-    if (!data || data.kingdom !== "Plantae" || data.status !== "ACCEPTED") return null;
-    if (data.matchType && data.matchType !== "EXACT") return null;
-    const rank = data.rank === "GENUS" || data.rank === "SPECIES" || data.rank === "FAMILY" ? data.rank : null;
-    if (!rank || !data.canonicalName) return null;
-    const usage = data.usageKey ?? data.key;
-    return {
-      name: data.canonicalName,
-      rank,
-      family: data.family,
-      genus: data.genus,
-      order: data.order,
-      genusKey: rank === "GENUS" ? usage : data.genusKey,
-      species: [],
-      source: "GBIF",
-    };
+    const exact = matched && (!matched.matchType || matched.matchType === "EXACT") ? asPlantTaxon(matched, name) : null;
+    if (exact) return exact;
+    const rank: Rank = name.includes(" ") ? "SPECIES" : /aceae$/i.test(name) ? "FAMILY" : "GENUS";
+    const searched = await gbifSearch(name, rank);
+    if (searched) return searched;
+    if (rank === "GENUS") return gbifSearch(name, "FAMILY");
+    return null;
   });
 }
 
+function acceptedChild(row: GbifTaxon, genus: string) {
+  const status = row.taxonomicStatus ?? row.status;
+  const scientific = row.canonicalName ?? "";
+  if (row.rank !== "SPECIES" || status !== "ACCEPTED") return false;
+  if (row.kingdom && row.kingdom !== "Plantae") return false;
+  if (row.kingdomKey != null && row.kingdomKey !== 6) return false;
+  return scientific.toLowerCase().startsWith(`${genus.toLowerCase()} `);
+}
+
 async function gbifSpecies(genusKey: number, genus: string): Promise<string[] | null> {
-  const key = `gbif-species:${genusKey}`;
+  const key = `gbif-species3:${genusKey}`;
   return cached(key, async () => {
     const names = new Set<string>();
     let offset = 0;
-    for (let page = 0; page < 5; page += 1) {
+    for (let page = 0; page < 12; page += 1) {
       const data = await getJson<{ endOfRecords?: boolean; results?: GbifTaxon[] }>(
-        `https://api.gbif.org/v1/species/${genusKey}/children?limit=300&offset=${offset}`,
+        `https://api.gbif.org/v1/species/${genusKey}/children?rank=SPECIES&status=ACCEPTED&limit=300&offset=${offset}`,
         8000,
       );
       const rows = data?.results ?? [];
       if (!rows.length) break;
       for (const row of rows) {
-        const scientific = row.canonicalName ?? "";
-        if (row.rank === "SPECIES" && row.taxonomicStatus === "ACCEPTED" && row.kingdom === "Plantae" && scientific.toLowerCase().startsWith(`${genus.toLowerCase()} `)) {
-          names.add(scientific);
-        }
+        if (acceptedChild(row, genus) && row.canonicalName) names.add(row.canonicalName);
       }
       offset += rows.length;
       if (data?.endOfRecords) break;
@@ -369,7 +406,29 @@ function scientificName(query: string) {
 
 function bareEpithet(query: string, locale: Locale) {
   const named = explainBotanicalName(query, locale);
-  return Boolean(named && !named.sparse && named.italic && !named.term.includes(" "));
+  if (!named?.italic || named.term.includes(" ")) return false;
+  return named.term[0] === named.term[0]?.toLowerCase();
+}
+
+function taxonQuery(query: string, locale: Locale, base: LexiconExplanation) {
+  if (bareEpithet(query, locale)) return null;
+  const named = explainBotanicalName(query, locale);
+  if (!named?.italic || !/^[A-Z]/.test(named.term.trim())) return null;
+  const scientific = scientificName(named.term);
+  if (!scientific) return null;
+  if (base.topic === "name" || named.term.includes(" ") || /aceae$/i.test(scientific)) return scientific;
+  return null;
+}
+
+function imageKey(url: string) {
+  try {
+    const path = decodeURIComponent(new URL(url).pathname);
+    const thumb = path.match(/\/thumb\/[^/]+\/[^/]+\/([^/]+)\//);
+    const file = thumb?.[1] ?? path.split("/").pop() ?? path;
+    return file.replace(/^\d+px-/i, "").toLowerCase();
+  } catch {
+    return url.split("?")[0].toLowerCase();
+  }
 }
 
 function exampleNames(species: string[]) {
@@ -403,12 +462,12 @@ function prose(locale: Locale, taxon: TaxonFacts, extract: string) {
 }
 
 export async function enrichLexicon(query: string, locale: Locale, base: LexiconExplanation, entry: LexiconEntry | null): Promise<LexiconExplanation> {
-  const cacheKey = `dossier2:${locale}:${query.trim().toLowerCase()}`;
+  const cacheKey = `dossier4:${locale}:${query.trim().toLowerCase()}`;
   const stored = memory.get(cacheKey);
   if (stored && Date.now() - stored.at < stored.ttl) return stored.value as LexiconExplanation;
 
   const epithet = bareEpithet(query, locale);
-  const scientific = entry || epithet ? null : scientificName(base.term.includes(" ") ? base.term : query);
+  const scientific = taxonQuery(query, locale, base);
   const titles = [
     ...(entry ? [entry.term[locale], entry.wiki ?? ""] : []),
     ...(explainBotanicalName(query, locale)?.imageQueries ?? []),
@@ -439,8 +498,10 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
   const images: LexiconImage[] = [];
   const seen = new Set<string>();
   const push = (url: string | null, alt: string) => {
-    if (!url || seen.has(url)) return;
-    seen.add(url);
+    if (!url) return;
+    const key = imageKey(url);
+    if (seen.has(key)) return;
+    seen.add(key);
     images.push({ url, alt });
   };
   if (page?.thumbnail && !(page.kind === "plant" && ANIMAL.test(decodeURIComponent(page.thumbnail)))) push(page.thumbnail, page.title);
@@ -457,7 +518,7 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
   const profile: LexiconProfile = {};
   if (aligned && page?.description && page.language === locale) profile.summary = clip(page.description, 180);
   if (taxon?.family) profile.family = taxon.family;
-  if (taxon?.rank === "GENUS" && species.length) profile.acceptedSpecies = species.length;
+  if ((taxon?.rank === "GENUS" || taxon?.rank === "SPECIES") && species.length) profile.acceptedSpecies = species.length;
   const area = regionsOf(`${localeExtract} ${anyExtract}`, locale);
   const size = sizeOf(`${localeExtract} ${anyExtract}`, locale);
   if (area) profile.distribution = area;
@@ -492,6 +553,8 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
     const extra = clip(localeExtract, 700);
     if (!base.context.includes(extra.slice(0, 48))) next = { ...next, context: clip(`${base.context} ${extra}`, 1200) };
   }
+
+  if (scientific || taxon) next = { ...next, related: [] };
 
   return remember(cacheKey, next, sources.length ? SUCCESS_MS : MISS_MS);
 }

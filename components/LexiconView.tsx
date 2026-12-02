@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useId, useMemo, useRef, useState, type RefObject 
 import { PageShell } from "@/components/PageShell";
 import { usePrefs } from "@/components/Preferences";
 import { fill, type Locale } from "@/lib/i18n";
-import { ALPHABET, explainLocally, groupTerms, type LexiconEntry, type LexiconExplanation } from "@/lib/lexiconCatalog";
+import { ALPHABET, explainLocally, groupTerms, hidesRelatedTerms, type LexiconEntry, type LexiconExplanation } from "@/lib/lexiconCatalog";
 
 type ModalState =
   | { open: false }
@@ -271,7 +271,7 @@ function LexiconModal({
                   </ul>
                 </section>
               ) : null}
-              {data.related.length ? (
+              {!hidesRelatedTerms(data) && data.related.length ? (
                 <section>
                   <h3 className="text-sm font-semibold text-ink">{t.lexicon.sections.related}</h3>
                   <ul className="mt-2 flex flex-wrap gap-2">

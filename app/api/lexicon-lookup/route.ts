@@ -3,6 +3,7 @@ import { enrichLexicon } from "@/lib/lexiconEnrich";
 import {
   explainLocally,
   findEntry,
+  hidesRelatedTerms,
   type LexiconExplanation,
 } from "@/lib/lexiconCatalog";
 
@@ -67,7 +68,7 @@ async function askModel(query: string, locale: Locale, base: LexiconExplanation)
   const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
   const nameNote =
     base.topic === "name"
-      ? " The query is a botanical genus, species or epithet. definition must explain the linguistic meaning and the Latin or Greek root when the local note gives one; if the local note says the root is unknown, do not invent one. context must give the botanical placement and typical traits or habitat, and must treat the query as a plant name, not as an animal. examples must name real plants, preferably Myrtaceae or other tropical and subtropical plants already present in the local note. related stays with the local nomenclature terms. Never describe insects, animals or people."
+      ? " The query is a botanical genus, species, family or epithet. definition must explain the linguistic meaning and the Latin or Greek root when the local note gives one; if the local note says the root is unknown, do not invent one. context must give the botanical placement and typical traits or habitat, and must treat the query as a plant name, not as an animal. examples must name real plants, preferably Myrtaceae or other tropical and subtropical plants already present in the local note. When the local related list is empty, related must be an empty array. Never describe insects, animals or people."
       : " definition is the meaning. context covers origin, function and the link to descent, rank or plant structure. examples has 2 or 3 concrete botanical cases, preferably from the cladogram (land plants, angiosperms, eudicots, Myrtaceae, Eugenia, Plinia, Psidium, Syzygium, grafting) when that fits. related has 2 to 4 neighbouring botanical terms in the same language.";
   try {
     const response = await fetch("https://api.deepseek.com/chat/completions", {
@@ -132,7 +133,7 @@ export async function POST(request: Request) {
         definition: model.definition,
         context: model.context,
         examples: model.examples.length ? model.examples : enriched.examples,
-        related: model.related.length ? model.related : enriched.related,
+        related: hidesRelatedTerms(enriched) ? [] : model.related.length ? model.related : enriched.related,
         source: "model",
       }
     : enriched;
