@@ -53,12 +53,15 @@ export function SiteHeader({
     );
     return (
       <header className="z-30 w-full min-w-0 shrink-0 border-b border-line/80 bg-cream/85 backdrop-blur-md">
-        <div className="grid w-full min-w-0 items-center gap-x-1 gap-y-2 px-1.5 py-2 [grid-template-areas:'brand_cluster_zoom'_'search_search_search'] grid-cols-[auto_auto_minmax(max-content,1fr)] sm:gap-x-2 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-3 lg:[grid-template-areas:'brand_search_cluster']">
-          <Link href="/" className="flex shrink-0 items-center gap-2.5 text-forest [grid-area:brand]">
+        <div className="grid w-full min-w-0 items-center gap-x-1 gap-y-1.5 px-1.5 py-2 [grid-template-areas:'brand_brand'_'cluster_zoom'_'search_search'] grid-cols-[minmax(0,1fr)_auto] sm:gap-x-2 sm:gap-y-2 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-3 lg:[grid-template-areas:'brand_search_cluster']">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5 text-forest [grid-area:brand]" aria-label={`exotimap, ${t.home.compass}`}>
             <LeafMark className="h-7 w-7 shrink-0" />
-            <span className="max-sm:sr-only truncate text-xl font-semibold tracking-tight sm:not-sr-only">exotimap</span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-xl font-semibold tracking-tight">exotimap</span>
+              <span className="block truncate text-xs font-medium tracking-wide text-muted">{t.home.compass}</span>
+            </span>
           </Link>
-          <div className="flex items-center justify-end gap-1 [grid-area:cluster] sm:gap-2 lg:min-w-max lg:gap-3">
+          <div className="flex min-w-0 items-center justify-start gap-1 [grid-area:cluster] sm:gap-2 lg:min-w-max lg:justify-end lg:gap-3">
             <LocaleControls id="cladogram-lang" compact />
             <nav aria-label={t.nav.main} className="shrink-0">
               {cladogramHome}

@@ -66,7 +66,9 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     const title =
       pathname === "/kladogramm"
         ? copy.meta.cladogram
-        : pathname === "/impressum"
+        : pathname === "/lexikon"
+          ? copy.meta.lexicon
+          : pathname === "/impressum"
           ? copy.meta.impressum
           : pathname === "/datenschutz"
             ? copy.meta.privacy

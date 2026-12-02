@@ -19,6 +19,7 @@ export type Dictionary = {
   footer: { about: string; sister: string };
   home: {
     eyebrow: string;
+    compass: string;
     title: string;
     lead1: string;
     lead2: string;
@@ -26,6 +27,16 @@ export type Dictionary = {
     stepsTitle: string;
     stepsLead: string;
     cards: { title: string; text: string }[];
+    tiles: {
+      cladogramTitle: string;
+      cladogramText: string;
+      lexiconTitle: string;
+      lexiconText: string;
+      soonTitle: string;
+      soonText: string;
+      sisterTitle: string;
+      sisterText: string;
+    };
     heroLabel: string;
     past: string;
     today: string;
@@ -36,7 +47,13 @@ export type Dictionary = {
     seeds: string;
     gymno: string;
   };
-  meta: { home: string; cladogram: string; impressum: string; privacy: string };
+  meta: { home: string; cladogram: string; lexicon: string; impressum: string; privacy: string };
+  lexicon: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    groups: { title: string; entries: { term: string; text: string }[] }[];
+  };
   shortcuts: {
     embryophyta: string;
     myrtaceae: string;
@@ -157,6 +174,7 @@ function de(): Dictionary {
     },
     home: {
       eyebrow: "Landpflanzen · Myrtaceae · Zeit",
+      compass: "Botanischer Stammbaum",
       title: "Vom ersten Landgang bis zur Familie der Myrtengewächse (Myrtaceae).",
       lead1:
         "Eine Klade ist eine Abstammungsgemeinschaft: ein Vorfahre und alle Lebewesen, die aus ihm hervorgegangen sind. Im Kladogramm sitzt dieser Vorfahre an einer Verzweigung. Alles, was darüber liegt, gehört zusammen.",
@@ -180,6 +198,16 @@ function de(): Dictionary {
           text: "Je enger zwei Zweige an einer gemeinsamen Gabelung sitzen, desto näher sind sie verwandt. In den Myrtengewächsen liegen Eugenia, Plinia, Myrciaria, Psidium, Campomanesia und Syzygium nebeneinander.",
         },
       ],
+      tiles: {
+        cladogramTitle: "Kladogramm",
+        cladogramText: "Vom ersten Landgang bis zu den Myrtengewächsen. Stammbaum drehen, suchen und nachlesen.",
+        lexiconTitle: "Lexikon & Begriffe der Botanik",
+        lexiconText: "Kladen, Taxonomie, Veredelung und die Sprache der Pflanzenkunde.",
+        soonTitle: "In Vorbereitung",
+        soonText: "Bald verfügbar. Hier folgt ein weiteres Modul.",
+        sisterTitle: "FloraSpotter",
+        sisterText: "Schwesterprojekt zum Entdecken und Kartieren von Pflanzen.",
+      },
       heroLabel: "Stilisiertes Kladogramm von den Landpflanzen bis zu den Myrtengewächsen",
       past: "VERGANGENHEIT",
       today: "HEUTE",
@@ -193,8 +221,53 @@ function de(): Dictionary {
     meta: {
       home: "exotimap — Kladogramm der Landpflanzen und Myrtengewächse",
       cladogram: "Kladogramm — exotimap",
+      lexicon: "Lexikon — exotimap",
       impressum: "Impressum — exotimap",
       privacy: "Datenschutz — exotimap",
+    },
+    lexicon: {
+      eyebrow: "Begriffe",
+      title: "Lexikon der Botanik",
+      lead: "Eine erste, erweiterbare Auswahl. Die Erklärungen folgen dem Kladogramm: Abstammung, Namen, Veredelung und die Pflanze selbst.",
+      groups: [
+        {
+          title: "Kladen",
+          entries: [
+            { term: "Klade", text: "Eine Abstammungsgemeinschaft: ein Vorfahre und alle Nachkommen, die aus ihm hervorgegangen sind." },
+            { term: "Kladogramm", text: "Eine Verzweigungszeichnung dieser Gemeinschaften. In exotimap liegt die Basis unten, die Gegenwart oben. Auf dem Globus liegt die Basis am Südpol." },
+            { term: "Schwestergruppe", text: "Zwei Linien, die an derselben Gabelung auseinandergehen. Sie sind näher miteinander verwandt als mit den Zweigen daneben." },
+            { term: "Ast", text: "Ein Abschnitt zwischen zwei Knoten. Einklappbare Äste fassen die Arten zusammen, die dahinter liegen." },
+          ],
+        },
+        {
+          title: "Taxonomie",
+          entries: [
+            { term: "Taxon", text: "Eine benannte Einheit der Systematik, zum Beispiel eine Familie, eine Gattung oder eine Art." },
+            { term: "Rang", text: "Die Stufe eines Taxons. In diesem Kladogramm reichen die Ränge von den Landpflanzen bis zur Art." },
+            { term: "Wissenschaftlicher Name", text: "Der zweiteilige Name einer Art, etwa Eugenia uniflora. Gattungs- und Artnamen stehen kursiv." },
+            { term: "Synonym", text: "Ein älterer oder abweichender Name für dasselbe Taxon. Die Suche findet auch Synonyme." },
+            { term: "Darwin Core", text: "Ein verbreitetes Schema für taxonomische Angaben: wissenschaftlicher Name, Autorenschaft, Status und eine Kennung." },
+          ],
+        },
+        {
+          title: "Veredelung",
+          entries: [
+            { term: "Veredelung", text: "Das Verbinden eines Edelreises mit einer Unterlage, damit beide zu einer Pflanze verwachsen." },
+            { term: "Unterlage", text: "Der bewurzelte Teil. Er trägt das Edelreis und beeinflusst Wuchs und Standort." },
+            { term: "Edelreis", text: "Der aufgesetzte Trieb der Sorte, deren Früchte geerntet werden sollen." },
+            { term: "Kompatibilität", text: "Wie verlässlich zwei Pflanzen zusammen verwachsen. Die Angaben im Kladogramm sind lokale Beispiele, keine Kulturanleitung." },
+          ],
+        },
+        {
+          title: "Frucht und Pflanze",
+          entries: [
+            { term: "Frucht", text: "Die Struktur, die nach der Blüte die Samen umschließt. Bei vielen Myrtengewächsen ist das eine Beere." },
+            { term: "Samen", text: "Der von der Mutterpflanze mit Nährgewebe ausgestattete Ausgang der nächsten Generation." },
+            { term: "Herkunft", text: "Die Region, in der eine Linie wild vorkommt. Viele Myrtengewächse stammen aus den Tropen." },
+            { term: "Wuchs", text: "Die Gestalt der Pflanze: Baum oder Strauch, immergrün oder laubwerfend." },
+          ],
+        },
+      ],
     },
     shortcuts: {
       embryophyta: "Landpflanzen",
@@ -431,6 +504,7 @@ function en(): Dictionary {
     footer: { about: `Information site of Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Sister project for discovering and mapping plants:" },
     home: {
       eyebrow: "Land plants · Myrtaceae · Time",
+      compass: "Botanical family tree",
       title: "From the first plants on land to the myrtle family (Myrtaceae).",
       lead1:
         "A clade is a group of common descent: an ancestor and every living thing that came from it. In the cladogram that ancestor sits at a branch point. Everything above it belongs together.",
@@ -445,6 +519,16 @@ function en(): Dictionary {
         { title: "Reading the branches", text: "Each fork separates two lines that share an ancestor. Zoom in to read families and genera out of the larger groups." },
         { title: "Seeing relatedness", text: "The closer two branches sit to a shared fork, the more closely they are related. Within the myrtle family, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia and Syzygium sit side by side." },
       ],
+      tiles: {
+        cladogramTitle: "Cladogram",
+        cladogramText: "From the first plants on land to the myrtle family. Turn the tree, search, and read on.",
+        lexiconTitle: "Lexicon & botanical terms",
+        lexiconText: "Clades, taxonomy, grafting, and the language of plant study.",
+        soonTitle: "In preparation",
+        soonText: "Coming soon. Another module will follow here.",
+        sisterTitle: "FloraSpotter",
+        sisterText: "Sister project for discovering and mapping plants.",
+      },
       heroLabel: "Stylised cladogram from the land plants to the myrtle family",
       past: "PAST",
       today: "TODAY",
@@ -458,8 +542,53 @@ function en(): Dictionary {
     meta: {
       home: "exotimap — cladogram of land plants and the myrtle family",
       cladogram: "Cladogram — exotimap",
+      lexicon: "Lexicon — exotimap",
       impressum: "Legal notice — exotimap",
       privacy: "Privacy — exotimap",
+    },
+    lexicon: {
+      eyebrow: "Terms",
+      title: "Lexicon of botany",
+      lead: "A first, extensible selection. The notes follow the cladogram: descent, names, grafting, and the plant itself.",
+      groups: [
+        {
+          title: "Clades",
+          entries: [
+            { term: "Clade", text: "A group of common descent: an ancestor and every descendant that came from it." },
+            { term: "Cladogram", text: "A branching diagram of those groups. In exotimap the base is at the bottom and the present at the top. On the globe the base sits at the south pole." },
+            { term: "Sister group", text: "Two lines that split at the same fork. They are more closely related to each other than to the branches beside them." },
+            { term: "Branch", text: "A stretch between two nodes. Branches that can be collapsed gather the species that lie beyond them." },
+          ],
+        },
+        {
+          title: "Taxonomy",
+          entries: [
+            { term: "Taxon", text: "A named unit of classification, for example a family, a genus, or a species." },
+            { term: "Rank", text: "The level of a taxon. In this cladogram the ranks run from the land plants down to the species." },
+            { term: "Scientific name", text: "The two-part name of a species, such as Eugenia uniflora. Genus and species names are set in italics." },
+            { term: "Synonym", text: "An older or alternative name for the same taxon. Search also matches synonyms." },
+            { term: "Darwin Core", text: "A widely used set of taxonomic fields: scientific name, authorship, status, and an identifier." },
+          ],
+        },
+        {
+          title: "Grafting",
+          entries: [
+            { term: "Grafting", text: "Joining a scion to a rootstock so the two grow together as one plant." },
+            { term: "Rootstock", text: "The rooted part. It carries the scion and influences growth and site." },
+            { term: "Scion", text: "The shoot of the variety whose fruit is to be harvested." },
+            { term: "Compatibility", text: "How reliably two plants grow together. The notes in the cladogram are local examples, not growing instructions." },
+          ],
+        },
+        {
+          title: "Fruit and plant",
+          entries: [
+            { term: "Fruit", text: "The structure that encloses the seeds after flowering. In many myrtles it is a berry." },
+            { term: "Seed", text: "The start of the next generation, supplied with food tissue by the parent plant." },
+            { term: "Origin", text: "The region where a lineage grows wild. Many myrtles come from the tropics." },
+            { term: "Growth", text: "The form of the plant: tree or shrub, evergreen or deciduous." },
+          ],
+        },
+      ],
     },
     shortcuts: { ...base.shortcuts, embryophyta: "Land plants", myrteae: "Tribe Myrteae" },
     cladogram: {
@@ -593,6 +722,7 @@ function pt(): Dictionary {
     footer: { about: `Sítio informativo da Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Projeto irmão para descobrir e mapear plantas:" },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tempo",
+      compass: "Árvore botânica",
       title: "Da primeira ida para terra até à família das mirtáceas (Myrtaceae).",
       lead1: "Um clado é uma comunidade de descendência: um antepassado e todos os seres que dele provêm. No cladograma esse antepassado fica numa bifurcação. Tudo o que está acima pertence ao mesmo grupo.",
       lead2: "A vista começa nas plantas terrestres e sobe até às mirtáceas. Aí estão, entre outras, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia e Syzygium. Arraste a área para a deslocar. Com a roda do rato, dois dedos ou os botões + e − aproxima e afasta.",
@@ -604,6 +734,16 @@ function pt(): Dictionary {
         { title: "Ler as ramificações", text: "Cada bifurcação separa duas linhas com um antepassado comum. Aproxime para ler famílias e géneros dentro dos grupos maiores." },
         { title: "Ver o parentesco", text: "Quanto mais perto dois ramos estão de uma bifurcação comum, mais próximos são. Nas mirtáceas, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia e Syzygium ficam lado a lado." },
       ],
+      tiles: {
+        cladogramTitle: "Cladograma",
+        cladogramText: "Da primeira ida para terra até às mirtáceas. Gire a árvore, procure e leia.",
+        lexiconTitle: "Léxico e termos da botânica",
+        lexiconText: "Clados, taxonomia, enxertia e a linguagem do estudo das plantas.",
+        soonTitle: "Em preparação",
+        soonText: "Em breve. Aqui segue outro módulo.",
+        sisterTitle: "FloraSpotter",
+        sisterText: "Projeto irmão para descobrir e mapear plantas.",
+      },
       heroLabel: "Cladograma estilizado das plantas terrestres até às mirtáceas",
       past: "PASSADO",
       today: "HOJE",
@@ -614,7 +754,51 @@ function pt(): Dictionary {
       seeds: "Plantas com semente",
       gymno: "Gimnospérmicas",
     },
-    meta: { home: "exotimap — cladograma das plantas terrestres e das mirtáceas", cladogram: "Cladograma — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidade — exotimap" },
+    meta: { home: "exotimap — cladograma das plantas terrestres e das mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidade — exotimap" },
+    lexicon: {
+      eyebrow: "Termos",
+      title: "Léxico de botânica",
+      lead: "Uma primeira seleção, fácil de alargar. As explicações seguem o cladograma: descendência, nomes, enxertia e a própria planta.",
+      groups: [
+        {
+          title: "Clados",
+          entries: [
+            { term: "Clado", text: "Uma comunidade de descendência: um antepassado e todos os descendentes que dele provêm." },
+            { term: "Cladograma", text: "Um desenho ramificado dessas comunidades. No exotimap a base fica em baixo e o presente em cima. No globo a base está no polo sul." },
+            { term: "Grupo-irmão", text: "Duas linhas que se separam na mesma bifurcação. São mais próximas entre si do que dos ramos ao lado." },
+            { term: "Ramo", text: "Um troço entre dois nós. Os ramos que se podem recolher reúnem as espécies que ficam para lá deles." },
+          ],
+        },
+        {
+          title: "Taxonomia",
+          entries: [
+            { term: "Táxon", text: "Uma unidade nomeada da sistemática, por exemplo uma família, um género ou uma espécie." },
+            { term: "Categoria", text: "O nível de um táxon. Neste cladograma as categorias vão das plantas terrestres até à espécie." },
+            { term: "Nome científico", text: "O nome de duas partes de uma espécie, como Eugenia uniflora. Género e espécie vão em itálico." },
+            { term: "Sinónimo", text: "Um nome mais antigo ou alternativo para o mesmo táxon. A pesquisa também encontra sinónimos." },
+            { term: "Darwin Core", text: "Um conjunto muito usado de campos taxonómicos: nome científico, autoria, estatuto e um identificador." },
+          ],
+        },
+        {
+          title: "Enxertia",
+          entries: [
+            { term: "Enxertia", text: "Unir um garfo a um porta-enxerto para que os dois cresçam como uma só planta." },
+            { term: "Porta-enxerto", text: "A parte enraizada. Sustenta o garfo e influencia o porte e o lugar." },
+            { term: "Garfo", text: "O lançamento da variedade cujos frutos se querem colher." },
+            { term: "Compatibilidade", text: "A fiabilidade com que duas plantas crescem juntas. As notas do cladograma são exemplos locais, não um guia de cultivo." },
+          ],
+        },
+        {
+          title: "Fruto e planta",
+          entries: [
+            { term: "Fruto", text: "A estrutura que, depois da flor, envolve as sementes. Em muitas mirtáceas é uma baga." },
+            { term: "Semente", text: "O início da geração seguinte, provido de tecido nutritivo pela planta-mãe." },
+            { term: "Origem", text: "A região onde uma linha cresce em estado selvagem. Muitas mirtáceas vêm dos trópicos." },
+            { term: "Porte", text: "A forma da planta: árvore ou arbusto, perene ou de folha caduca." },
+          ],
+        },
+      ],
+    },
     shortcuts: { ...base.shortcuts, embryophyta: "Plantas terrestres", myrteae: "Tribo Myrteae" },
     cladogram: {
       back: "Voltar à página inicial",
@@ -747,6 +931,7 @@ function es(): Dictionary {
     footer: { about: `Sitio informativo de Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Proyecto hermano para descubrir y cartografiar plantas:" },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tiempo",
+      compass: "Árbol botánico",
       title: "Del primer paso a tierra hasta la familia de las mirtáceas (Myrtaceae).",
       lead1: "Un clado es una comunidad de descendencia: un antepasado y todos los seres que proceden de él. En el cladograma ese antepasado está en una bifurcación. Todo lo que queda por encima pertenece al mismo grupo.",
       lead2: "La vista empieza en las plantas terrestres y sube hasta las mirtáceas. Allí están, entre otras, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia y Syzygium. Arrastre el lienzo para moverlo. Con la rueda, dos dedos o los botones + y − acerca y aleja.",
@@ -758,6 +943,16 @@ function es(): Dictionary {
         { title: "Leer las ramificaciones", text: "Cada bifurcación separa dos líneas con un antepasado común. Acerque la vista para leer familias y géneros dentro de los grupos grandes." },
         { title: "Ver el parentesco", text: "Cuanto más cerca están dos ramas de una bifurcación común, más emparentadas están. En las mirtáceas, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia y Syzygium quedan una junto a otra." },
       ],
+      tiles: {
+        cladogramTitle: "Cladograma",
+        cladogramText: "Del primer paso a tierra hasta las mirtáceas. Gire el árbol, busque y lea.",
+        lexiconTitle: "Léxico y términos de botánica",
+        lexiconText: "Clados, taxonomía, injerto y el lenguaje del estudio de las plantas.",
+        soonTitle: "En preparación",
+        soonText: "Próximamente. Aquí seguirá otro módulo.",
+        sisterTitle: "FloraSpotter",
+        sisterText: "Proyecto hermano para descubrir y cartografiar plantas.",
+      },
       heroLabel: "Cladograma estilizado desde las plantas terrestres hasta las mirtáceas",
       past: "PASADO",
       today: "HOY",
@@ -768,7 +963,51 @@ function es(): Dictionary {
       seeds: "Plantas con semilla",
       gymno: "Gimnospermas",
     },
-    meta: { home: "exotimap — cladograma de las plantas terrestres y las mirtáceas", cladogram: "Cladograma — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidad — exotimap" },
+    meta: { home: "exotimap — cladograma de las plantas terrestres y las mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidad — exotimap" },
+    lexicon: {
+      eyebrow: "Términos",
+      title: "Léxico de botánica",
+      lead: "Una primera selección, fácil de ampliar. Las explicaciones siguen el cladograma: descendencia, nombres, injerto y la planta misma.",
+      groups: [
+        {
+          title: "Clados",
+          entries: [
+            { term: "Clado", text: "Una comunidad de descendencia: un antepasado y todos los descendientes que proceden de él." },
+            { term: "Cladograma", text: "Un dibujo ramificado de esas comunidades. En exotimap la base está abajo y el presente arriba. En el globo la base queda en el polo sur." },
+            { term: "Grupo hermano", text: "Dos líneas que se separan en la misma bifurcación. Están más emparentadas entre sí que con las ramas de al lado." },
+            { term: "Rama", text: "Un tramo entre dos nudos. Las ramas que se pueden plegar reúnen las especies que quedan más allá." },
+          ],
+        },
+        {
+          title: "Taxonomía",
+          entries: [
+            { term: "Taxón", text: "Una unidad con nombre de la sistemática, por ejemplo una familia, un género o una especie." },
+            { term: "Rango", text: "El nivel de un taxón. En este cladograma los rangos van de las plantas terrestres hasta la especie." },
+            { term: "Nombre científico", text: "El nombre de dos partes de una especie, como Eugenia uniflora. Género y especie van en cursiva." },
+            { term: "Sinónimo", text: "Un nombre más antiguo o alternativo para el mismo taxón. La búsqueda también encuentra sinónimos." },
+            { term: "Darwin Core", text: "Un conjunto muy usado de campos taxonómicos: nombre científico, autoría, estado y un identificador." },
+          ],
+        },
+        {
+          title: "Injerto",
+          entries: [
+            { term: "Injerto", text: "Unir una púa a un portainjerto para que ambos crezcan como una sola planta." },
+            { term: "Portainjerto", text: "La parte enraizada. Sostiene la púa e influye en el porte y el lugar." },
+            { term: "Púa", text: "El brote de la variedad cuyos frutos se quieren cosechar." },
+            { term: "Compatibilidad", text: "La fiabilidad con que dos plantas crecen juntas. Las notas del cladograma son ejemplos locales, no una guía de cultivo." },
+          ],
+        },
+        {
+          title: "Fruto y planta",
+          entries: [
+            { term: "Fruto", text: "La estructura que, tras la flor, envuelve las semillas. En muchas mirtáceas es una baya." },
+            { term: "Semilla", text: "El inicio de la generación siguiente, provisto de tejido nutritivo por la planta madre." },
+            { term: "Origen", text: "La región donde un linaje crece en estado silvestre. Muchas mirtáceas vienen de los trópicos." },
+            { term: "Porte", text: "La forma de la planta: árbol o arbusto, perenne o de hoja caduca." },
+          ],
+        },
+      ],
+    },
     shortcuts: { ...base.shortcuts, embryophyta: "Plantas terrestres", myrteae: "Tribu Myrteae" },
     cladogram: {
       back: "Volver al inicio",
@@ -901,6 +1140,7 @@ function fr(): Dictionary {
     footer: { about: `Site d’information d’Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Projet jumeau pour découvrir et cartographier les plantes :" },
     home: {
       eyebrow: "Plantes terrestres · Myrtaceae · Temps",
+      compass: "Arbre botanique",
       title: "Du premier pas sur la terre ferme jusqu’à la famille des myrtacées (Myrtaceae).",
       lead1: "Un clade est une communauté de descendance : un ancêtre et tous les êtres qui en sont issus. Dans le cladogramme, cet ancêtre se trouve à une bifurcation. Tout ce qui est au-dessus forme le même ensemble.",
       lead2: "La vue part des plantes terrestres et monte jusqu’aux myrtacées. On y trouve notamment Eugenia, Plinia, Myrciaria, Psidium, Campomanesia et Syzygium. Faites glisser la surface pour la déplacer. La molette, deux doigts ou les boutons + et − rapprochent et éloignent.",
@@ -912,6 +1152,16 @@ function fr(): Dictionary {
         { title: "Lire les ramifications", text: "Chaque fourche sépare deux lignées qui partagent un ancêtre. Zoomez pour lire familles et genres dans les grands groupes." },
         { title: "Voir la parenté", text: "Plus deux branches sont proches d’une fourche commune, plus elles sont apparentées. Chez les myrtacées, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia et Syzygium se trouvent côte à côte." },
       ],
+      tiles: {
+        cladogramTitle: "Cladogramme",
+        cladogramText: "Du premier pas sur la terre ferme jusqu’aux myrtacées. Tournez l’arbre, cherchez et lisez.",
+        lexiconTitle: "Lexique et termes de botanique",
+        lexiconText: "Clades, taxonomie, greffe et le langage de l’étude des plantes.",
+        soonTitle: "En préparation",
+        soonText: "Bientôt disponible. Un autre module suivra ici.",
+        sisterTitle: "FloraSpotter",
+        sisterText: "Projet jumeau pour découvrir et cartographier les plantes.",
+      },
       heroLabel: "Cladogramme stylisé des plantes terrestres jusqu’aux myrtacées",
       past: "PASSÉ",
       today: "AUJOURD’HUI",
@@ -922,7 +1172,51 @@ function fr(): Dictionary {
       seeds: "Plantes à graines",
       gymno: "Gymnospermes",
     },
-    meta: { home: "exotimap — cladogramme des plantes terrestres et des myrtacées", cladogram: "Cladogramme — exotimap", impressum: "Mentions légales — exotimap", privacy: "Confidentialité — exotimap" },
+    meta: { home: "exotimap — cladogramme des plantes terrestres et des myrtacées", cladogram: "Cladogramme — exotimap", lexicon: "Lexique — exotimap", impressum: "Mentions légales — exotimap", privacy: "Confidentialité — exotimap" },
+    lexicon: {
+      eyebrow: "Termes",
+      title: "Lexique de botanique",
+      lead: "Une première sélection, facile à étendre. Les explications suivent le cladogramme : ascendance, noms, greffe et la plante elle-même.",
+      groups: [
+        {
+          title: "Clades",
+          entries: [
+            { term: "Clade", text: "Une communauté de descendance : un ancêtre et tous les descendants qui en sont issus." },
+            { term: "Cladogramme", text: "Un dessin ramifié de ces communautés. Dans exotimap, la base est en bas et le présent en haut. Sur le globe, la base est au pôle Sud." },
+            { term: "Groupe frère", text: "Deux lignées qui se séparent à la même fourche. Elles sont plus proches l’une de l’autre que des branches voisines." },
+            { term: "Rameau", text: "Un tronçon entre deux nœuds. Les rameaux que l’on peut replier rassemblent les espèces qui se trouvent au-delà." },
+          ],
+        },
+        {
+          title: "Taxonomie",
+          entries: [
+            { term: "Taxon", text: "Une unité nommée de la classification, par exemple une famille, un genre ou une espèce." },
+            { term: "Rang", text: "Le niveau d’un taxon. Dans ce cladogramme, les rangs vont des plantes terrestres jusqu’à l’espèce." },
+            { term: "Nom scientifique", text: "Le nom en deux parties d’une espèce, comme Eugenia uniflora. Le genre et l’espèce sont en italique." },
+            { term: "Synonyme", text: "Un nom plus ancien ou alternatif pour le même taxon. La recherche trouve aussi les synonymes." },
+            { term: "Darwin Core", text: "Un ensemble très utilisé de champs taxonomiques : nom scientifique, auteur, statut et un identifiant." },
+          ],
+        },
+        {
+          title: "Greffe",
+          entries: [
+            { term: "Greffe", text: "Réunir un greffon et un porte-greffe pour qu’ils poussent comme une seule plante." },
+            { term: "Porte-greffe", text: "La partie racinée. Elle porte le greffon et influence le port et le lieu." },
+            { term: "Greffon", text: "La pousse de la variété dont on veut récolter les fruits." },
+            { term: "Compatibilité", text: "La fiabilité avec laquelle deux plantes poussent ensemble. Les notes du cladogramme sont des exemples locaux, pas un guide de culture." },
+          ],
+        },
+        {
+          title: "Fruit et plante",
+          entries: [
+            { term: "Fruit", text: "La structure qui, après la fleur, entoure les graines. Chez beaucoup de myrtacées, c’est une baie." },
+            { term: "Graine", text: "Le départ de la génération suivante, pourvu de tissu nutritif par la plante mère." },
+            { term: "Origine", text: "La région où une lignée pousse à l’état sauvage. Beaucoup de myrtacées viennent des tropiques." },
+            { term: "Port", text: "La forme de la plante : arbre ou arbuste, persistant ou caduc." },
+          ],
+        },
+      ],
+    },
     shortcuts: { ...base.shortcuts, embryophyta: "Plantes terrestres", myrteae: "Tribu Myrteae" },
     cladogram: {
       back: "Retour à l’accueil",
@@ -1055,6 +1349,7 @@ function it(): Dictionary {
     footer: { about: `Sito informativo di Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Progetto gemello per scoprire e mappare le piante:" },
     home: {
       eyebrow: "Piante terrestri · Myrtaceae · Tempo",
+      compass: "Albero botanico",
       title: "Dal primo passo sulla terraferma fino alla famiglia delle mirtacee (Myrtaceae).",
       lead1: "Un clade è una comunità di discendenza: un antenato e tutti gli esseri che ne derivano. Nel cladogramma quell’antenato sta in una biforcazione. Tutto ciò che sta sopra appartiene allo stesso insieme.",
       lead2: "La vista parte dalle piante terrestri e sale fino alle mirtacee. Vi si trovano, tra le altre, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia e Syzygium. Trascinate la superficie per spostarla. Con la rotella, due dita o i tasti + e − ingrandite e rimpicciolite.",
@@ -1066,6 +1361,16 @@ function it(): Dictionary {
         { title: "Leggere le ramificazioni", text: "Ogni biforcazione separa due linee con un antenato comune. Ingrandite per leggere famiglie e generi dentro i gruppi più ampi." },
         { title: "Vedere la parentela", text: "Più due rami sono vicini a una biforcazione comune, più sono imparentati. Nelle mirtacee, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia e Syzygium stanno l’una accanto all’altra." },
       ],
+      tiles: {
+        cladogramTitle: "Cladogramma",
+        cladogramText: "Dal primo passo sulla terraferma fino alle mirtacee. Ruotate l’albero, cercate e leggete.",
+        lexiconTitle: "Lessico e termini di botanica",
+        lexiconText: "Cladi, tassonomia, innesto e il linguaggio dello studio delle piante.",
+        soonTitle: "In preparazione",
+        soonText: "Presto disponibile. Qui seguirà un altro modulo.",
+        sisterTitle: "FloraSpotter",
+        sisterText: "Progetto gemello per scoprire e mappare le piante.",
+      },
       heroLabel: "Cladogramma stilizzato dalle piante terrestri alle mirtacee",
       past: "PASSATO",
       today: "OGGI",
@@ -1076,7 +1381,51 @@ function it(): Dictionary {
       seeds: "Piante con seme",
       gymno: "Gimnosperme",
     },
-    meta: { home: "exotimap — cladogramma delle piante terrestri e delle mirtacee", cladogram: "Cladogramma — exotimap", impressum: "Note legali — exotimap", privacy: "Privacy — exotimap" },
+    meta: { home: "exotimap — cladogramma delle piante terrestri e delle mirtacee", cladogram: "Cladogramma — exotimap", lexicon: "Lessico — exotimap", impressum: "Note legali — exotimap", privacy: "Privacy — exotimap" },
+    lexicon: {
+      eyebrow: "Termini",
+      title: "Lessico di botanica",
+      lead: "Una prima selezione, facile da ampliare. Le spiegazioni seguono il cladogramma: discendenza, nomi, innesto e la pianta stessa.",
+      groups: [
+        {
+          title: "Cladi",
+          entries: [
+            { term: "Clade", text: "Una comunità di discendenza: un antenato e tutti i discendenti che ne derivano." },
+            { term: "Cladogramma", text: "Un disegno ramificato di queste comunità. In exotimap la base sta in basso e il presente in alto. Sul globo la base è al polo sud." },
+            { term: "Gruppo fratello", text: "Due linee che si separano nella stessa biforcazione. Sono più affini tra loro che con i rami accanto." },
+            { term: "Ramo", text: "Un tratto tra due nodi. I rami che si possono chiudere raccolgono le specie che stanno oltre." },
+          ],
+        },
+        {
+          title: "Tassonomia",
+          entries: [
+            { term: "Taxon", text: "Un’unità nominata della sistematica, per esempio una famiglia, un genere o una specie." },
+            { term: "Rango", text: "Il livello di un taxon. In questo cladogramma i ranghi vanno dalle piante terrestri fino alla specie." },
+            { term: "Nome scientifico", text: "Il nome in due parti di una specie, come Eugenia uniflora. Genere e specie sono in corsivo." },
+            { term: "Sinonimo", text: "Un nome più antico o alternativo per lo stesso taxon. La ricerca trova anche i sinonimi." },
+            { term: "Darwin Core", text: "Un insieme molto usato di campi tassonomici: nome scientifico, autore, stato e un identificatore." },
+          ],
+        },
+        {
+          title: "Innesto",
+          entries: [
+            { term: "Innesto", text: "Unire una marza a un portainnesto perché crescano come un’unica pianta." },
+            { term: "Portainnesto", text: "La parte radicata. Sostiene la marza e influisce sul portamento e sul luogo." },
+            { term: "Marza", text: "Il germoglio della varietà di cui si vogliono raccogliere i frutti." },
+            { term: "Compatibilità", text: "Quanto due piante crescono insieme in modo affidabile. Le note del cladogramma sono esempi locali, non una guida di coltivazione." },
+          ],
+        },
+        {
+          title: "Frutto e pianta",
+          entries: [
+            { term: "Frutto", text: "La struttura che, dopo il fiore, avvolge i semi. In molte mirtacee è una bacca." },
+            { term: "Seme", text: "L’inizio della generazione successiva, provvisto di tessuto nutritivo dalla pianta madre." },
+            { term: "Origine", text: "La regione in cui una linea cresce spontanea. Molte mirtacee vengono dai tropici." },
+            { term: "Portamento", text: "La forma della pianta: albero o arbusto, sempreverde o decidua." },
+          ],
+        },
+      ],
+    },
     shortcuts: { ...base.shortcuts, embryophyta: "Piante terrestri", myrteae: "Tribù Myrteae" },
     cladogram: {
       back: "Torna alla pagina iniziale",

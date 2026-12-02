@@ -32,36 +32,38 @@
   --chart-badge-ink: #14532d;
 }
 
+/* Exotimap dark scheme: forest slate, moss cards, leaf green, warm gold.
+   Components read only these tokens, so another project can swap the palette. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --cream: #0b191e;
-  --paper: #10242b;
-  --ink: #e7f4ee;
-  --muted: #b7cfc6;
-  --forest: #22c55e;
-  --forest-mid: #34d399;
-  --leaf: #34d399;
-  --line: color-mix(in srgb, white 14%, transparent);
-  --gold: #f59e0b;
-  --gold-soft: color-mix(in srgb, #eab308 18%, transparent);
-  --sage: color-mix(in srgb, #22c55e 16%, transparent);
+  --cream: #121916;
+  --paper: #1c2822;
+  --ink: #e4efe6;
+  --muted: #a3b8aa;
+  --forest: #3dba74;
+  --forest-mid: #62d09a;
+  --leaf: #7dce9e;
+  --line: color-mix(in srgb, #8eae98 22%, transparent);
+  --gold: #e2b15a;
+  --gold-soft: color-mix(in srgb, #e2b15a 18%, transparent);
+  --sage: color-mix(in srgb, #3dba74 16%, transparent);
   --danger-bg: color-mix(in srgb, #f87171 16%, transparent);
   --danger-ink: #fecaca;
-  --background: #0b191e;
+  --background: #121916;
   --foreground: var(--ink);
-  --shadow: rgba(0, 0, 0, 0.45);
-  --sheen: color-mix(in srgb, white 12%, transparent);
-  --chart-line: #8fb8aa;
-  --chart-line-dim: #6e8f86;
-  --chart-mark: color-mix(in srgb, white 12%, transparent);
-  --chart-label: #e7f4ee;
-  --chart-muted: #b7cfc6;
-  --chart-gold: #eab308;
-  --chart-paper: #10242b;
-  --chart-street: #22c55e;
-  --chart-street-glow: #34d399;
-  --chart-badge: color-mix(in srgb, #22c55e 18%, #10242b);
-  --chart-badge-ink: #d1fae5;
+  --shadow: rgba(0, 0, 0, 0.48);
+  --sheen: color-mix(in srgb, #d7e6dc 10%, transparent);
+  --chart-line: #8eae9c;
+  --chart-line-dim: #6a8578;
+  --chart-mark: color-mix(in srgb, #8eae9c 32%, transparent);
+  --chart-label: #d7e6dc;
+  --chart-muted: #93a99a;
+  --chart-gold: #e2b15a;
+  --chart-paper: #24352c;
+  --chart-street: #3dba74;
+  --chart-street-glow: #8ed9ae;
+  --chart-badge: color-mix(in srgb, #3dba74 22%, #1c2822);
+  --chart-badge-ink: #d8f3e4;
 }
 
 @theme inline {

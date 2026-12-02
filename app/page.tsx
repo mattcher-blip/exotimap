@@ -3,7 +3,7 @@ import { HomeView } from "@/components/HomeView";
 
 export const metadata: Metadata = {
   description:
-    "Verständliche Einführung in Kladen und ein interaktives Kladogramm von den Landpflanzen bis zur Familie der Myrtengewächse (Myrtaceae).",
+    "Botanischer Stammbaum: Kladogramm, Lexikon der Botanik und der Weg zum Schwesterprojekt FloraSpotter.",
 };
 
 export default function HomePage() {

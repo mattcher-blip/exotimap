@@ -9,7 +9,7 @@ export function SisterNote({ className = "" }: { className?: string }) {
     <p className={`text-sm leading-relaxed text-muted ${className}`}>
       {t.footer.sister}{" "}
       <a
-        href="https://floraspotter.com"
+        href="https://www.floraspotter.com"
         className="font-semibold text-leaf underline-offset-4 hover:underline"
         target="_blank"
         rel="noreferrer"
