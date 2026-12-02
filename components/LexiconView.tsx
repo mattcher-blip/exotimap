@@ -96,7 +96,7 @@ export function LexiconView() {
         <h1 className="mt-3 text-4xl font-semibold tracking-tight text-ink sm:text-5xl">{t.lexicon.title}</h1>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted">{t.lexicon.lead}</p>
 
-        <form onSubmit={onSearch} className="surface mt-8 flex items-center gap-2 rounded-full p-1.5" role="search">
+        <form onSubmit={onSearch} className="surface mt-8 flex items-center gap-2 rounded-full p-1.5 transition-colors focus-within:border-forest" role="search">
           <label htmlFor={searchId} className="sr-only">
             {t.lexicon.searchLabel}
           </label>
@@ -105,7 +105,7 @@ export function LexiconView() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t.lexicon.searchPlaceholder}
-            className="min-h-11 w-0 flex-1 bg-transparent px-4 text-base text-ink outline-none placeholder:text-muted"
+            className="min-h-11 w-0 flex-1 bg-transparent px-4 text-base text-ink outline-none placeholder:text-muted focus:outline-none focus:ring-0"
             autoComplete="off"
           />
           <button

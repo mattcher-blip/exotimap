@@ -743,7 +743,7 @@ export function CladogramExplorer() {
                     setSearchOpen(false);
                   }}
                   onKeyDown={onSearchKey}
-                  className="h-full min-w-0 flex-1 rounded-full bg-transparent px-4 text-sm text-ink outline-none placeholder:text-muted/80"
+                  className="h-full min-w-0 flex-1 rounded-full bg-transparent px-4 text-sm text-ink outline-none placeholder:text-muted/80 focus:outline-none focus:ring-0"
                 />
                 <button
                   type="button"
