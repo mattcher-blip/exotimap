@@ -56,6 +56,24 @@ export type Dictionary = {
     eyebrow: string;
     title: string;
     lead: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    searchButton: string;
+    directory: string;
+    jump: string;
+    openDetails: string;
+    expand: string;
+    collapse: string;
+    close: string;
+    modalLabel: string;
+    loading: string;
+    error: string;
+    sourceLexicon: string;
+    sourceModel: string;
+    imageLabel: string;
+    note: string;
+    letterGroup: string;
+    sections: { definition: string; context: string; examples: string; related: string };
     groups: { title: string; entries: { term: string; text: string }[] }[];
   };
   shortcuts: {
@@ -236,7 +254,30 @@ function de(): Dictionary {
     lexicon: {
       eyebrow: "Begriffe",
       title: "Lexikon der Botanik",
-      lead: "Eine erste, erweiterbare Auswahl. Die Erklärungen folgen dem Kladogramm: Abstammung, Namen, Veredelung und die Pflanze selbst.",
+      lead: "Suche einen Begriff oder blättere von A bis Z. Die Erklärungen folgen dem Kladogramm: Abstammung, Namen, Veredelung und die Pflanze selbst.",
+      searchLabel: "Begriff suchen",
+      searchPlaceholder: "Botanischen Begriff suchen …",
+      searchButton: "Suchen",
+      directory: "Verzeichnis von A bis Z",
+      jump: "Buchstaben",
+      openDetails: "Ausführlich",
+      expand: "Kurztext anzeigen",
+      collapse: "Kurztext einklappen",
+      close: "Schließen",
+      modalLabel: "Begriffserklärung",
+      loading: "Erklärung wird zusammengestellt …",
+      error: "Die Erklärung konnte nicht geladen werden. Es folgt die lokale Einordnung.",
+      sourceLexicon: "Aus dem Lexikon",
+      sourceModel: "Sprachmodell",
+      imageLabel: "Abbildung",
+      note: "Vereinfachte Einordnung für das Kladogramm, keine Kulturanleitung.",
+      letterGroup: "Begriffe mit {letter}",
+      sections: {
+        definition: "Erklärung",
+        context: "Entstehung, Funktion, Zusammenhang",
+        examples: "Beispiele",
+        related: "Verwandte Begriffe",
+      },
       groups: [
         {
           title: "Kladen",
@@ -435,7 +476,7 @@ function de(): Dictionary {
         { kind: "h2", text: "2. Welche Daten wir verarbeiten" },
         {
           kind: "p",
-          text: "exotimap.com ist ein statisches Informationsangebot mit einem im Browser dargestellten Kladogramm. Es gibt kein Nutzerkonto, keine Anmeldung, kein Formular, keine eigene Datenbank mit Besucherdaten, keine Zahlungs- oder Abo-Funktion, keinen KI-Bildscanner, keine Standortabfrage und keine App-Store-Analyse.",
+          text: "exotimap.com ist ein statisches Informationsangebot mit einem im Browser dargestellten Kladogramm. Es gibt kein Nutzerkonto, keine Anmeldung, kein Kontaktformular, keine eigene Datenbank mit Besucherdaten, keine Zahlungs- oder Abo-Funktion, keinen KI-Bildscanner, keine Standortabfrage und keine App-Store-Analyse.",
         },
         { kind: "p", text: "Beim Aufruf der Seiten können technisch notwendige Verbindungsdaten anfallen:" },
         {
@@ -452,11 +493,16 @@ function de(): Dictionary {
           kind: "p",
           text: "Die Website setzt keine Tracking-Cookies und legt kein Besucherprofil an. Die Sprache wird nur lokal im Browser gespeichert (localStorage) und nicht an uns übermittelt.",
         },
+        {
+          kind: "p",
+          text: "Die Lexikon-Suche übermittelt den eingegebenen Begriff und die gewählte Sprache an den Server dieser Website, um eine Erklärung zu erstellen. Ist dort ein Zugang zum Sprachmodell DeepSeek eingerichtet, werden Begriff und Sprache an DeepSeek weitergegeben. Ohne diesen Zugang bleibt die Antwort auf dem Server und stammt aus dem lokalen Lexikon. Für eine Abbildung kann der Begriff zusätzlich an die Wikipedia-Schnittstelle der Wikimedia Foundation gesendet werden. Aus der Suche wird kein Besucherprofil gebildet.",
+        },
         { kind: "h2", text: "3. Zwecke und Rechtsgrundlagen" },
         {
           kind: "list",
           items: [
             "Bereitstellung der aufgerufenen Seite und Auslieferung der Inhalte: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem erreichbaren Informationsangebot).",
+            "Beantwortung einer Lexikon-Suche (Begriff und Sprache): Art. 6 Abs. 1 lit. f DSGVO (verständliche botanische Erläuterung). Ist ein Sprachmodell eingerichtet, wird die Anfrage an den jeweiligen Anbieter übermittelt.",
             "Betriebssicherheit, Fehleranalyse und Missbrauchsprävention anhand von Server-Logfiles: Art. 6 Abs. 1 lit. f DSGVO.",
           ],
         },
@@ -561,7 +607,30 @@ function en(): Dictionary {
     lexicon: {
       eyebrow: "Terms",
       title: "Lexicon of botany",
-      lead: "A first, extensible selection. The notes follow the cladogram: descent, names, grafting, and the plant itself.",
+      lead: "Search for a term or browse from A to Z. The notes follow the cladogram: descent, names, grafting, and the plant itself.",
+      searchLabel: "Search for a term",
+      searchPlaceholder: "Search for a botanical term …",
+      searchButton: "Search",
+      directory: "A to Z directory",
+      jump: "Letters",
+      openDetails: "In detail",
+      expand: "Show the short note",
+      collapse: "Hide the short note",
+      close: "Close",
+      modalLabel: "Definition",
+      loading: "The explanation is being prepared …",
+      error: "The explanation could not be loaded. A local note follows.",
+      sourceLexicon: "From the lexicon",
+      sourceModel: "Language model",
+      imageLabel: "Illustration",
+      note: "A simplified note for the cladogram, not growing instructions.",
+      letterGroup: "Terms starting with {letter}",
+      sections: {
+        definition: "Definition",
+        context: "Origin, function, context",
+        examples: "Examples",
+        related: "Related terms",
+      },
       groups: [
         {
           title: "Clades",
@@ -699,12 +768,13 @@ function en(): Dictionary {
         { kind: "p", text: `Tax number: ${provider.tax}. VAT identification number under § 27a of the German VAT Act (UStG): ${provider.vat}.` },
         { kind: "p", text: `Responsible for the content under § 18 (2) MStV: ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
         { kind: "h2", text: "2. Data we process" },
-        { kind: "p", text: "exotimap.com is a static information site with a cladogram drawn in the browser. There is no user account, no sign-in, no form, no visitor database of our own, no payment or subscription function, no AI image scanner, no location request and no app-store analytics." },
+        { kind: "p", text: "exotimap.com is a static information site with a cladogram drawn in the browser. There is no user account, no sign-in, no contact form, no visitor database of our own, no payment or subscription function, no AI image scanner, no location request and no app-store analytics." },
         { kind: "p", text: "When a page is requested, technically necessary connection data may arise:" },
         { kind: "list", items: ["IP address,", "date and time of the request,", "address requested (URL),", "browser type and operating system (user agent),", "referrer, if the browser sends it."] },
         { kind: "p", text: "The site does not set tracking cookies and does not build a visitor profile. The language is stored only locally in the browser (localStorage) and is not sent to us." },
+        { kind: "p", text: "The lexicon search sends the term you enter and the selected language to this website’s server in order to prepare an explanation. If access to the DeepSeek language model is configured there, the term and the language are forwarded to DeepSeek. Without that access the answer stays on the server and comes from the local lexicon. For an illustration the term may also be sent to the Wikipedia interface of the Wikimedia Foundation. The search is not used to build a visitor profile." },
         { kind: "h2", text: "3. Purposes and legal bases" },
-        { kind: "list", items: ["Delivery of the requested page and its content: Article 6 (1) (f) GDPR (legitimate interest in an available information site).", "Operational security, fault analysis and prevention of misuse on the basis of server log files: Article 6 (1) (f) GDPR."] },
+        { kind: "list", items: ["Delivery of the requested page and its content: Article 6 (1) (f) GDPR (legitimate interest in an available information site).", "Answering a lexicon search (term and language): Article 6 (1) (f) GDPR (a clear botanical explanation). If a language model is configured, the request is forwarded to that provider.", "Operational security, fault analysis and prevention of misuse on the basis of server log files: Article 6 (1) (f) GDPR."] },
         { kind: "h2", text: "4. Server log files and hosting (Vercel)" },
         { kind: "p", text: `The website exotimap.com is hosted by Vercel Inc. (US/EU regions depending on configuration). Access data (for example IP address, time, URL requested, user agent) may be processed in server log files. Processing is based on Article 6 (1) (f) GDPR (secure and efficient operation). A processing agreement exists with Vercel; for transfers to third countries we rely on appropriate safeguards (in particular standard contractual clauses under Article 46 GDPR). Further information: ${provider.vercel}.` },
         { kind: "p", text: "These log files are not passed on for advertising or to app-store analytics services. No accounts, payment data, location data or uploaded images are processed, because exotimap.com does not offer those functions." },
@@ -774,7 +844,30 @@ function pt(): Dictionary {
     lexicon: {
       eyebrow: "Termos",
       title: "Léxico de botânica",
-      lead: "Uma primeira seleção, fácil de alargar. As explicações seguem o cladograma: descendência, nomes, enxertia e a própria planta.",
+      lead: "Procure um termo ou percorra de A a Z. As explicações seguem o cladograma: descendência, nomes, enxertia e a própria planta.",
+      searchLabel: "Procurar um termo",
+      searchPlaceholder: "Procurar um termo botânico …",
+      searchButton: "Procurar",
+      directory: "Diretório de A a Z",
+      jump: "Letras",
+      openDetails: "Em detalhe",
+      expand: "Mostrar a nota breve",
+      collapse: "Ocultar a nota breve",
+      close: "Fechar",
+      modalLabel: "Explicação do termo",
+      loading: "A explicação está a ser preparada …",
+      error: "Não foi possível carregar a explicação. Segue a nota local.",
+      sourceLexicon: "Do léxico",
+      sourceModel: "Modelo de linguagem",
+      imageLabel: "Ilustração",
+      note: "Nota simplificada para o cladograma, não é um guia de cultivo.",
+      letterGroup: "Termos com {letter}",
+      sections: {
+        definition: "Explicação",
+        context: "Origem, função, contexto",
+        examples: "Exemplos",
+        related: "Termos relacionados",
+      },
       groups: [
         {
           title: "Clados",
@@ -912,12 +1005,13 @@ function pt(): Dictionary {
         { kind: "p", text: `Número fiscal: ${provider.tax}. Número de identificação de IVA nos termos do § 27a da lei alemã do IVA (UStG): ${provider.vat}.` },
         { kind: "p", text: `Responsável pelo conteúdo nos termos do § 18, n.º 2, MStV: ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
         { kind: "h2", text: "2. Que dados tratamos" },
-        { kind: "p", text: "exotimap.com é uma oferta informativa estática com um cladograma desenhado no navegador. Não há conta de utilizador, início de sessão, formulário, base de dados própria de visitantes, função de pagamento ou assinatura, scanner de imagens por IA, pedido de localização nem análise de lojas de aplicações." },
+        { kind: "p", text: "exotimap.com é uma oferta informativa estática com um cladograma desenhado no navegador. Não há conta de utilizador, início de sessão, formulário de contacto, base de dados própria de visitantes, função de pagamento ou assinatura, scanner de imagens por IA, pedido de localização nem análise de lojas de aplicações." },
         { kind: "p", text: "Ao abrir as páginas podem surgir dados de ligação tecnicamente necessários:" },
         { kind: "list", items: ["endereço IP,", "data e hora do acesso,", "endereço consultado (URL),", "tipo de navegador e sistema operativo (user agent),", "referenciador, se o navegador o enviar."] },
         { kind: "p", text: "O sítio não define cookies de rastreio nem cria um perfil de visitante. O idioma fica apenas guardado localmente no navegador (localStorage) e não nos é enviado." },
+        { kind: "p", text: "A pesquisa do léxico envia o termo introduzido e o idioma escolhido ao servidor deste sítio, para preparar uma explicação. Se estiver configurado o acesso ao modelo de linguagem DeepSeek, o termo e o idioma são reencaminhados para a DeepSeek. Sem esse acesso a resposta fica no servidor e vem do léxico local. Para uma ilustração, o termo pode ainda ser enviado à interface da Wikipédia da Wikimedia Foundation. A pesquisa não serve para criar um perfil de visitante." },
         { kind: "h2", text: "3. Finalidades e bases jurídicas" },
-        { kind: "list", items: ["Disponibilização da página pedida e dos conteúdos: artigo 6.º, n.º 1, alínea f), do RGPD (interesse legítimo numa oferta informativa acessível).", "Segurança do funcionamento, análise de erros e prevenção de abusos com base em ficheiros de registo do servidor: artigo 6.º, n.º 1, alínea f), do RGPD."] },
+        { kind: "list", items: ["Disponibilização da página pedida e dos conteúdos: artigo 6.º, n.º 1, alínea f), do RGPD (interesse legítimo numa oferta informativa acessível).", "Resposta a uma pesquisa do léxico (termo e idioma): artigo 6.º, n.º 1, alínea f), do RGPD (explicação botânica compreensível). Se um modelo de linguagem estiver configurado, o pedido é reencaminhado para esse fornecedor.", "Segurança do funcionamento, análise de erros e prevenção de abusos com base em ficheiros de registo do servidor: artigo 6.º, n.º 1, alínea f), do RGPD."] },
         { kind: "h2", text: "4. Ficheiros de registo e alojamento (Vercel)" },
         { kind: "p", text: `O sítio exotimap.com é alojado na Vercel Inc. (regiões EUA/UE conforme a configuração). Dados de acesso (por exemplo endereço IP, momento, URL, user agent) podem ser tratados em ficheiros de registo. O tratamento assenta no artigo 6.º, n.º 1, alínea f), do RGPD (funcionamento seguro e eficiente). Existe um contrato de subcontratante com a Vercel; para transferências para países terceiros apoiámo-nos em garantias adequadas (em especial cláusulas contratuais-tipo nos termos do artigo 46.º do RGPD). Mais informações: ${provider.vercel}.` },
         { kind: "p", text: "Estes registos não são transmitidos para publicidade nem para serviços de análise de lojas de aplicações. Não são tratados contas, dados de pagamento, dados de localização nem imagens carregadas, porque exotimap.com não oferece essas funções." },
@@ -987,7 +1081,30 @@ function es(): Dictionary {
     lexicon: {
       eyebrow: "Términos",
       title: "Léxico de botánica",
-      lead: "Una primera selección, fácil de ampliar. Las explicaciones siguen el cladograma: descendencia, nombres, injerto y la planta misma.",
+      lead: "Busca un término o recorre de la A a la Z. Las explicaciones siguen el cladograma: descendencia, nombres, injerto y la planta misma.",
+      searchLabel: "Buscar un término",
+      searchPlaceholder: "Buscar un término botánico …",
+      searchButton: "Buscar",
+      directory: "Directorio de la A a la Z",
+      jump: "Letras",
+      openDetails: "En detalle",
+      expand: "Mostrar la nota breve",
+      collapse: "Ocultar la nota breve",
+      close: "Cerrar",
+      modalLabel: "Explicación del término",
+      loading: "Se está preparando la explicación …",
+      error: "No se ha podido cargar la explicación. Sigue la nota local.",
+      sourceLexicon: "Del léxico",
+      sourceModel: "Modelo de lenguaje",
+      imageLabel: "Ilustración",
+      note: "Nota simplificada para el cladograma, no es una guía de cultivo.",
+      letterGroup: "Términos con {letter}",
+      sections: {
+        definition: "Explicación",
+        context: "Origen, función, contexto",
+        examples: "Ejemplos",
+        related: "Términos relacionados",
+      },
       groups: [
         {
           title: "Clados",
@@ -1125,12 +1242,13 @@ function es(): Dictionary {
         { kind: "p", text: `Número fiscal: ${provider.tax}. Número de identificación a efectos del IVA conforme al § 27a de la ley alemana del IVA (UStG): ${provider.vat}.` },
         { kind: "p", text: `Responsable del contenido conforme al § 18, apartado 2, MStV: ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
         { kind: "h2", text: "2. Qué datos tratamos" },
-        { kind: "p", text: "exotimap.com es una oferta informativa estática con un cladograma dibujado en el navegador. No hay cuenta de usuario, inicio de sesión, formulario, base de datos propia de visitantes, función de pago o suscripción, escáner de imágenes con IA, consulta de ubicación ni analítica de tiendas de aplicaciones." },
+        { kind: "p", text: "exotimap.com es una oferta informativa estática con un cladograma dibujado en el navegador. No hay cuenta de usuario, inicio de sesión, formulario de contacto, base de datos propia de visitantes, función de pago o suscripción, escáner de imágenes con IA, consulta de ubicación ni analítica de tiendas de aplicaciones." },
         { kind: "p", text: "Al abrir las páginas pueden generarse datos de conexión técnicamente necesarios:" },
         { kind: "list", items: ["dirección IP,", "fecha y hora del acceso,", "dirección consultada (URL),", "tipo de navegador y sistema operativo (user agent),", "referente, si el navegador lo envía."] },
         { kind: "p", text: "El sitio no instala cookies de seguimiento ni crea un perfil de visitante. El idioma se guarda solo de forma local en el navegador (localStorage) y no se nos envía." },
+        { kind: "p", text: "La búsqueda del léxico envía el término introducido y el idioma elegido al servidor de este sitio para preparar una explicación. Si allí está configurado el acceso al modelo de lenguaje DeepSeek, el término y el idioma se reenvían a DeepSeek. Sin ese acceso la respuesta permanece en el servidor y procede del léxico local. Para una ilustración, el término también puede enviarse a la interfaz de Wikipedia de la Wikimedia Foundation. La búsqueda no se usa para crear un perfil de visitante." },
         { kind: "h2", text: "3. Fines y bases jurídicas" },
-        { kind: "list", items: ["Puesta a disposición de la página solicitada y de sus contenidos: artículo 6, apartado 1, letra f), del RGPD (interés legítimo en una oferta informativa accesible).", "Seguridad del funcionamiento, análisis de errores y prevención de abusos a partir de los registros del servidor: artículo 6, apartado 1, letra f), del RGPD."] },
+        { kind: "list", items: ["Puesta a disposición de la página solicitada y de sus contenidos: artículo 6, apartado 1, letra f), del RGPD (interés legítimo en una oferta informativa accesible).", "Respuesta a una búsqueda del léxico (término e idioma): artículo 6, apartado 1, letra f), del RGPD (explicación botánica comprensible). Si hay un modelo de lenguaje configurado, la solicitud se reenvía a ese proveedor.", "Seguridad del funcionamiento, análisis de errores y prevención de abusos a partir de los registros del servidor: artículo 6, apartado 1, letra f), del RGPD."] },
         { kind: "h2", text: "4. Registros del servidor y alojamiento (Vercel)" },
         { kind: "p", text: `El sitio exotimap.com se aloja en Vercel Inc. (regiones EE. UU./UE según la configuración). Pueden tratarse datos de acceso (por ejemplo dirección IP, momento, URL, user agent) en registros del servidor. El tratamiento se basa en el artículo 6, apartado 1, letra f), del RGPD (funcionamiento seguro y eficiente). Existe un contrato de encargo con Vercel; para transferencias a terceros países nos apoyamos en garantías adecuadas (en particular cláusulas contractuales tipo conforme al artículo 46 del RGPD). Más información: ${provider.vercel}.` },
         { kind: "p", text: "Estos registros no se ceden con fines publicitarios ni a servicios de analítica de tiendas de aplicaciones. No se tratan cuentas, datos de pago, datos de ubicación ni imágenes cargadas, porque exotimap.com no ofrece esas funciones." },
@@ -1200,7 +1318,30 @@ function fr(): Dictionary {
     lexicon: {
       eyebrow: "Termes",
       title: "Lexique de botanique",
-      lead: "Une première sélection, facile à étendre. Les explications suivent le cladogramme : ascendance, noms, greffe et la plante elle-même.",
+      lead: "Cherchez un terme ou parcourez de A à Z. Les explications suivent le cladogramme : ascendance, noms, greffe et la plante elle-même.",
+      searchLabel: "Chercher un terme",
+      searchPlaceholder: "Chercher un terme botanique …",
+      searchButton: "Chercher",
+      directory: "Répertoire de A à Z",
+      jump: "Lettres",
+      openDetails: "En détail",
+      expand: "Afficher la note courte",
+      collapse: "Masquer la note courte",
+      close: "Fermer",
+      modalLabel: "Explication du terme",
+      loading: "L’explication est en cours de préparation …",
+      error: "L’explication n’a pas pu être chargée. Une note locale suit.",
+      sourceLexicon: "Du lexique",
+      sourceModel: "Modèle de langage",
+      imageLabel: "Illustration",
+      note: "Repère simplifié pour le cladogramme, pas un guide de culture.",
+      letterGroup: "Termes commençant par {letter}",
+      sections: {
+        definition: "Explication",
+        context: "Origine, fonction, contexte",
+        examples: "Exemples",
+        related: "Termes liés",
+      },
       groups: [
         {
           title: "Clades",
@@ -1338,12 +1479,13 @@ function fr(): Dictionary {
         { kind: "p", text: `Numéro fiscal : ${provider.tax}. Numéro d’identification TVA selon le § 27a de la loi allemande sur la TVA (UStG) : ${provider.vat}.` },
         { kind: "p", text: `Responsable du contenu selon le § 18, al. 2, MStV : ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
         { kind: "h2", text: "2. Données que nous traitons" },
-        { kind: "p", text: "exotimap.com est une offre d’information statique avec un cladogramme affiché dans le navigateur. Il n’y a pas de compte, pas de connexion, pas de formulaire, pas de base de visiteurs, pas de paiement ni d’abonnement, pas de scanner d’images par IA, pas de demande de localisation et pas d’analyse des boutiques d’applications." },
+        { kind: "p", text: "exotimap.com est une offre d’information statique avec un cladogramme affiché dans le navigateur. Il n’y a pas de compte, pas de connexion, pas de formulaire de contact, pas de base de visiteurs, pas de paiement ni d’abonnement, pas de scanner d’images par IA, pas de demande de localisation et pas d’analyse des boutiques d’applications." },
         { kind: "p", text: "Lors de l’appel des pages, des données de connexion techniquement nécessaires peuvent apparaître :" },
         { kind: "list", items: ["adresse IP,", "date et heure de l’accès,", "adresse consultée (URL),", "type de navigateur et système d’exploitation (user agent),", "référent, si le navigateur le transmet."] },
         { kind: "p", text: "Le site ne dépose pas de cookies de suivi et ne constitue pas de profil de visiteur. La langue est enregistrée seulement localement dans le navigateur (localStorage) et ne nous est pas transmise." },
+        { kind: "p", text: "La recherche du lexique transmet le terme saisi et la langue choisie au serveur de ce site afin de préparer une explication. Si un accès au modèle de langage DeepSeek y est configuré, le terme et la langue sont transmis à DeepSeek. Sans cet accès, la réponse reste sur le serveur et provient du lexique local. Pour une illustration, le terme peut aussi être envoyé à l’interface Wikipédia de la Wikimedia Foundation. La recherche ne sert pas à constituer un profil de visiteur." },
         { kind: "h2", text: "3. Finalités et bases juridiques" },
-        { kind: "list", items: ["Mise à disposition de la page demandée et de ses contenus : article 6, paragraphe 1, point f), du RGPD (intérêt légitime à une offre d’information accessible).", "Sécurité d’exploitation, analyse des erreurs et prévention des abus à partir des journaux du serveur : article 6, paragraphe 1, point f), du RGPD."] },
+        { kind: "list", items: ["Mise à disposition de la page demandée et de ses contenus : article 6, paragraphe 1, point f), du RGPD (intérêt légitime à une offre d’information accessible).", "Réponse à une recherche du lexique (terme et langue) : article 6, paragraphe 1, point f), du RGPD (explication botanique compréhensible). Si un modèle de langage est configuré, la demande lui est transmise.", "Sécurité d’exploitation, analyse des erreurs et prévention des abus à partir des journaux du serveur : article 6, paragraphe 1, point f), du RGPD."] },
         { kind: "h2", text: "4. Journaux du serveur et hébergement (Vercel)" },
         { kind: "p", text: `Le site exotimap.com est hébergé chez Vercel Inc. (régions États-Unis/UE selon la configuration). Des données d’accès (par exemple adresse IP, moment, URL, user agent) peuvent être traitées dans les journaux du serveur. Le traitement repose sur l’article 6, paragraphe 1, point f), du RGPD (exploitation sûre et efficace). Un contrat de sous-traitance existe avec Vercel ; pour les transferts vers des pays tiers, nous nous appuyons sur des garanties appropriées (notamment les clauses contractuelles types selon l’article 46 du RGPD). Plus d’informations : ${provider.vercel}.` },
         { kind: "p", text: "Ces journaux ne sont pas transmis à des fins publicitaires ni à des services d’analyse des boutiques d’applications. Aucun compte, aucune donnée de paiement, de localisation ou image téléversée n’est traité, car exotimap.com n’offre pas ces fonctions." },
@@ -1413,7 +1555,30 @@ function it(): Dictionary {
     lexicon: {
       eyebrow: "Termini",
       title: "Lessico di botanica",
-      lead: "Una prima selezione, facile da ampliare. Le spiegazioni seguono il cladogramma: discendenza, nomi, innesto e la pianta stessa.",
+      lead: "Cerca un termine o scorri dalla A alla Z. Le spiegazioni seguono il cladogramma: discendenza, nomi, innesto e la pianta stessa.",
+      searchLabel: "Cercare un termine",
+      searchPlaceholder: "Cercare un termine botanico …",
+      searchButton: "Cerca",
+      directory: "Elenco dalla A alla Z",
+      jump: "Lettere",
+      openDetails: "Nel dettaglio",
+      expand: "Mostra la nota breve",
+      collapse: "Nascondi la nota breve",
+      close: "Chiudi",
+      modalLabel: "Spiegazione del termine",
+      loading: "La spiegazione è in preparazione …",
+      error: "Non è stato possibile caricare la spiegazione. Segue la nota locale.",
+      sourceLexicon: "Dal lessico",
+      sourceModel: "Modello linguistico",
+      imageLabel: "Illustrazione",
+      note: "Nota semplificata per il cladogramma, non una guida di coltivazione.",
+      letterGroup: "Termini con {letter}",
+      sections: {
+        definition: "Spiegazione",
+        context: "Origine, funzione, contesto",
+        examples: "Esempi",
+        related: "Termini correlati",
+      },
       groups: [
         {
           title: "Cladi",
@@ -1551,12 +1716,13 @@ function it(): Dictionary {
         { kind: "p", text: `Numero fiscale: ${provider.tax}. Partita IVA ai sensi del § 27a della legge tedesca sull’IVA (UStG): ${provider.vat}.` },
         { kind: "p", text: `Responsabile dei contenuti ai sensi del § 18, comma 2, MStV: ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.` },
         { kind: "h2", text: "2. Quali dati trattiamo" },
-        { kind: "p", text: "exotimap.com è un’offerta informativa statica con un cladogramma disegnato nel browser. Non ci sono account, accesso, moduli, un nostro database di visitatori, pagamenti o abbonamenti, scanner di immagini con IA, richiesta di posizione né analisi degli store." },
+        { kind: "p", text: "exotimap.com è un’offerta informativa statica con un cladogramma disegnato nel browser. Non ci sono account, accesso, moduli di contatto, un nostro database di visitatori, pagamenti o abbonamenti, scanner di immagini con IA, richiesta di posizione né analisi degli store." },
         { kind: "p", text: "All’apertura delle pagine possono sorgere dati di connessione tecnicamente necessari:" },
         { kind: "list", items: ["indirizzo IP,", "data e ora dell’accesso,", "indirizzo richiesto (URL),", "tipo di browser e sistema operativo (user agent),", "referrer, se il browser lo invia."] },
         { kind: "p", text: "Il sito non imposta cookie di tracciamento e non crea un profilo del visitatore. La lingua è salvata solo in locale nel browser (localStorage) e non ci viene inviata." },
+        { kind: "p", text: "La ricerca nel lessico invia il termine inserito e la lingua scelta al server di questo sito per preparare una spiegazione. Se è configurato l’accesso al modello linguistico DeepSeek, termine e lingua vengono inoltrati a DeepSeek. Senza tale accesso la risposta resta sul server e proviene dal lessico locale. Per un’illustrazione il termine può essere inviato anche all’interfaccia Wikipedia della Wikimedia Foundation. Dalla ricerca non viene creato un profilo del visitatore." },
         { kind: "h2", text: "3. Finalità e basi giuridiche" },
-        { kind: "list", items: ["Messa a disposizione della pagina richiesta e dei contenuti: articolo 6, paragrafo 1, lettera f), del GDPR (interesse legittimo a un’offerta informativa raggiungibile).", "Sicurezza del funzionamento, analisi degli errori e prevenzione degli abusi sulla base dei log del server: articolo 6, paragrafo 1, lettera f), del GDPR."] },
+        { kind: "list", items: ["Messa a disposizione della pagina richiesta e dei contenuti: articolo 6, paragrafo 1, lettera f), del GDPR (interesse legittimo a un’offerta informativa raggiungibile).", "Risposta a una ricerca nel lessico (termine e lingua): articolo 6, paragrafo 1, lettera f), del GDPR (spiegazione botanica comprensibile). Se è configurato un modello linguistico, la richiesta viene inoltrata a quel fornitore.", "Sicurezza del funzionamento, analisi degli errori e prevenzione degli abusi sulla base dei log del server: articolo 6, paragrafo 1, lettera f), del GDPR."] },
         { kind: "h2", text: "4. Log del server e hosting (Vercel)" },
         { kind: "p", text: `Il sito exotimap.com è ospitato da Vercel Inc. (regioni USA/UE secondo la configurazione). Dati di accesso (per esempio indirizzo IP, momento, URL, user agent) possono essere trattati nei log del server. Il trattamento si basa sull’articolo 6, paragrafo 1, lettera f), del GDPR (funzionamento sicuro ed efficiente). Con Vercel esiste un contratto di responsabile del trattamento; per i trasferimenti verso paesi terzi ci basiamo su garanzie adeguate (in particolare le clausole contrattuali tipo ai sensi dell’articolo 46 del GDPR). Ulteriori informazioni: ${provider.vercel}.` },
         { kind: "p", text: "Questi log non sono ceduti per pubblicità né a servizi di analisi degli store. Non sono trattati account, dati di pagamento, dati di posizione o immagini caricate, perché exotimap.com non offre queste funzioni." },
