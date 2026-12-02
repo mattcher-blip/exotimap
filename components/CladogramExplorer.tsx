@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
-import { GRAFTING, commonName, italicName, searchTaxa, taxonById, type UiLang } from "@/lib/cladogramData";
+import { commonName, italicName, searchTaxa, taxonById, type UiLang } from "@/lib/cladogramData";
 import { fill } from "@/lib/i18n";
 import {
   CLADOGRAM,
@@ -23,15 +23,6 @@ type View = { x: number; y: number; k: number };
 const MIN_K = 0.08;
 const MAX_K = 3.6;
 const INITIAL_VIEW: View = { x: 0, y: 0, k: 0.3 };
-
-const SHORTCUTS = ["embryophyta", "myrtaceae", "myrteae", "pliniinae", "pimentinae", "syzygium", "eugenia"] as const;
-
-const GRAFT_IDS = new Set(GRAFTING.flatMap((relation) => [relation.scionId, relation.rootstockId]));
-
-const GRAFT_LINEAGE = new Set<string>();
-for (const id of GRAFT_IDS) {
-  for (const node of lineageOf(id)) GRAFT_LINEAGE.add(node.id);
-}
 
 type ActiveRide = {
   targetId: string;
@@ -197,7 +188,6 @@ export function CladogramExplorer() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeHit, setActiveHit] = useState(0);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
-  const [graftOnly, setGraftOnly] = useState(false);
   const [streetId, setStreetId] = useState<string | null>(null);
   const [stations, setStations] = useState<RideStation[]>([]);
   const [marker, setMarker] = useState<{ x: number; y: number; t: number } | null>(null);
@@ -592,8 +582,8 @@ export function CladogramExplorer() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-cream text-ink">
       <SiteHeader />
-      <div className="z-20 flex flex-col gap-2 border-b border-line bg-paper/95 px-4 py-2">
-        <div className="mx-auto flex w-full max-w-2xl min-w-0 items-center gap-2">
+      <div className="z-20 border-b border-line bg-paper/95 px-4 py-2">
+        <div className="flex w-full min-w-0 items-center gap-2">
           <div ref={searchRef} className="relative min-w-0 flex-1">
             <label htmlFor="taxon-search" className="sr-only">
               {t.cladogram.searchLabel}
@@ -664,34 +654,6 @@ export function CladogramExplorer() {
           >
             {t.cladogram.searchButton}
           </button>
-        </div>
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex min-w-0 flex-1 touch-pan-x gap-2 overflow-x-auto pb-1">
-          {SHORTCUTS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => focusNode(id)}
-              className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold whitespace-nowrap sm:text-sm ${
-                selected === id
-                  ? "border-forest bg-forest text-paper"
-                  : "border-line bg-cream text-forest hover:border-forest"
-              }`}
-            >
-              {t.shortcuts[id]}
-            </button>
-          ))}
-          <button
-            type="button"
-            aria-pressed={graftOnly}
-            onClick={() => setGraftOnly((value) => !value)}
-            className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold whitespace-nowrap sm:text-sm ${
-              graftOnly ? "border-gold bg-gold-soft text-forest" : "border-line bg-cream text-forest hover:border-gold"
-            }`}
-          >
-            {t.cladogram.graftOnly}
-          </button>
-          </div>
           <div className="inline-flex shrink-0 overflow-hidden rounded-full border border-line bg-cream">
             <button type="button" onClick={() => zoomBy(1 / 1.28)} className="min-h-11 min-w-9 text-lg text-forest" aria-label={t.cladogram.zoomOut}>
               −
@@ -784,8 +746,7 @@ export function CladogramExplorer() {
                 const hit = Math.min(18, Math.max(8, model.leafGap * view.k * 0.42)) / view.k;
                 const dot = (active ? 6.5 : 4.6) / view.k;
                 const labelFill = streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-label)";
-                const graftMark = graftOnly && (GRAFT_IDS.has(node.id) || (node.collapsed && GRAFT_LINEAGE.has(node.id)));
-                const dim = (graftOnly && node.tip && !graftMark) || (streetMode && !onPath);
+                const dim = streetMode && !onPath;
                 const badge =
                   node.collapsed && node.hiddenSpecies > 0
                     ? fill(t.cladogram.species, { n: node.hiddenSpecies })
@@ -834,19 +795,9 @@ export function CladogramExplorer() {
                       cy={node.y}
                       r={dot}
                       fill={active ? "var(--chart-gold)" : "var(--chart-paper)"}
-                      stroke={streetMode && onPath ? "var(--chart-street)" : onPath || graftMark ? "var(--chart-gold)" : "var(--forest)"}
+                      stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--forest)"}
                       strokeWidth={1.4 / view.k}
                     />
-                    {graftMark ? (
-                      <circle
-                        cx={node.x + 8 / view.k}
-                        cy={node.y - 8 / view.k}
-                        r={3.1 / view.k}
-                        fill="var(--chart-gold)"
-                        stroke="var(--chart-paper)"
-                        strokeWidth={1 / view.k}
-                      />
-                    ) : null}
                     {show ? (
                       <g transform={`translate(${node.x} ${node.y}) scale(${1 / view.k})`}>
                         <text
@@ -962,14 +913,7 @@ export function CladogramExplorer() {
             branchCollapsed={collapsed.has(selectedTaxon.id)}
             onToggleBranch={isCollapsible(selectedTaxon.id) ? () => toggleBranch(selectedTaxon.id) : undefined}
           />
-        ) : marker ? null : (
-          <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-start p-3 sm:p-4">
-            <div className="pointer-events-auto max-w-md rounded-3xl border border-line bg-paper/95 p-4 shadow-[0_18px_40px_-28px_rgba(26,60,48,0.45)]">
-              <p className="font-serif text-lg text-forest">{t.cladogram.baseTitle}</p>
-              <p className="mt-2 text-sm leading-relaxed text-ink">{t.cladogram.baseText}</p>
-            </div>
-          </aside>
-        )}
+        ) : null}
       </div>
     </div>
   );
