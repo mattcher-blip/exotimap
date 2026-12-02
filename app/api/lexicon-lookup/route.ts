@@ -66,10 +66,12 @@ async function askModel(query: string, locale: Locale, base: LexiconExplanation)
   const key = process.env.DEEPSEEK_API_KEY;
   if (!key) return null;
   const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
-  const nameNote =
-    base.topic === "name"
+  const placeholder = base.sparse && base.topic === "term";
+  const nameNote = placeholder
+    ? " The local note is only a placeholder. Define this queried term itself in precise botanical language. Do not substitute a generic note about clades or grafting unless the query actually is a clade or a graft. If the meaning is uncertain, say so. Do not invent species, measurements or legal claims."
+    : base.topic === "name"
       ? " The query is a botanical genus, species, family or epithet. definition must explain the linguistic meaning and the Latin or Greek root when the local note gives one; if the local note says the root is unknown, do not invent one. context must give the botanical placement and typical traits or habitat, and must treat the query as a plant name, not as an animal. examples must name real plants, preferably Myrtaceae or other tropical and subtropical plants already present in the local note. When the local related list is empty, related must be an empty array. Never describe insects, animals or people."
-      : " definition is the meaning. context covers origin, function and the link to descent, rank or plant structure. examples has 2 or 3 concrete botanical cases, preferably from the cladogram (land plants, angiosperms, eudicots, Myrtaceae, Eugenia, Plinia, Psidium, Syzygium, grafting) when that fits. related has 2 to 4 neighbouring botanical terms in the same language.";
+      : " definition is the meaning of the queried term. context covers origin, function and the link to descent, rank or plant structure for that term. examples has 2 or 3 concrete botanical cases that fit this term. related has 2 to 4 neighbouring botanical terms in the same language. Do not replace the term with a generic note about clades or grafting.";
   try {
     const response = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST",
@@ -85,7 +87,7 @@ async function askModel(query: string, locale: Locale, base: LexiconExplanation)
           {
             role: "system",
             content:
-              `You write short botanical teaching notes for exotimap, a didactic cladogram of land plants focused on Myrtaceae. Reply with JSON only, in the requested language: {"term":"","definition":"","context":"","examples":[""],"related":[""]}.${nameNote} Stay with the local note when it already gives the meaning. Be accurate and concise. Do not invent cultivation instructions, doses, species or legal claims. No markdown.`,
+              `You write short botanical teaching notes for exotimap, a didactic cladogram of land plants focused on Myrtaceae. Reply with JSON only, in the requested language: {"term":"","definition":"","context":"","examples":[""],"related":[""]}.${nameNote} ${placeholder ? "Answer the queried word." : "Stay with the local note when it already gives the meaning."} Be accurate and concise. Do not invent cultivation instructions, doses, species or legal claims. No markdown.`,
           },
           {
             role: "user",

@@ -1173,7 +1173,8 @@ const EPITHETS: Record<string, Epithet> = {
   },
 };
 
-const EPITHET_SUFFIX = /(alis|aris|ensis|anus|iana|flora|folia|phylla|carpa|oides|issima|atica|estris|osa|atus|atum|ata|virens|repens)$/;
+const EPITHET_SUFFIX =
+  /(alis|aris|ensis|anus|iana|flora|folia|phylla|carpa|carpus|oides|issima|atica|estris|osa|atus|atum|ata|virens|repens|escens|ifolius|ifolium|ifolia|iflorus|iflora|iflorum|ocarpus|ocarpa|ocarpum|icola|arius|aria|arium|iphyllus|iphyllum|iphylla)$/;
 
 type GenusNote = { wiki: string; note: Text; examples: Pair };
 
@@ -1824,8 +1825,104 @@ function fromGenus(name: string, locale: Locale): BotanicalNameExplanation {
   };
 }
 
+const STEM_GLOSS: { stem: string; gloss: Record<Locale, string> }[] = [
+  { stem: "lurid", gloss: { de: "gelblich-trüb, fahl", en: "dull yellow, wan", pt: "amarelo baço, pálido", es: "amarillo turbio, pálido", fr: "jaune terne, blême", it: "giallo spento, smorto" } },
+  { stem: "fusc", gloss: { de: "bräunlich, dunkel", en: "dusky brown", pt: "acastanhado, escuro", es: "pardusco, oscuro", fr: "brun sombre", it: "bruno scuro" } },
+  { stem: "alb", gloss: { de: "weiß", en: "white", pt: "branco", es: "blanco", fr: "blanc", it: "bianco" } },
+  { stem: "nigr", gloss: { de: "schwarz", en: "black", pt: "preto", es: "negro", fr: "noir", it: "nero" } },
+  { stem: "flav", gloss: { de: "gelb", en: "yellow", pt: "amarelo", es: "amarillo", fr: "jaune", it: "giallo" } },
+  { stem: "virid", gloss: { de: "grün", en: "green", pt: "verde", es: "verde", fr: "vert", it: "verde" } },
+  { stem: "glabr", gloss: { de: "kahl", en: "hairless", pt: "glabro", es: "glabro", fr: "glabre", it: "glabro" } },
+  { stem: "foli", gloss: { de: "Blatt", en: "leaf", pt: "folha", es: "hoja", fr: "feuille", it: "foglia" } },
+  { stem: "flor", gloss: { de: "Blüte", en: "flower", pt: "flor", es: "flor", fr: "fleur", it: "fiore" } },
+  { stem: "carp", gloss: { de: "Frucht", en: "fruit", pt: "fruto", es: "fruto", fr: "fruit", it: "frutto" } },
+  { stem: "phyll", gloss: { de: "Blatt", en: "leaf", pt: "folha", es: "hoja", fr: "feuille", it: "foglia" } },
+];
+
+const SUFFIX_GLOSS: { suffix: string; gloss: Record<Locale, string> }[] = [
+  { suffix: "escens", gloss: { de: "sich verfärbend, werdend", en: "becoming, turning", pt: "a tornar-se, a mudar de cor", es: "que se vuelve, que cambia de color", fr: "devenant, virant", it: "che diventa, che vira" } },
+  { suffix: "oides", gloss: { de: "ähnlich", en: "resembling", pt: "semelhante", es: "semejante", fr: "ressemblant à", it: "simile a" } },
+  { suffix: "ifolius", gloss: { de: "blättrig", en: "leaved", pt: "de folhas", es: "de hojas", fr: "à feuilles", it: "a foglie" } },
+  { suffix: "ifolium", gloss: { de: "blättrig", en: "leaved", pt: "de folhas", es: "de hojas", fr: "à feuilles", it: "a foglie" } },
+  { suffix: "ifolia", gloss: { de: "blättrig", en: "leaved", pt: "de folhas", es: "de hojas", fr: "à feuilles", it: "a foglie" } },
+  { suffix: "iflorus", gloss: { de: "blütig", en: "flowered", pt: "de flores", es: "de flores", fr: "à fleurs", it: "a fiori" } },
+  { suffix: "iflora", gloss: { de: "blütig", en: "flowered", pt: "de flores", es: "de flores", fr: "à fleurs", it: "a fiori" } },
+  { suffix: "iflorum", gloss: { de: "blütig", en: "flowered", pt: "de flores", es: "de flores", fr: "à fleurs", it: "a fiori" } },
+  { suffix: "ocarpus", gloss: { de: "früchtig", en: "fruited", pt: "de frutos", es: "de frutos", fr: "à fruits", it: "a frutti" } },
+  { suffix: "ocarpa", gloss: { de: "früchtig", en: "fruited", pt: "de frutos", es: "de frutos", fr: "à fruits", it: "a frutti" } },
+  { suffix: "ocarpum", gloss: { de: "früchtig", en: "fruited", pt: "de frutos", es: "de frutos", fr: "à fruits", it: "a frutti" } },
+  { suffix: "ensis", gloss: { de: "von einem Ort stammend", en: "from a place", pt: "originário de um lugar", es: "procedente de un lugar", fr: "originaire d’un lieu", it: "originario di un luogo" } },
+  { suffix: "icola", gloss: { de: "bewohnend", en: "dwelling", pt: "que habita", es: "que habita", fr: "qui habite", it: "che abita" } },
+  { suffix: "arius", gloss: { de: "zugehörig", en: "pertaining to", pt: "relativo a", es: "relativo a", fr: "relatif à", it: "relativo a" } },
+  { suffix: "aria", gloss: { de: "zugehörig", en: "pertaining to", pt: "relativo a", es: "relativo a", fr: "relatif à", it: "relativo a" } },
+  { suffix: "arium", gloss: { de: "zugehörig", en: "pertaining to", pt: "relativo a", es: "relativo a", fr: "relatif à", it: "relativo a" } },
+  { suffix: "atus", gloss: { de: "versehen mit", en: "provided with", pt: "provido de", es: "provisto de", fr: "muni de", it: "munito di" } },
+  { suffix: "ata", gloss: { de: "versehen mit", en: "provided with", pt: "provido de", es: "provisto de", fr: "muni de", it: "munito di" } },
+  { suffix: "atum", gloss: { de: "versehen mit", en: "provided with", pt: "provido de", es: "provisto de", fr: "muni de", it: "munito di" } },
+];
+
+const PART_DEF: Record<Locale, string> = {
+  de: "{name} ist ein zusammengesetztes Artepitheton. Erkennbare Teile: {parts}.",
+  en: "{name} is a compound specific epithet. Recognisable parts: {parts}.",
+  pt: "{name} é um epíteto específico composto. Partes reconhecíveis: {parts}.",
+  es: "{name} es un epíteto específico compuesto. Partes reconocibles: {parts}.",
+  fr: "{name} est une épithète spécifique composée. Parties reconnaissables : {parts}.",
+  it: "{name} è un epiteto specifico composto. Parti riconoscibili: {parts}.",
+};
+
+const PART_CONTEXT: Record<Locale, string> = {
+  de: "In Artnamen beschreibt so ein Epitheton Farbe, Form oder ein Organ, oft an Blatt, Blüte, Frucht oder am Herbarbeleg. Ohne die Gattung davor benennt es keine Art.",
+  en: "In a species name such an epithet describes a colour, a shape or an organ, often of the leaf, flower, fruit or the herbarium specimen. Without the genus in front it does not name a species.",
+  pt: "Num nome de espécie um epíteto assim descreve cor, forma ou um órgão, muitas vezes na folha, na flor, no fruto ou no exemplar de herbário. Sem o género à frente não designa uma espécie.",
+  es: "En un nombre de especie un epíteto así describe color, forma o un órgano, a menudo en la hoja, la flor, el fruto o el ejemplar de herbario. Sin el género delante no designa una especie.",
+  fr: "Dans un nom d’espèce une telle épithète décrit une couleur, une forme ou un organe, souvent sur la feuille, la fleur, le fruit ou la part d’herbier. Sans le genre devant, elle ne nomme pas une espèce.",
+  it: "In un nome di specie un epiteto così descrive colore, forma o un organo, spesso su foglia, fiore, frutto o sul campione d’erbario. Senza il genere davanti non designa una specie.",
+};
+
+const PART_REST: Record<Locale, string> = {
+  de: "Der Rest „{rest}“ steht nicht in der lokalen Stammliste und wird nicht übersetzt.",
+  en: "The remainder “{rest}” is not in the local stem list and is not translated.",
+  pt: "O resto “{rest}” não está na lista local de radicais e não é traduzido.",
+  es: "El resto “{rest}” no está en la lista local de raíces y no se traduce.",
+  fr: "Le reste « {rest} » n’est pas dans la liste locale des radicaux et n’est pas traduit.",
+  it: "Il resto “{rest}” non è nella lista locale dei temi e non viene tradotto.",
+};
+
+function parseEpithet(raw: string) {
+  const name = raw.toLowerCase();
+  const suffix = [...SUFFIX_GLOSS].sort((a, b) => b.suffix.length - a.suffix.length).find((item) => name.endsWith(item.suffix) && name.length > item.suffix.length + 2);
+  let rest = suffix ? name.slice(0, -suffix.suffix.length) : name;
+  const stems: (typeof STEM_GLOSS)[number][] = [];
+  while (rest) {
+    const hit = [...STEM_GLOSS].filter((item) => rest.startsWith(item.stem)).sort((a, b) => b.stem.length - a.stem.length)[0];
+    if (!hit) break;
+    stems.push(hit);
+    rest = rest.slice(hit.stem.length);
+    if ((rest.startsWith("i") || rest.startsWith("o")) && STEM_GLOSS.some((item) => rest.slice(1).startsWith(item.stem))) rest = rest.slice(1);
+  }
+  if (!suffix && !stems.length) return null;
+  return { suffix, stems, unknown: rest };
+}
+
 function fromUnknownEpithet(name: string, locale: Locale): BotanicalNameExplanation {
   const copy = UNKNOWN_EPITHET[locale];
+  const parsed = parseEpithet(name);
+  if (parsed && (parsed.stems.length || parsed.suffix)) {
+    const parts = [
+      ...parsed.stems.map((item) => `${item.stem}- (${item.gloss[locale]})`),
+      ...(parsed.suffix ? [`-${parsed.suffix.suffix} (${parsed.suffix.gloss[locale]})`] : []),
+    ].join(", ");
+    const rest = parsed.unknown ? fill(PART_REST[locale], { rest: parsed.unknown }) : "";
+    return {
+      term: name.toLowerCase(),
+      definition: fill(PART_DEF[locale], { name: name.toLowerCase(), parts }),
+      context: `${PART_CONTEXT[locale]} ${rest}`.trim(),
+      examples: copy.examples,
+      related: RELATED[locale],
+      imageQueries: [],
+      italic: true,
+    };
+  }
   return {
     term: name.toLowerCase(),
     definition: fill(copy.definition, { name: name.toLowerCase() }),
@@ -1835,6 +1932,14 @@ function fromUnknownEpithet(name: string, locale: Locale): BotanicalNameExplanat
     imageQueries: [],
     italic: true,
   };
+}
+
+function looksLikeStrongGenus(value: string) {
+  return value.length >= 6 && /(?:anthes|anthus|odendron|dendron|spermum|sperma)$/.test(value);
+}
+
+function looksLikeGenusCandidate(value: string) {
+  return value.length >= 5 && /(?:anthes|anthus|odendron|dendron|carpa|carpus|phyllum|phyllus|spermum|sperma|ia|us|um|a)$/.test(value) && !looksLikeEpithet(value);
 }
 
 function conceptHit(query: string, locale: Locale): BotanicalNameExplanation | null {
@@ -1876,15 +1981,17 @@ export function explainBotanicalName(query: string, locale: Locale): BotanicalNa
   if (tokens.length >= 2 && /^[A-Za-z][A-Za-z-]{2,}$/.test(tokens[0]) && /^[A-Za-z][A-Za-z-]{3,}$/.test(tokens[1])) {
     const genus = tokens[0];
     const epithet = epithetKey(tokens[1]);
+    const genusLower = genus.toLowerCase();
     if (EPITHETS[epithet]) return fromEpithet(epithet, locale, genus);
-    if (GENERA[genus.toLowerCase()] || looksLikeEpithet(epithet)) {
-      const base = GENERA[genus.toLowerCase()] ? fromGenus(genus, locale) : fromUnknownEpithet(epithet, locale);
-      const shown = `${capitalize(genus.toLowerCase())} ${epithet}`;
+    if (GENERA[genusLower] || looksLikeStrongGenus(genusLower) || looksLikeGenusCandidate(genusLower) || looksLikeEpithet(epithet)) {
+      const base = GENERA[genusLower] || looksLikeStrongGenus(genusLower) || looksLikeGenusCandidate(genusLower) ? fromGenus(genus, locale) : fromUnknownEpithet(epithet, locale);
+      const shown = `${capitalize(genusLower)} ${epithet}`;
       return {
         ...base,
         term: shown,
-        imageQueries: GENERA[genus.toLowerCase()] ? [shown] : [],
+        imageQueries: [shown],
         italic: true,
+        sparse: base.sparse,
       };
     }
   }
@@ -1893,9 +2000,9 @@ export function explainBotanicalName(query: string, locale: Locale): BotanicalNa
   const word = tokens[0];
   const lower = epithetKey(word);
   if (EPITHETS[lower]) return fromEpithet(lower, locale);
-  if (GENERA[lower] || /^[A-Z]/.test(word)) {
-    if (GENERA[lower] || (word.length >= 5 && /^[A-Z][a-z-]+$/.test(word) && !looksLikeEpithet(lower))) return fromGenus(word, locale);
-  }
+  if (GENERA[lower] || looksLikeStrongGenus(lower)) return fromGenus(word, locale);
+  if (word === word.toLowerCase() && looksLikeEpithet(lower)) return fromUnknownEpithet(lower, locale);
+  if (looksLikeGenusCandidate(lower)) return fromGenus(word, locale);
   if (looksLikeEpithet(lower)) return fromUnknownEpithet(lower, locale);
   return null;
 }

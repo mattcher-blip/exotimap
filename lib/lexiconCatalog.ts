@@ -950,51 +950,51 @@ export function explanationFromEntry(entry: LexiconEntry, locale: Locale): Lexic
 
 const unknownCopy: Record<Locale, { definition: string; context: string; examples: [string, string] }> = {
   de: {
-    definition: "„{query}“ steht so nicht als eigener Eintrag im Lexikon. Die Einordnung bleibt deshalb allgemein und ersetzt keine Fachbestimmung.",
-    context: "Im Kladogramm hängen die Begriffe über die Abstammung, die Rangstufen und den Bau der Pflanze zusammen. Ein naher Eintrag aus dem Verzeichnis steht bei den verwandten Begriffen.",
+    definition: "„{query}“ ist hier als botanischer Suchbegriff gelesen. Ein eigener Lexikoneintrag fehlt, deshalb werden keine Art, kein Rang und keine Herkunft erfunden.",
+    context: "Die Einordnung gilt diesem Wort. „{query}“ wäre nur dann eine Abstammungsgemeinschaft, wenn es selbst eine Klade benennt, und nur dann eine Veredelung, wenn es eine Technik oder ein Werkzeug davon ist.",
     examples: [
-      "Die Klade beschreibt eine Abstammungsgemeinschaft aus Vorfahre und allen Nachkommen.",
-      "Die Veredelung zeigt, wie Unterlage und Edelreis über das Kambium verwachsen.",
+      "Ist „{query}“ ein Pflanzenname, entscheiden die taxonomischen Quellen über Familie und Artliste.",
+      "Ist „{query}“ ein morphologischer Fachbegriff, beschreibt es ein Organ oder ein Merkmal dieser Pflanze.",
     ],
   },
   en: {
-    definition: "“{query}” is not a separate entry in the lexicon. The note therefore stays general and does not replace a specialist definition.",
-    context: "On the cladogram the terms connect through descent, rank and the structure of the plant. A nearby entry from the directory is listed with the related terms.",
+    definition: "“{query}” is read here as a botanical search term. There is no lexicon entry of its own, so no species, rank or origin is invented.",
+    context: "The note stays with this word. “{query}” would be a group of descent only if it itself names a clade, and a graft only if it is a technique or a tool of grafting.",
     examples: [
-      "A clade is a group of an ancestor and all of its descendants.",
-      "Grafting shows how rootstock and scion join through the cambium.",
+      "If “{query}” is a plant name, the taxonomic sources decide family and species list.",
+      "If “{query}” is a morphological term, it describes an organ or a feature of that plant.",
     ],
   },
   pt: {
-    definition: "“{query}” não tem uma entrada própria no léxico. A nota fica por isso geral e não substitui uma definição especializada.",
-    context: "No cladograma os termos ligam-se pela descendência, pelas categorias e pela estrutura da planta. Uma entrada próxima do diretório está entre os termos relacionados.",
+    definition: "“{query}” é lido aqui como termo botânico de pesquisa. Não há uma entrada própria no léxico, por isso não se inventa espécie, categoria nem origem.",
+    context: "A nota fica neste vocábulo. “{query}” só seria uma comunidade de descendência se ele próprio nomeasse um clado, e só uma enxertia se fosse uma técnica ou uma ferramenta dela.",
     examples: [
-      "O clado descreve um grupo de um antepassado e de todos os descendentes.",
-      "A enxertia mostra como o porta-enxerto e o garfo se unem pelo câmbio.",
+      "Se “{query}” for um nome de planta, as fontes taxonómicas decidem a família e a lista de espécies.",
+      "Se “{query}” for um termo de morfologia, descreve um órgão ou um traço dessa planta.",
     ],
   },
   es: {
-    definition: "“{query}” no tiene una entrada propia en el léxico. La nota queda por eso en lo general y no sustituye una definición especializada.",
-    context: "En el cladograma los términos se enlazan por la descendencia, los rangos y la estructura de la planta. Una entrada próxima del directorio está entre los términos relacionados.",
+    definition: "“{query}” se lee aquí como término botánico de búsqueda. No hay una entrada propia en el léxico, así que no se inventa especie, rango ni origen.",
+    context: "La nota se queda en esta palabra. “{query}” solo sería una comunidad de descendencia si nombrara un clado, y solo un injerto si fuera una técnica o una herramienta de injerto.",
     examples: [
-      "El clado describe un grupo de un antepasado y todos sus descendientes.",
-      "El injerto muestra cómo el portainjerto y la púa se unen por el cambium.",
+      "Si “{query}” es un nombre de planta, las fuentes taxonómicas deciden la familia y la lista de especies.",
+      "Si “{query}” es un término morfológico, describe un órgano o un rasgo de esa planta.",
     ],
   },
   fr: {
-    definition: "« {query} » n’a pas d’entrée propre dans le lexique. La note reste donc générale et ne remplace pas une définition spécialisée.",
-    context: "Sur le cladogramme les termes se relient par l’ascendance, les rangs et la structure de la plante. Une entrée proche du répertoire figure parmi les termes liés.",
+    definition: "« {query} » est lu ici comme un terme botanique recherché. Il n’a pas d’entrée propre dans le lexique, donc ni espèce, ni rang, ni origine ne sont inventés.",
+    context: "La note reste sur ce mot. « {query} » ne serait une communauté de descendance que s’il nommait lui-même un clade, et une greffe que s’il était une technique ou un outil de greffe.",
     examples: [
-      "Le clade décrit un groupe formé d’un ancêtre et de tous ses descendants.",
-      "La greffe montre comment le porte-greffe et le greffon s’unissent par le cambium.",
+      "Si « {query} » est un nom de plante, les sources taxonomiques décident de la famille et de la liste d’espèces.",
+      "Si « {query} » est un terme de morphologie, il décrit un organe ou un trait de cette plante.",
     ],
   },
   it: {
-    definition: "«{query}» non ha una voce propria nel lessico. La nota resta perciò generale e non sostituisce una definizione specialistica.",
-    context: "Nel cladogramma i termini si collegano attraverso la discendenza, i ranghi e la struttura della pianta. Una voce vicina dell’elenco è tra i termini correlati.",
+    definition: "«{query}» è letto qui come termine botanico di ricerca. Non ha una voce propria nel lessico, quindi non si inventano specie, rango o origine.",
+    context: "La nota resta su questa parola. «{query}» sarebbe una comunità di discendenza solo se nominasse esso stesso un clade, e un innesto solo se fosse una tecnica o un attrezzo di innesto.",
     examples: [
-      "Il clade descrive un gruppo di un antenato e di tutti i suoi discendenti.",
-      "L’innesto mostra come portainnesto e marza si uniscono nel cambio.",
+      "Se «{query}» è un nome di pianta, le fonti tassonomiche decidono famiglia e lista di specie.",
+      "Se «{query}» è un termine morfologico, descrive un organo o un tratto di quella pianta.",
     ],
   },
 };
@@ -1010,11 +1010,12 @@ export function unknownExplanation(query: string, locale: Locale): LexiconExplan
   const clade = byId.get("clade");
   const taxon = byId.get("taxon");
   const grafting = byId.get("grafting");
+  const apply = (value: string) => value.replaceAll("{query}", safe);
   return {
     term: safe,
-    definition: copy.definition.replace("{query}", safe),
-    context: copy.context,
-    examples: copy.examples,
+    definition: apply(copy.definition),
+    context: apply(copy.context),
+    examples: [apply(copy.examples[0]), apply(copy.examples[1])],
     related: [clade, taxon, grafting].map((item) => item?.term[locale]).filter((term): term is string => Boolean(term)),
     imageUrl: null,
     imageAlt: safe,
@@ -1026,8 +1027,9 @@ export function unknownExplanation(query: string, locale: Locale): LexiconExplan
 
 export function explainLocally(query: string, locale: Locale, id?: string): LexiconExplanation {
   const match = findEntry(query, locale, id);
-  if (match) return explanationFromEntry(match, locale);
   const named = explainBotanicalName(query, locale);
+  const exact = Boolean(match && normalize(match.term[locale]) === normalize(query));
+  if (match && (id || exact || !named?.italic)) return explanationFromEntry(match, locale);
   if (named) {
     return {
       term: named.term,
