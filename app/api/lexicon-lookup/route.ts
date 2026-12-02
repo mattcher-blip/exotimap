@@ -1,3 +1,4 @@
+import { botanicalImageQueries } from "@/lib/botanicalNames";
 import { isLocale, type Locale } from "@/lib/i18n";
 import {
   explainLocally,
@@ -60,10 +61,14 @@ function parseModel(content: string, fallbackTerm: string): Pick<LexiconExplanat
   };
 }
 
-async function askModel(query: string, locale: Locale) {
+async function askModel(query: string, locale: Locale, base: LexiconExplanation) {
   const key = process.env.DEEPSEEK_API_KEY;
   if (!key) return null;
   const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
+  const nameNote =
+    base.topic === "name"
+      ? " The query is a botanical genus, species or epithet. definition must explain the linguistic meaning and the Latin or Greek root when the local note gives one; if the local note says the root is unknown, do not invent one. context must give the botanical placement and typical traits or habitat, and must treat the query as a plant name, not as an animal. examples must name real plants, preferably Myrtaceae or other tropical and subtropical plants already present in the local note. related stays with the local nomenclature terms. Never describe insects, animals or people."
+      : " definition is the meaning. context covers origin, function and the link to descent, rank or plant structure. examples has 2 or 3 concrete botanical cases, preferably from the cladogram (land plants, angiosperms, eudicots, Myrtaceae, Eugenia, Plinia, Psidium, Syzygium, grafting) when that fits. related has 2 to 4 neighbouring botanical terms in the same language.";
   try {
     const response = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST",
@@ -79,11 +84,15 @@ async function askModel(query: string, locale: Locale) {
           {
             role: "system",
             content:
-              "You write short botanical teaching notes for exotimap, a didactic cladogram of land plants focused on Myrtaceae. Reply with JSON only, in the requested language: {\"term\":\"\",\"definition\":\"\",\"context\":\"\",\"examples\":[\"\"],\"related\":[\"\"]}. definition is the meaning. context covers origin, function and the link to descent, rank or plant structure. examples has 2 or 3 concrete botanical cases, preferably from the cladogram (land plants, angiosperms, eudicots, Myrtaceae, Eugenia, Plinia, Psidium, Syzygium, grafting) when that fits. related has 2 to 4 neighbouring botanical terms in the same language. Be accurate and concise. Do not invent cultivation instructions, doses or legal claims. No markdown.",
+              `You write short botanical teaching notes for exotimap, a didactic cladogram of land plants focused on Myrtaceae. Reply with JSON only, in the requested language: {"term":"","definition":"","context":"","examples":[""],"related":[""]}.${nameNote} Stay with the local note when it already gives the meaning. Be accurate and concise. Do not invent cultivation instructions, doses, species or legal claims. No markdown.`,
           },
           {
             role: "user",
-            content: JSON.stringify({ term: query, language: LANGUAGE[locale] }),
+            content: JSON.stringify({
+              term: query,
+              language: LANGUAGE[locale],
+              local: { definition: base.definition, context: base.context, examples: base.examples, related: base.related },
+            }),
           },
         ],
       }),
@@ -99,26 +108,71 @@ async function askModel(query: string, locale: Locale) {
   }
 }
 
-async function wikiThumb(title: string, locale: Locale) {
-  const languages = locale === "en" ? ["en"] : [locale, "en"];
+type WikiSummary = {
+  type?: string;
+  title?: string;
+  description?: string;
+  extract?: string;
+  thumbnail?: { source?: string };
+};
+
+const ANIMAL =
+  /\b(moth|butterfly|beetle|insect|spider|fish|bird|wasp|ant|bee|fly|frog|snake|lizard|mammal|crustacean|mollusc|worm|larva|animal|reptile|amphibian|käfer|motte|schmetterling|spinne|fisch|vogel|insekt|tier|inseto|mariposa|insecto|pez|ave|oiseau|poisson|insecte|uccello|pesce|insetto|ragno|scarab|lepidoptera|coleoptera)\b/i;
+
+const PLANT =
+  /\b(plant|flowering plant|tree|shrub|herb|myrtle|myrtaceae|angiosperm|herbarium|leaf|flower|fruit|pflanze|baum|strauch|blüte|frucht|blatt|planta|árvore|arbusto|flor|fruto|folha|plante|arbre|arbuste|fleur|feuille|pianta|albero|fiore|foglia)\b|\b(?:species|genus) of (?!moth\b|butterfly\b|beetle\b|insect\b|fish\b|bird\b|spider\b|wasp\b|ant\b|fly\b|bee\b|frog\b|snake\b|lizard\b|mammal\b|animal\b)\p{L}+/iu;
+
+function acceptsImage(data: WikiSummary, url: string, mode: "plant" | "concept") {
+  if (data.type === "disambiguation") return false;
+  const description = data.description ?? "";
+  const file = decodeURIComponent(url).toLowerCase();
+  if (ANIMAL.test(description) || ANIMAL.test(file)) return false;
+  if (mode === "concept") return true;
+  const extract = (data.extract ?? "").slice(0, 320);
+  if (ANIMAL.test(extract) && !PLANT.test(description)) return false;
+  return PLANT.test(description) || PLANT.test(extract);
+}
+
+async function wikiSummary(title: string, language: string) {
+  try {
+    const response = await fetch(`https://${language}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`, {
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "exotimap/0.1 (https://www.exotimap.com; botanical lexicon)",
+        "Api-User-Agent": "exotimap/0.1 (https://www.exotimap.com; botanical lexicon)",
+      },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as WikiSummary;
+  } catch {
+    return null;
+  }
+}
+
+async function verifiedThumb(title: string, locale: Locale, mode: "plant" | "concept") {
+  const languages = mode === "plant" ? ["en", locale] : locale === "en" ? ["en"] : [locale, "en"];
+  const seen = new Set<string>();
   for (const language of languages) {
-    try {
-      const response = await fetch(`https://${language}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, {
-        headers: {
-          Accept: "application/json",
-          "User-Agent": "exotimap/0.1 (https://www.exotimap.com; botanical lexicon)",
-          "Api-User-Agent": "exotimap/0.1 (https://www.exotimap.com; botanical lexicon)",
-        },
-        signal: AbortSignal.timeout(4000),
-      });
-      if (!response.ok) continue;
-      const data = (await response.json()) as { type?: string; thumbnail?: { source?: string } };
-      if (data.type === "disambiguation") continue;
-      const source = data.thumbnail?.source;
-      if (typeof source === "string" && source.startsWith("https://")) return source;
-    } catch {
-      continue;
-    }
+    if (seen.has(language)) continue;
+    seen.add(language);
+    const data = await wikiSummary(title, language);
+    const source = data?.thumbnail?.source;
+    if (!data || typeof source !== "string" || !source.startsWith("https://")) continue;
+    if (acceptsImage(data, source, mode)) return source;
+  }
+  return null;
+}
+
+async function firstPlantImage(titles: string[], locale: Locale, mode: "plant" | "concept") {
+  const seen = new Set<string>();
+  for (const title of titles) {
+    const clean = title.trim();
+    const key = clean.toLowerCase();
+    if (!clean || seen.has(key)) continue;
+    seen.add(key);
+    const image = await verifiedThumb(clean, locale, mode);
+    if (image) return image;
   }
   return null;
 }
@@ -137,8 +191,12 @@ export async function POST(request: Request) {
 
   const entry = findEntry(query, locale, id);
   const base = explainLocally(query, locale, id);
-  const wikiTitle = entry?.wiki || base.term;
-  const [model, imageUrl] = await Promise.all([askModel(entry ? entry.term.en : query, locale), wikiThumb(wikiTitle, locale)]);
+  const imageTitles = base.topic === "name" ? botanicalImageQueries(query, locale) : entry?.wiki ? [entry.wiki] : [];
+  const imageMode = base.topic === "name" ? "plant" : "concept";
+  const [model, imageUrl] = await Promise.all([
+    askModel(entry ? entry.term.en : query, locale, base),
+    firstPlantImage(imageTitles, locale, imageMode),
+  ]);
 
   const explanation: LexiconExplanation = model
     ? {

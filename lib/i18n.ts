@@ -73,7 +73,7 @@ export type Dictionary = {
     imageLabel: string;
     note: string;
     letterGroup: string;
-    sections: { definition: string; context: string; examples: string; related: string };
+    sections: { definition: string; context: string; meaning: string; placement: string; examples: string; related: string };
     groups: { title: string; entries: { term: string; text: string }[] }[];
   };
   shortcuts: {
@@ -275,6 +275,8 @@ function de(): Dictionary {
       sections: {
         definition: "Erklärung",
         context: "Entstehung, Funktion, Zusammenhang",
+        meaning: "Bedeutung und Herkunft",
+        placement: "Botanische Einordnung",
         examples: "Beispiele",
         related: "Verwandte Begriffe",
       },
@@ -628,6 +630,8 @@ function en(): Dictionary {
       sections: {
         definition: "Definition",
         context: "Origin, function, context",
+        meaning: "Meaning and origin",
+        placement: "Botanical placement",
         examples: "Examples",
         related: "Related terms",
       },
@@ -865,6 +869,8 @@ function pt(): Dictionary {
       sections: {
         definition: "Explicação",
         context: "Origem, função, contexto",
+        meaning: "Significado e origem",
+        placement: "Enquadramento botânico",
         examples: "Exemplos",
         related: "Termos relacionados",
       },
@@ -1102,6 +1108,8 @@ function es(): Dictionary {
       sections: {
         definition: "Explicación",
         context: "Origen, función, contexto",
+        meaning: "Significado y origen",
+        placement: "Encuadre botánico",
         examples: "Ejemplos",
         related: "Términos relacionados",
       },
@@ -1339,6 +1347,8 @@ function fr(): Dictionary {
       sections: {
         definition: "Explication",
         context: "Origine, fonction, contexte",
+        meaning: "Sens et origine",
+        placement: "Place botanique",
         examples: "Exemples",
         related: "Termes liés",
       },
@@ -1576,6 +1586,8 @@ function it(): Dictionary {
       sections: {
         definition: "Spiegazione",
         context: "Origine, funzione, contesto",
+        meaning: "Significato e origine",
+        placement: "Inquadramento botanico",
         examples: "Esempi",
         related: "Termini correlati",
       },

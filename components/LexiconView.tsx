@@ -230,7 +230,7 @@ function LexiconModal({
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
             <p className="text-xs font-semibold tracking-[0.14em] text-leaf uppercase">{t.lexicon.modalLabel}</p>
-            <h2 id={titleId} className="mt-1 truncate text-2xl font-semibold tracking-tight text-ink">
+            <h2 id={titleId} className={`mt-1 truncate text-2xl font-semibold tracking-tight text-ink ${data?.italic ? "italic" : ""}`}>
               {title}
             </h2>
           </div>
@@ -244,7 +244,7 @@ function LexiconModal({
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-5">
-          <TermImage url={data?.imageUrl ?? null} alt={data?.imageAlt || title} label={t.lexicon.imageLabel} />
+          <TermImage url={data?.imageUrl ?? null} alt={data?.imageAlt || title} label={t.lexicon.imageLabel} italic={Boolean(data?.italic)} />
           {status === "loading" ? <p className="mt-4 text-sm text-muted">{t.lexicon.loading}</p> : null}
           {notice ? <p className="mt-4 text-sm text-gold">{notice}</p> : null}
           {data ? (
@@ -253,11 +253,11 @@ function LexiconModal({
                 {data.source === "model" ? t.lexicon.sourceModel : t.lexicon.sourceLexicon}
               </p>
               <section>
-                <h3 className="text-sm font-semibold text-ink">{t.lexicon.sections.definition}</h3>
+                <h3 className="text-sm font-semibold text-ink">{data.topic === "name" ? t.lexicon.sections.meaning : t.lexicon.sections.definition}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted">{data.definition}</p>
               </section>
               <section>
-                <h3 className="text-sm font-semibold text-ink">{t.lexicon.sections.context}</h3>
+                <h3 className="text-sm font-semibold text-ink">{data.topic === "name" ? t.lexicon.sections.placement : t.lexicon.sections.context}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted">{data.context}</p>
               </section>
               {data.examples.length ? (
@@ -293,7 +293,7 @@ function LexiconModal({
   );
 }
 
-function TermImage({ url, alt, label }: { url: string | null; alt: string; label: string }) {
+function TermImage({ url, alt, label, italic }: { url: string | null; alt: string; label: string; italic?: boolean }) {
   const [failed, setFailed] = useState(!url);
   useEffect(() => setFailed(!url), [url]);
   return (
@@ -302,13 +302,28 @@ function TermImage({ url, alt, label }: { url: string | null; alt: string; label
         // External illustration URLs are not known at build time, so a plain image keeps a reliable error fallback.
         <img src={url} alt={alt} className="h-full w-full object-cover" onError={() => setFailed(true)} />
       ) : (
-        <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center" role="img" aria-label={label}>
-          <svg viewBox="0 0 64 64" className="h-16 w-16 text-leaf" aria-hidden="true">
-            <path d="M32 54V18" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M32 28c8-10 16-10 20-6-6 8-12 12-20 12zm0 0c-8-10-16-10-20-6 6 8 12 12 20 12z" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M32 40c7-6 14-6 16-3-6 5-11 7-16 7zm0 0c-7-6-14-6-16-3 6 5 11 7 16 7z" fill="none" stroke="var(--forest)" strokeWidth="2" />
-          </svg>
-          <p className="text-sm font-semibold text-ink">{alt}</p>
+        <div className="flex h-full items-center justify-center px-4" role="img" aria-label={label}>
+          <div className="flex w-full max-w-sm items-stretch overflow-hidden rounded-xl border border-white/15 bg-[#1b2a22] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+            <div className="flex w-24 shrink-0 flex-col items-center justify-center border-r border-white/10 bg-[#142019] px-2">
+              <svg viewBox="0 0 64 80" className="h-20 w-16" aria-hidden="true">
+                <path d="M32 70V28" fill="none" stroke="var(--leaf)" strokeWidth="2" />
+                <path d="M32 36c9-12 18-11 22-6-8 8-14 12-22 12z" fill="none" stroke="var(--leaf)" strokeWidth="2" />
+                <path d="M32 46c-8-9-16-8-19-4 7 6 13 9 19 9z" fill="none" stroke="var(--leaf)" strokeWidth="2" />
+                <circle cx="32" cy="22" r="5" fill="none" stroke="var(--forest)" strokeWidth="2" />
+                <path d="M44 62c4 2 7 6 7 9H37c0-4 3-7 7-9z" fill="none" stroke="var(--forest)" strokeWidth="2" />
+              </svg>
+            </div>
+            <div className="min-w-0 flex-1 px-3 py-3">
+              <p className="text-[10px] font-semibold tracking-[0.16em] text-forest uppercase">exotimap</p>
+              <p className={`mt-1 truncate text-sm font-semibold text-ink ${italic ? "italic" : ""}`}>{alt}</p>
+              <div className="mt-3 space-y-1.5" aria-hidden="true">
+                <span className="block h-px w-full bg-white/15" />
+                <span className="block h-px w-4/5 bg-white/10" />
+                <span className="block h-px w-11/12 bg-white/10" />
+                <span className="block h-px w-2/3 bg-white/10" />
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

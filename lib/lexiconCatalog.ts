@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n";
+import { explainBotanicalName } from "@/lib/botanicalNames";
 
 export type LexiconExplanation = {
   term: string;
@@ -9,6 +10,8 @@ export type LexiconExplanation = {
   imageUrl: string | null;
   imageAlt: string;
   source: "model" | "lexicon";
+  topic: "term" | "name";
+  italic?: boolean;
 };
 
 type Text = Record<Locale, string>;
@@ -917,6 +920,7 @@ export function explanationFromEntry(entry: LexiconEntry, locale: Locale): Lexic
     imageUrl: null,
     imageAlt: entry.term[locale],
     source: "lexicon",
+    topic: "term",
   };
 }
 
@@ -991,10 +995,27 @@ export function unknownExplanation(query: string, locale: Locale): LexiconExplan
     imageUrl: null,
     imageAlt: safe,
     source: "lexicon",
+    topic: "term",
   };
 }
 
 export function explainLocally(query: string, locale: Locale, id?: string): LexiconExplanation {
   const match = findEntry(query, locale, id);
-  return match ? explanationFromEntry(match, locale) : unknownExplanation(query, locale);
+  if (match) return explanationFromEntry(match, locale);
+  const named = explainBotanicalName(query, locale);
+  if (named) {
+    return {
+      term: named.term,
+      definition: named.definition,
+      context: named.context,
+      examples: named.examples,
+      related: named.related,
+      imageUrl: null,
+      imageAlt: named.term,
+      source: "lexicon",
+      topic: "name",
+      italic: named.italic,
+    };
+  }
+  return unknownExplanation(query, locale);
 }
