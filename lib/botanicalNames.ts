@@ -1482,107 +1482,18 @@ const GENERA: Record<string, GenusNote> = {
   ),
 };
 
-const GENUS_FRAME: Record<Locale, { definition: string; unknown: string; examples: [string, string] }> = {
-  de: {
-    definition: "{name} ist ein Gattungsname der botanischen Nomenklatur, das erste Wort eines Binomens.",
-    unknown: "{name} hat die Form eines Gattungsnamens. Im lokalen Lexikon ist keine Familie dazu hinterlegt, deshalb wird keine Verwandtschaft behauptet.",
-    examples: [
-      "Der Artname setzt sich aus dieser Gattung und einem Artepitheton zusammen, etwa nach dem Muster Eugenia uniflora.",
-      "Ohne den zweiten Namen bleibt offen, welche Art gemeint ist.",
-    ],
-  },
-  en: {
-    definition: "{name} is a genus name in botanical nomenclature, the first word of a binomial.",
-    unknown: "{name} has the form of a genus name. No family is stored for it in the local lexicon, so no relationship is claimed.",
-    examples: [
-      "A species name joins this genus to a specific epithet, on the pattern of Eugenia uniflora.",
-      "Without the second name it stays open which species is meant.",
-    ],
-  },
-  pt: {
-    definition: "{name} é um nome de género na nomenclatura botânica, a primeira palavra de um binómio.",
-    unknown: "{name} tem a forma de um nome de género. Não há família registada no léxico local, por isso não se afirma parentesco.",
-    examples: [
-      "O nome da espécie junta este género a um epíteto específico, pelo modelo de Eugenia uniflora.",
-      "Sem o segundo nome fica em aberto qual a espécie.",
-    ],
-  },
-  es: {
-    definition: "{name} es un nombre de género en la nomenclatura botánica, la primera palabra de un binomio.",
-    unknown: "{name} tiene la forma de un nombre de género. No hay familia registrada en el léxico local, así que no se afirma parentesco.",
-    examples: [
-      "El nombre de la especie une este género a un epíteto específico, según el modelo de Eugenia uniflora.",
-      "Sin el segundo nombre queda abierto cuál es la especie.",
-    ],
-  },
-  fr: {
-    definition: "{name} est un nom de genre dans la nomenclature botanique, le premier mot d’un binôme.",
-    unknown: "{name} a la forme d’un nom de genre. Aucune famille n’est enregistrée dans le lexique local, donc aucune parenté n’est affirmée.",
-    examples: [
-      "Le nom d’espèce joint ce genre à une épithète spécifique, sur le modèle d’Eugenia uniflora.",
-      "Sans le second nom, l’espèce visée reste ouverte.",
-    ],
-  },
-  it: {
-    definition: "{name} è un nome di genere nella nomenclatura botanica, la prima parola di un binomio.",
-    unknown: "{name} ha la forma di un nome di genere. Nessuna famiglia è registrata nel lessico locale, quindi non si afferma una parentela.",
-    examples: [
-      "Il nome di specie unisce questo genere a un epiteto specifico, sul modello di Eugenia uniflora.",
-      "Senza il secondo nome resta aperto quale specie si intenda.",
-    ],
-  },
-};
-
-const UNKNOWN_EPITHET: Record<Locale, { definition: string; context: string; examples: [string, string] }> = {
-  de: {
-    definition: "{name} ist ein Artepitheton, das zweite Wort eines wissenschaftlichen Artnamens. Es wird kleingeschrieben.",
-    context: "In einer Artbeschreibung steht es hinter dem Gattungsnamen und kann ein Merkmal, einen Ort oder eine Person meinen, oft an Blatt, Spross, Blüte, Frucht oder am Herbarbeleg. Ohne die Gattung davor benennt es keine Art.",
-    examples: [
-      "Der vollständige Artname setzt die Gattung davor, nach dem Muster Gattung {name}.",
-      "Welche Pflanze gemeint ist, entscheidet erst dieser Gattungsname.",
-    ],
-  },
-  en: {
-    definition: "{name} is a specific epithet, the second word of a scientific species name. It is written in lower case.",
-    context: "In a species description it follows the genus and may name a feature, a place or a person, often of the leaf, shoot, flower, fruit or the herbarium specimen. Without the genus in front it does not name a species.",
-    examples: [
-      "The full species name places the genus in front, on the pattern genus {name}.",
-      "Which plant is meant is decided only by that genus name.",
-    ],
-  },
-  pt: {
-    definition: "{name} é um epíteto específico, a segunda palavra de um nome científico de espécie. Escreve-se em minúsculas.",
-    context: "Numa descrição de espécie fica atrás do género e pode nomear um traço, um lugar ou uma pessoa, muitas vezes na folha, no rebento, na flor, no fruto ou no exemplar de herbário. Sem o género à frente não designa uma espécie.",
-    examples: [
-      "O nome completo da espécie põe o género à frente, pelo modelo género {name}.",
-      "Qual a planta, decide só esse nome de género.",
-    ],
-  },
-  es: {
-    definition: "{name} es un epíteto específico, la segunda palabra de un nombre científico de especie. Se escribe en minúsculas.",
-    context: "En una descripción de especie va detrás del género y puede nombrar un rasgo, un lugar o una persona, a menudo en la hoja, el brote, la flor, el fruto o el ejemplar de herbario. Sin el género delante no designa una especie.",
-    examples: [
-      "El nombre completo de la especie pone el género delante, según el modelo género {name}.",
-      "Cuál es la planta, lo decide solo ese nombre de género.",
-    ],
-  },
-  fr: {
-    definition: "{name} est une épithète spécifique, le second mot d’un nom scientifique d’espèce. Elle s’écrit en minuscules.",
-    context: "Dans une description d’espèce elle suit le genre et peut nommer un trait, un lieu ou une personne, souvent sur la feuille, la pousse, la fleur, le fruit ou la part d’herbier. Sans le genre devant, elle ne nomme pas une espèce.",
-    examples: [
-      "Le nom d’espèce complet place le genre devant, sur le modèle genre {name}.",
-      "La plante visée n’est décidée que par ce nom de genre.",
-    ],
-  },
-  it: {
-    definition: "{name} è un epiteto specifico, la seconda parola di un nome scientifico di specie. Si scrive in minuscolo.",
-    context: "In una descrizione di specie sta dopo il genere e può nominare un tratto, un luogo o una persona, spesso su foglia, germoglio, fiore, frutto o sul campione d’erbario. Senza il genere davanti non designa una specie.",
-    examples: [
-      "Il nome di specie completo mette il genere davanti, sul modello genere {name}.",
-      "Quale pianta si intenda, lo decide solo quel nome di genere.",
-    ],
-  },
-};
+function unnamedName(term: string): BotanicalNameExplanation {
+  return {
+    term,
+    definition: "",
+    context: "",
+    examples: [],
+    related: [],
+    imageQueries: [],
+    italic: true,
+    sparse: true,
+  };
+}
 
 const CONCEPTS: Record<string, { labels: string[]; definition: Text; context: Text; examples: Pair }> = {};
 
@@ -1800,23 +1711,11 @@ function fromEpithet(key: string, locale: Locale, genus?: string): BotanicalName
 
 function fromGenus(name: string, locale: Locale): BotanicalNameExplanation {
   const known = GENERA[name.toLowerCase()];
-  const frame = GENUS_FRAME[locale];
   const shown = capitalize(name.toLowerCase());
-  if (!known) {
-    return {
-      term: shown,
-      definition: fill(frame.definition, { name: shown }),
-      context: fill(frame.unknown, { name: shown }),
-      examples: frame.examples,
-      related: RELATED[locale],
-      imageQueries: [],
-      italic: true,
-      sparse: true,
-    };
-  }
+  if (!known) return unnamedName(shown);
   return {
     term: shown,
-    definition: `${fill(frame.definition, { name: shown })} ${known.note[locale]}`,
+    definition: known.note[locale],
     context: known.note[locale],
     examples: [...known.examples[locale]],
     related: RELATED[locale],
@@ -1825,19 +1724,8 @@ function fromGenus(name: string, locale: Locale): BotanicalNameExplanation {
   };
 }
 
-function fromUnknownEpithet(name: string, locale: Locale): BotanicalNameExplanation {
-  const copy = UNKNOWN_EPITHET[locale];
-  const shown = name.toLowerCase();
-  return {
-    term: shown,
-    definition: fill(copy.definition, { name: shown }),
-    context: copy.context,
-    examples: [fill(copy.examples[0], { name: shown }), copy.examples[1]],
-    related: RELATED[locale],
-    imageQueries: [],
-    italic: true,
-    sparse: true,
-  };
+function fromUnknownEpithet(name: string, _locale: Locale): BotanicalNameExplanation {
+  return unnamedName(name.toLowerCase());
 }
 
 function looksLikeStrongGenus(value: string) {

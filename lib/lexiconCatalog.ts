@@ -30,9 +30,11 @@ export type LexiconExplanation = {
   topic: "term" | "name";
   italic?: boolean;
   sparse?: boolean;
+  isTaxonOrEpithet?: boolean;
 };
 
-export function hidesRelatedTerms(data: Pick<LexiconExplanation, "topic" | "italic" | "term" | "profile" | "species">) {
+export function hidesRelatedTerms(data: Pick<LexiconExplanation, "topic" | "italic" | "term" | "profile" | "species" | "isTaxonOrEpithet">) {
+  if (data.isTaxonOrEpithet) return true;
   if (data.species?.length || data.profile?.family || data.profile?.acceptedSpecies) return true;
   if (data.topic !== "name" || !data.italic) return false;
   return /^[A-Z]/.test(data.term.trim());

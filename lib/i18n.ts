@@ -98,7 +98,9 @@ export type Dictionary = {
     close: string;
     modalLabel: string;
     loading: string;
+    analyzing: string;
     error: string;
+    noKey: string;
     sourceLexicon: string;
     sourceModel: string;
     imageLabel: string;
@@ -342,7 +344,9 @@ function de(): Dictionary {
       close: "Schließen",
       modalLabel: "Begriffserklärung",
       loading: "Erklärung wird zusammengestellt …",
-      error: "Die Erklärung konnte nicht geladen werden. Es folgt die lokale Einordnung.",
+      analyzing: "Botanische Analyse läuft …",
+      error: "Die botanische Analyse ist fehlgeschlagen. Es wird kein Ersatztext angezeigt.",
+      noKey: "Für diese Erklärung wird ein Sprachmodell gebraucht. Es ist kein API-Schlüssel hinterlegt (DEEPSEEK_API_KEY oder OPENAI_API_KEY).",
       sourceLexicon: "Aus dem Lexikon",
       sourceModel: "Sprachmodell",
       imageLabel: "Abbildung",
@@ -742,7 +746,9 @@ function en(): Dictionary {
       close: "Close",
       modalLabel: "Definition",
       loading: "The explanation is being prepared …",
-      error: "The explanation could not be loaded. A local note follows.",
+      analyzing: "Botanical analysis is running …",
+      error: "The botanical analysis failed. No substitute text is shown.",
+      noKey: "This explanation needs a language model. No API key is set (DEEPSEEK_API_KEY or OPENAI_API_KEY).",
       sourceLexicon: "From the lexicon",
       sourceModel: "Language model",
       imageLabel: "Illustration",
@@ -1025,7 +1031,9 @@ function pt(): Dictionary {
       close: "Fechar",
       modalLabel: "Explicação do termo",
       loading: "A explicação está a ser preparada …",
-      error: "Não foi possível carregar a explicação. Segue a nota local.",
+      analyzing: "A análise botânica está a decorrer …",
+      error: "A análise botânica falhou. Não é mostrado um texto de substituição.",
+      noKey: "Esta explicação precisa de um modelo de linguagem. Não há chave de API (DEEPSEEK_API_KEY ou OPENAI_API_KEY).",
       sourceLexicon: "Do léxico",
       sourceModel: "Modelo de linguagem",
       imageLabel: "Ilustração",
@@ -1308,7 +1316,9 @@ function es(): Dictionary {
       close: "Cerrar",
       modalLabel: "Explicación del término",
       loading: "Se está preparando la explicación …",
-      error: "No se ha podido cargar la explicación. Sigue la nota local.",
+      analyzing: "El análisis botánico está en curso …",
+      error: "El análisis botánico ha fallado. No se muestra un texto de sustitución.",
+      noKey: "Esta explicación necesita un modelo de lenguaje. No hay una clave de API (DEEPSEEK_API_KEY u OPENAI_API_KEY).",
       sourceLexicon: "Del léxico",
       sourceModel: "Modelo de lenguaje",
       imageLabel: "Ilustración",
@@ -1591,7 +1601,9 @@ function fr(): Dictionary {
       close: "Fermer",
       modalLabel: "Explication du terme",
       loading: "L’explication est en cours de préparation …",
-      error: "L’explication n’a pas pu être chargée. Une note locale suit.",
+      analyzing: "L’analyse botanique est en cours …",
+      error: "L’analyse botanique a échoué. Aucun texte de remplacement n’est affiché.",
+      noKey: "Cette explication exige un modèle de langage. Aucune clé d’API n’est définie (DEEPSEEK_API_KEY ou OPENAI_API_KEY).",
       sourceLexicon: "Du lexique",
       sourceModel: "Modèle de langage",
       imageLabel: "Illustration",
@@ -1874,7 +1886,9 @@ function it(): Dictionary {
       close: "Chiudi",
       modalLabel: "Spiegazione del termine",
       loading: "La spiegazione è in preparazione …",
-      error: "Non è stato possibile caricare la spiegazione. Segue la nota locale.",
+      analyzing: "L’analisi botanica è in corso …",
+      error: "L’analisi botanica non è riuscita. Non viene mostrato un testo sostitutivo.",
+      noKey: "Questa spiegazione richiede un modello linguistico. Non è impostata una chiave API (DEEPSEEK_API_KEY o OPENAI_API_KEY).",
       sourceLexicon: "Dal lessico",
       sourceModel: "Modello linguistico",
       imageLabel: "Illustrazione",

@@ -3,13 +3,13 @@
 import { FormEvent, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { PageShell } from "@/components/PageShell";
 import { usePrefs } from "@/components/Preferences";
-import { fill, type Locale } from "@/lib/i18n";
-import { ALPHABET, explainLocally, groupTerms, hidesRelatedTerms, type LexiconEntry, type LexiconExplanation } from "@/lib/lexiconCatalog";
+import { fill } from "@/lib/i18n";
+import { ALPHABET, groupTerms, hidesRelatedTerms, type LexiconEntry, type LexiconExplanation } from "@/lib/lexiconCatalog";
 
 type ModalState =
   | { open: false }
   | { open: true; status: "loading"; title: string }
-  | { open: true; status: "ready"; notice: string | null; data: LexiconExplanation };
+  | { open: true; status: "ready"; title: string; notice: string | null; data: LexiconExplanation | null };
 
 export function LexiconView() {
   const { locale, t } = usePrefs();
@@ -56,18 +56,22 @@ export function LexiconView() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: clean, locale, id }),
       });
-      if (!response.ok) throw new Error("lookup");
-      const data = (await response.json()) as LexiconExplanation;
+      const payload = (await response.json().catch(() => null)) as (LexiconExplanation & { error?: string }) | null;
       if (ticket !== requestRef.current) return;
-      setModal({ open: true, status: "ready", notice: null, data });
+      if (!response.ok || !payload || payload.error || !payload.definition) {
+        setModal({
+          open: true,
+          status: "ready",
+          title: clean,
+          notice: payload?.error === "no-key" ? t.lexicon.noKey : t.lexicon.error,
+          data: null,
+        });
+        return;
+      }
+      setModal({ open: true, status: "ready", title: payload.term || clean, notice: null, data: payload });
     } catch {
       if (ticket !== requestRef.current) return;
-      setModal({
-        open: true,
-        status: "ready",
-        notice: t.lexicon.error,
-        data: explainLocally(clean, locale as Locale, id),
-      });
+      setModal({ open: true, status: "ready", title: clean, notice: t.lexicon.error, data: null });
     }
   }
 
@@ -188,7 +192,7 @@ export function LexiconView() {
           titleId={titleId}
           closeRef={closeRef}
           status={modal.status}
-          title={modal.status === "loading" ? modal.title : modal.data.term}
+          title={modal.status === "ready" && modal.data ? modal.data.term : modal.title}
           notice={modal.status === "ready" ? modal.notice : null}
           data={modal.status === "ready" ? modal.data : null}
           onClose={() => setModal({ open: false })}
@@ -196,6 +200,42 @@ export function LexiconView() {
         />
       ) : null}
     </PageShell>
+  );
+}
+
+function AnalysisProgress({ active, label, onDone }: { active: boolean; label: string; onDone: () => void }) {
+  const [value, setValue] = useState(10);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  useEffect(() => {
+    if (!active) {
+      setValue(100);
+      const timer = window.setTimeout(() => doneRef.current(), 360);
+      return () => window.clearTimeout(timer);
+    }
+    setValue(10);
+    const started = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - started) / 16000);
+      const eased = 1 - Math.pow(1 - t, 1.7);
+      setValue(10 + eased * 80);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [active]);
+  const shown = Math.round(value);
+  return (
+    <div className="py-8" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={shown} aria-label={label}>
+      <p className="text-sm font-semibold text-ink">{label}</p>
+      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-black/25">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-leaf to-forest shadow-[0_0_18px_color-mix(in_srgb,var(--forest)_55%,transparent)]"
+          style={{ width: `${value}%` }}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -219,11 +259,16 @@ function LexiconModal({
   onRelated: (term: string) => void;
 }) {
   const { t } = usePrefs();
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (status === "loading") setRevealed(false);
+  }, [status, title]);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div
         role="dialog"
         aria-modal="true"
+        aria-busy={status === "loading"}
         aria-labelledby={titleId}
         className="surface flex max-h-[min(92dvh,46rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl"
       >
@@ -244,14 +289,19 @@ function LexiconModal({
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-5">
-          <Figure data={data} title={title} label={t.lexicon.imageLabel} gallery={t.lexicon.dossier.gallery} />
-          {status === "loading" ? <p className="mt-4 text-sm text-muted">{t.lexicon.loading}</p> : null}
+          {!revealed ? (
+            <AnalysisProgress active={status === "loading"} label={t.lexicon.analyzing} onDone={() => setRevealed(true)} />
+          ) : (
+            <>
+          {data ? <Figure data={data} title={title} label={t.lexicon.imageLabel} gallery={t.lexicon.dossier.gallery} /> : null}
           {notice ? <p className="mt-4 text-sm text-gold">{notice}</p> : null}
           {data ? (
             <div className="mt-5 space-y-5">
               <Profile data={data} />
               <p className="text-xs font-semibold tracking-wide text-muted uppercase">
-                {data.sources?.length ? `${t.lexicon.dossier.sources}: ${data.sources.join(" · ")}` : data.source === "model" ? t.lexicon.sourceModel : t.lexicon.sourceLexicon}
+                {[data.source === "model" ? t.lexicon.sourceModel : t.lexicon.sourceLexicon, data.sources?.join(" · ")]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
               <section>
                 <h3 className="text-sm font-semibold text-ink">{data.topic === "name" ? t.lexicon.sections.meaning : t.lexicon.sections.definition}</h3>
@@ -289,6 +339,8 @@ function LexiconModal({
               <p className="text-xs leading-relaxed text-muted">{t.lexicon.note}</p>
             </div>
           ) : null}
+            </>
+          )}
         </div>
       </div>
     </div>
