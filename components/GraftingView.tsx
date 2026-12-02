@@ -1,0 +1,337 @@
+"use client";
+
+import { FormEvent, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
+import { PageShell } from "@/components/PageShell";
+import { usePrefs } from "@/components/Preferences";
+import { fill } from "@/lib/i18n";
+import { glossaryGroups, methodCards, openGrafting, searchGrafting, type GraftHit } from "@/lib/graftingLookup";
+
+export function GraftingView() {
+  const { locale, t } = usePrefs();
+  const [query, setQuery] = useState("");
+  const [modal, setModal] = useState<GraftHit | null>(null);
+  const searchId = useId();
+  const titleId = useId();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const returnRef = useRef<HTMLElement | null>(null);
+  const copy = t.grafting;
+  const cards = useMemo(() => methodCards(locale, query), [locale, query]);
+  const groups = useMemo(() => glossaryGroups(locale, query), [locale, query]);
+  const present = useMemo(() => new Set(groups.filter((group) => group.rows.length).map((group) => group.letter)), [groups]);
+
+  useEffect(() => {
+    if (!modal) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setModal(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+      returnRef.current?.focus();
+    };
+  }, [modal]);
+
+  function rememberFocus() {
+    returnRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+
+  function show(next: GraftHit | null) {
+    if (!next) return;
+    rememberFocus();
+    setModal(next);
+  }
+
+  function onSearch(event: FormEvent) {
+    event.preventDefault();
+    const clean = query.trim();
+    if (!clean) return;
+    show(searchGrafting(clean, locale));
+  }
+
+  return (
+    <PageShell>
+      <article className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 py-10 sm:px-6 sm:py-14">
+        <p className="text-xs font-semibold tracking-[0.16em] text-leaf uppercase">{copy.eyebrow}</p>
+        <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-balance text-ink sm:text-5xl">{copy.title}</h1>
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted">{copy.lead}</p>
+
+        <form onSubmit={onSearch} className="surface mt-8 flex items-center gap-2 rounded-full p-1.5 transition-colors focus-within:border-forest" role="search">
+          <label htmlFor={searchId} className="sr-only">
+            {copy.searchLabel}
+          </label>
+          <input
+            id={searchId}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={copy.searchPlaceholder}
+            className="min-h-11 w-0 flex-1 bg-transparent px-4 text-base text-ink outline-none placeholder:text-muted focus:outline-none focus:ring-0"
+            autoComplete="off"
+          />
+          <button
+            type="submit"
+            disabled={!query.trim()}
+            className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-forest px-4 text-sm font-semibold text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {copy.searchButton}
+          </button>
+        </form>
+
+        <h2 className="mt-10 text-2xl font-semibold tracking-tight text-ink">{copy.methods}</h2>
+        {cards.length ? (
+          <ul className="mt-6 grid w-full min-w-0 grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+            {cards.map((card) => (
+              <li key={card.id} className="min-w-0 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => show(openGrafting(card.id, "method", locale))}
+                  className="flex h-full w-full min-w-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-ink/15 text-left"
+                >
+                  <span className="relative block aspect-[4/3] w-full overflow-hidden bg-[#f4efe6]">
+                    <img
+                      src={card.image}
+                      alt=""
+                      className={`absolute inset-0 h-full w-full ${card.fit === "contain" ? "object-contain" : "object-cover"}`}
+                    />
+                  </span>
+                  <span className="min-w-0 p-3">
+                    <span className="block text-sm font-semibold leading-snug text-ink">{card.name}</span>
+                    <span className="mt-1 line-clamp-3 text-xs leading-snug text-muted">{card.summary}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm text-muted">{copy.emptyMethods}</p>
+        )}
+
+        <nav aria-label={copy.jump} className="sticky top-16 z-20 -mx-4 mt-10 border-y border-line bg-cream/90 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6">
+          <ol className="flex justify-center gap-1 overflow-x-auto">
+            {groups.map((group) =>
+              present.has(group.letter) ? (
+                <li key={group.letter}>
+                  <a href={`#graft-${group.letter}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold text-forest hover:bg-gold-soft">
+                    {group.letter}
+                  </a>
+                </li>
+              ) : (
+                <li key={group.letter}>
+                  <span className="inline-flex h-8 w-8 items-center justify-center text-sm font-semibold text-muted/40">{group.letter}</span>
+                </li>
+              ),
+            )}
+          </ol>
+        </nav>
+
+        <h2 className="mt-8 text-2xl font-semibold tracking-tight text-ink">{copy.glossary}</h2>
+        {present.size ? (
+          <div className="mt-4 space-y-8">
+            {groups.filter((group) => group.rows.length).map((group) => (
+              <section key={group.letter} id={`graft-${group.letter}`} aria-label={fill(copy.letterGroup, { letter: group.letter })} className="scroll-mt-28">
+                <h3 className="text-sm font-semibold tracking-[0.16em] text-leaf uppercase">{group.letter}</h3>
+                <ul className="mt-2 divide-y divide-line">
+                  {group.rows.map((row) => (
+                    <li key={`${row.kind}-${row.id}`}>
+                      <button type="button" onClick={() => show(openGrafting(row.id, row.kind, locale))} className="w-full py-3 text-left">
+                        <span className="block font-semibold text-ink">{row.label}</span>
+                        <span className="mt-1 block text-sm leading-relaxed text-muted">{row.short}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-muted">{copy.emptyGlossary}</p>
+        )}
+      </article>
+      {modal ? (
+        <GraftingModal
+          hit={modal}
+          titleId={titleId}
+          closeRef={closeRef}
+          onClose={() => setModal(null)}
+          onOpen={(id, kind) => {
+            const next = openGrafting(id, kind, locale);
+            if (next) setModal(next);
+          }}
+        />
+      ) : null}
+    </PageShell>
+  );
+}
+
+function GraftingModal({
+  hit,
+  titleId,
+  closeRef,
+  onClose,
+  onOpen,
+}: {
+  hit: GraftHit;
+  titleId: string;
+  closeRef: RefObject<HTMLButtonElement | null>;
+  onClose: () => void;
+  onOpen: (id: string, kind: "method" | "term") => void;
+}) {
+  const { t } = usePrefs();
+  const copy = t.grafting;
+  const [index, setIndex] = useState(0);
+  const [checked, setChecked] = useState<Set<number>>(new Set());
+  useEffect(() => {
+    setIndex(0);
+    setChecked(new Set());
+  }, [hit.id, hit.kind]);
+  const current = hit.images[index] ?? hit.images[0];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="surface flex max-h-[min(92dvh,48rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl">
+        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-[0.14em] text-leaf uppercase">{copy.modalLabel}</p>
+            <h2 id={titleId} className="mt-1 text-2xl font-semibold tracking-tight text-balance text-ink">
+              {hit.title}
+            </h2>
+          </div>
+          <button ref={closeRef} type="button" onClick={onClose} className="shrink-0 rounded-full border border-line px-3 py-1.5 text-sm font-semibold text-forest hover:border-forest">
+            {copy.close}
+          </button>
+        </div>
+        <div className="overflow-y-auto px-5 py-5">
+          {current ? (
+            <figure>
+              <span className="relative block aspect-[4/3] overflow-hidden rounded-3xl border border-line bg-[#f4efe6]">
+                <img src={current.src} alt={current.alt} className={`absolute inset-0 h-full w-full ${current.fit === "contain" ? "object-contain" : "object-cover"}`} />
+              </span>
+              {current.credit ? (
+                <figcaption className="mt-2 text-xs leading-relaxed text-muted">
+                  {copy.source}: {current.credit}
+                </figcaption>
+              ) : null}
+              {hit.images.length > 1 ? (
+                <ul className="mt-2 flex gap-2 overflow-x-auto">
+                  {hit.images.map((image, imageIndex) => (
+                    <li key={image.src} className="shrink-0">
+                      <button type="button" onClick={() => setIndex(imageIndex)} className={`h-14 w-14 overflow-hidden rounded-xl border bg-[#f4efe6] ${imageIndex === index ? "border-forest" : "border-line"}`} aria-label={image.alt}>
+                        <img src={image.src} alt="" className={`h-full w-full ${image.fit === "contain" ? "object-contain" : "object-cover"}`} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </figure>
+          ) : null}
+
+          <div className="mt-5 space-y-5">
+            {hit.kind === "principles" ? <p className="text-sm leading-relaxed text-gold">{copy.noMatch}</p> : null}
+            {hit.level || hit.season || hit.plants ? (
+              <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {hit.level ? (
+                  <div className="rounded-2xl border border-line px-3 py-2">
+                    <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">{copy.difficulty}</dt>
+                    <dd className="mt-0.5 text-sm text-ink">{copy.levels[hit.level]}</dd>
+                  </div>
+                ) : null}
+                {hit.season ? (
+                  <div className="rounded-2xl border border-line px-3 py-2">
+                    <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">{copy.season}</dt>
+                    <dd className="mt-0.5 text-sm leading-snug text-ink">{hit.season}</dd>
+                  </div>
+                ) : null}
+                {hit.plants ? (
+                  <div className="rounded-2xl border border-line px-3 py-2 sm:col-span-2">
+                    <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">{copy.plants}</dt>
+                    <dd className="mt-0.5 text-sm leading-snug text-ink">{hit.plants}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            ) : null}
+            <section>
+              <p className="text-sm leading-relaxed text-muted">{hit.summary}</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{hit.detail}</p>
+            </section>
+            {hit.tools.length ? (
+              <section>
+                <h3 className="text-sm font-semibold text-ink">{copy.tools}</h3>
+                <ul className="mt-2 space-y-2">
+                  {hit.tools.map((tool, toolIndex) => {
+                    const on = checked.has(toolIndex);
+                    return (
+                      <li key={tool}>
+                        <label className="flex items-start gap-2 text-sm leading-relaxed text-muted">
+                          <input
+                            type="checkbox"
+                            checked={on}
+                            onChange={() =>
+                              setChecked((currentSet) => {
+                                const next = new Set(currentSet);
+                                if (next.has(toolIndex)) next.delete(toolIndex);
+                                else next.add(toolIndex);
+                                return next;
+                              })
+                            }
+                            className="mt-1 accent-[var(--forest)]"
+                          />
+                          <span className={on ? "text-ink/70 line-through" : ""}>{tool}</span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+            {hit.steps.length ? (
+              <section>
+                <h3 className="text-sm font-semibold text-ink">{copy.steps}</h3>
+                <ol className="mt-2 space-y-4">
+                  {hit.steps.map((step, stepIndex) => (
+                    <li key={step.title} className="text-sm leading-relaxed text-muted">
+                      <p>
+                        <span className="font-semibold text-ink">{stepIndex + 1}. {step.title}. </span>
+                        {step.text}
+                      </p>
+                      {step.image ? (
+                        <img src={step.image.src} alt={step.image.alt} className={`mt-2 max-h-56 w-full rounded-2xl border border-line bg-[#f4efe6] ${step.image.fit === "contain" ? "object-contain" : "object-cover"}`} />
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ) : null}
+            {hit.aftercare.length ? (
+              <section>
+                <h3 className="text-sm font-semibold text-ink">{copy.aftercare}</h3>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted">
+                  {hit.aftercare.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            {hit.related.length ? (
+              <section>
+                <h3 className="text-sm font-semibold text-ink">{copy.related}</h3>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {hit.related.map((item) => (
+                    <li key={`${item.kind}-${item.id}`}>
+                      <button type="button" onClick={() => onOpen(item.id, item.kind)} className="rounded-full border border-line px-3 py-1 text-sm font-semibold text-forest hover:border-forest">
+                        {item.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            <p className="text-xs leading-relaxed text-muted">{copy.note}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

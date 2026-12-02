@@ -20,6 +20,7 @@ export type Dictionary = {
   home: {
     eyebrow: string;
     compass: string;
+    headline: string;
     title: string;
     lead1: string;
     lead2: string;
@@ -34,9 +35,9 @@ export type Dictionary = {
       lexiconLead: string;
       lexiconAccent: string;
       lexiconText: string;
-      soonLead: string;
-      soonAccent: string;
-      soonText: string;
+      graftLead: string;
+      graftAccent: string;
+      graftText: string;
       sisterLead: string;
       sisterAccent: string;
       sisterText: string;
@@ -51,7 +52,34 @@ export type Dictionary = {
     seeds: string;
     gymno: string;
   };
-  meta: { home: string; cladogram: string; lexicon: string; impressum: string; privacy: string };
+  meta: { home: string; cladogram: string; lexicon: string; grafting: string; impressum: string; privacy: string };
+  grafting: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    searchButton: string;
+    methods: string;
+    glossary: string;
+    jump: string;
+    letterGroup: string;
+    emptyMethods: string;
+    emptyGlossary: string;
+    close: string;
+    modalLabel: string;
+    difficulty: string;
+    season: string;
+    plants: string;
+    tools: string;
+    steps: string;
+    aftercare: string;
+    related: string;
+    note: string;
+    noMatch: string;
+    source: string;
+    levels: { easy: string; medium: string; demanding: string };
+  };
   lexicon: {
     eyebrow: string;
     title: string;
@@ -210,6 +238,7 @@ function de(): Dictionary {
     home: {
       eyebrow: "Landpflanzen · Myrtaceae · Zeit",
       compass: "Botanischer Atlas",
+      headline: "Dein Botanischer Atlas",
       title: "Vom ersten Landgang bis zur Familie der Myrtengewächse (Myrtaceae).",
       lead1:
         "Eine Klade ist eine Abstammungsgemeinschaft: ein Vorfahre und alle Lebewesen, die aus ihm hervorgegangen sind. Im Kladogramm sitzt dieser Vorfahre an einer Verzweigung. Alles, was darüber liegt, gehört zusammen.",
@@ -240,9 +269,9 @@ function de(): Dictionary {
         lexiconLead: "Botanik",
         lexiconAccent: "Lexikon",
         lexiconText: "Kladen, Taxonomie und Veredelung.",
-        soonLead: "In ",
-        soonAccent: "Vorbereitung",
-        soonText: "Bald folgt ein weiteres Modul.",
+        graftLead: "Pflanzen",
+        graftAccent: "Veredelung",
+        graftText: "Techniken & Anleitungen",
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Pflanzen entdecken und kartieren.",
@@ -261,8 +290,36 @@ function de(): Dictionary {
       home: "exotimap — Kladogramm der Landpflanzen und Myrtengewächse",
       cladogram: "Kladogramm — exotimap",
       lexicon: "Lexikon — exotimap",
+      grafting: "Veredeln — exotimap",
       impressum: "Impressum — exotimap",
       privacy: "Datenschutz — exotimap",
+    },
+    grafting: {
+      eyebrow: "Werkstatt",
+      title: "Veredeln von Pflanzen",
+      lead: "Techniken und Anleitungen. Die Suche filtert die Methoden und das Glossar. Eine freie Suche öffnet die Erklärung mit Schritten, Utensilien und Nachsorge.",
+      searchLabel: "Veredelung suchen",
+      searchPlaceholder: "Methode oder Begriff suchen …",
+      searchButton: "Suchen",
+      methods: "Wichtige Methoden",
+      glossary: "Veredelungs-Lexikon von A bis Z",
+      jump: "Buchstaben",
+      letterGroup: "Begriffe mit {letter}",
+      emptyMethods: "Keine Methode passt zur Suche.",
+      emptyGlossary: "Kein Begriff passt zur Suche.",
+      close: "Schließen",
+      modalLabel: "Veredelung",
+      difficulty: "Schwierigkeit",
+      season: "Beste Phase",
+      plants: "Typische Pflanzen",
+      tools: "Utensilien",
+      steps: "Schritt für Schritt",
+      aftercare: "Nachsorge",
+      related: "Siehe auch",
+      note: "Lehrtext für die Werkstatt. Ob eine Stelle anwächst, hängt von Art, Zeitpunkt, Schnitt und Sauberkeit ab.",
+      noMatch: "Dazu gibt es hier keinen eigenen Eintrag. Diese Grundsätze gelten für fast jede Veredelung.",
+      source: "Quelle",
+      levels: { easy: "Leicht", medium: "Mittel", demanding: "Anspruchsvoll" },
     },
     lexicon: {
       eyebrow: "Begriffe",
@@ -587,6 +644,7 @@ function en(): Dictionary {
     home: {
       eyebrow: "Land plants · Myrtaceae · Time",
       compass: "Botanical Atlas",
+      headline: "Your Botanical Atlas",
       title: "From the first plants on land to the myrtle family (Myrtaceae).",
       lead1:
         "A clade is a group of common descent: an ancestor and every living thing that came from it. In the cladogram that ancestor sits at a branch point. Everything above it belongs together.",
@@ -608,9 +666,9 @@ function en(): Dictionary {
         lexiconLead: "Botany ",
         lexiconAccent: "Lexicon",
         lexiconText: "Clades, taxonomy and grafting.",
-        soonLead: "In ",
-        soonAccent: "Preparation",
-        soonText: "Another module will follow.",
+        graftLead: "Plant ",
+        graftAccent: "Grafting",
+        graftText: "Techniques & guides",
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Discover and map plants.",
@@ -629,8 +687,36 @@ function en(): Dictionary {
       home: "exotimap — cladogram of land plants and the myrtle family",
       cladogram: "Cladogram — exotimap",
       lexicon: "Lexicon — exotimap",
+      grafting: "Grafting — exotimap",
       impressum: "Legal notice — exotimap",
       privacy: "Privacy — exotimap",
+    },
+    grafting: {
+      eyebrow: "Workshop",
+      title: "Grafting plants",
+      lead: "Techniques and guides. The search filters the methods and the glossary. A free search opens the explanation with steps, tools and aftercare.",
+      searchLabel: "Search grafting",
+      searchPlaceholder: "Search for a method or a term …",
+      searchButton: "Search",
+      methods: "Main methods",
+      glossary: "Grafting lexicon from A to Z",
+      jump: "Letters",
+      letterGroup: "Terms with {letter}",
+      emptyMethods: "No method matches the search.",
+      emptyGlossary: "No term matches the search.",
+      close: "Close",
+      modalLabel: "Grafting",
+      difficulty: "Difficulty",
+      season: "Best phase",
+      plants: "Typical plants",
+      tools: "Tools",
+      steps: "Step by step",
+      aftercare: "Aftercare",
+      related: "See also",
+      note: "A workshop text. Whether a union takes depends on the species, the timing, the cut and cleanliness.",
+      noMatch: "There is no separate entry for that. These principles apply to almost every graft.",
+      source: "Source",
+      levels: { easy: "Easy", medium: "Moderate", demanding: "Demanding" },
     },
     lexicon: {
       eyebrow: "Terms",
@@ -848,6 +934,7 @@ function pt(): Dictionary {
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tempo",
       compass: "Atlas Botânico",
+      headline: "Seu Atlas Botânico",
       title: "Da primeira ida para terra até à família das mirtáceas (Myrtaceae).",
       lead1: "Um clado é uma comunidade de descendência: um antepassado e todos os seres que dele provêm. No cladograma esse antepassado fica numa bifurcação. Tudo o que está acima pertence ao mesmo grupo.",
       lead2: "A vista começa nas plantas terrestres e sobe até às mirtáceas. Aí estão, entre outras, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia e Syzygium. Arraste a área para a deslocar. Com a roda do rato, dois dedos ou os botões + e − aproxima e afasta.",
@@ -866,9 +953,9 @@ function pt(): Dictionary {
         lexiconLead: "Botânica ",
         lexiconAccent: "Léxico",
         lexiconText: "Clados, taxonomia e enxertia.",
-        soonLead: "Em ",
-        soonAccent: "Preparação",
-        soonText: "Em breve, outro módulo.",
+        graftLead: "Enxertia de ",
+        graftAccent: "Plantas",
+        graftText: "Técnicas e instruções",
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Descobrir e mapear plantas.",
@@ -883,7 +970,34 @@ function pt(): Dictionary {
       seeds: "Plantas com semente",
       gymno: "Gimnospérmicas",
     },
-    meta: { home: "exotimap — cladograma das plantas terrestres e das mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidade — exotimap" },
+    meta: { home: "exotimap — cladograma das plantas terrestres e das mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", grafting: "Enxertia — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidade — exotimap" },
+    grafting: {
+      eyebrow: "Oficina",
+      title: "Enxertia de plantas",
+      lead: "Técnicas e instruções. A pesquisa filtra os métodos e o glossário. Uma pesquisa livre abre a explicação com passos, utensílios e cuidados.",
+      searchLabel: "Procurar enxertia",
+      searchPlaceholder: "Procurar um método ou um termo …",
+      searchButton: "Procurar",
+      methods: "Métodos principais",
+      glossary: "Léxico de enxertia de A a Z",
+      jump: "Letras",
+      letterGroup: "Termos com {letter}",
+      emptyMethods: "Nenhum método corresponde à pesquisa.",
+      emptyGlossary: "Nenhum termo corresponde à pesquisa.",
+      close: "Fechar",
+      modalLabel: "Enxertia",
+      difficulty: "Dificuldade",
+      season: "Melhor fase",
+      plants: "Plantas típicas",
+      tools: "Utensílios",
+      steps: "Passo a passo",
+      aftercare: "Cuidados",
+      related: "Ver também",
+      note: "Texto de oficina. Se a união pega, depende da espécie, do momento, do corte e da limpeza.",
+      noMatch: "Não há uma entrada própria para isso. Estes princípios valem para quase toda a enxertia.",
+      source: "Fonte",
+      levels: { easy: "Fácil", medium: "Média", demanding: "Exigente" },
+    },
     lexicon: {
       eyebrow: "Termos",
       title: "Léxico de botânica",
@@ -1100,6 +1214,7 @@ function es(): Dictionary {
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tiempo",
       compass: "Atlas Botánico",
+      headline: "Tu Atlas Botánico",
       title: "Del primer paso a tierra hasta la familia de las mirtáceas (Myrtaceae).",
       lead1: "Un clado es una comunidad de descendencia: un antepasado y todos los seres que proceden de él. En el cladograma ese antepasado está en una bifurcación. Todo lo que queda por encima pertenece al mismo grupo.",
       lead2: "La vista empieza en las plantas terrestres y sube hasta las mirtáceas. Allí están, entre otras, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia y Syzygium. Arrastre el lienzo para moverlo. Con la rueda, dos dedos o los botones + y − acerca y aleja.",
@@ -1118,9 +1233,9 @@ function es(): Dictionary {
         lexiconLead: "Botánica ",
         lexiconAccent: "Léxico",
         lexiconText: "Clados, taxonomía e injerto.",
-        soonLead: "En ",
-        soonAccent: "Preparación",
-        soonText: "Pronto, otro módulo.",
+        graftLead: "Injerto de ",
+        graftAccent: "Plantas",
+        graftText: "Técnicas e instrucciones",
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Descubrir y cartografiar plantas.",
@@ -1135,7 +1250,34 @@ function es(): Dictionary {
       seeds: "Plantas con semilla",
       gymno: "Gimnospermas",
     },
-    meta: { home: "exotimap — cladograma de las plantas terrestres y las mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidad — exotimap" },
+    meta: { home: "exotimap — cladograma de las plantas terrestres y las mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", grafting: "Injerto — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidad — exotimap" },
+    grafting: {
+      eyebrow: "Taller",
+      title: "Injerto de plantas",
+      lead: "Técnicas e instrucciones. La búsqueda filtra los métodos y el glosario. Una búsqueda libre abre la explicación con pasos, útiles y cuidados.",
+      searchLabel: "Buscar injerto",
+      searchPlaceholder: "Buscar un método o un término …",
+      searchButton: "Buscar",
+      methods: "Métodos principales",
+      glossary: "Léxico de injerto de la A a la Z",
+      jump: "Letras",
+      letterGroup: "Términos con {letter}",
+      emptyMethods: "Ningún método coincide con la búsqueda.",
+      emptyGlossary: "Ningún término coincide con la búsqueda.",
+      close: "Cerrar",
+      modalLabel: "Injerto",
+      difficulty: "Dificultad",
+      season: "Mejor fase",
+      plants: "Plantas típicas",
+      tools: "Útiles",
+      steps: "Paso a paso",
+      aftercare: "Cuidados",
+      related: "Véase también",
+      note: "Texto de taller. Que la unión prenda depende de la especie, el momento, el corte y la limpieza.",
+      noMatch: "No hay una entrada propia para eso. Estos principios valen para casi todo injerto.",
+      source: "Fuente",
+      levels: { easy: "Fácil", medium: "Media", demanding: "Exigente" },
+    },
     lexicon: {
       eyebrow: "Términos",
       title: "Léxico de botánica",
@@ -1352,6 +1494,7 @@ function fr(): Dictionary {
     home: {
       eyebrow: "Plantes terrestres · Myrtaceae · Temps",
       compass: "Atlas Botanique",
+      headline: "Votre Atlas Botanique",
       title: "Du premier pas sur la terre ferme jusqu’à la famille des myrtacées (Myrtaceae).",
       lead1: "Un clade est une communauté de descendance : un ancêtre et tous les êtres qui en sont issus. Dans le cladogramme, cet ancêtre se trouve à une bifurcation. Tout ce qui est au-dessus forme le même ensemble.",
       lead2: "La vue part des plantes terrestres et monte jusqu’aux myrtacées. On y trouve notamment Eugenia, Plinia, Myrciaria, Psidium, Campomanesia et Syzygium. Faites glisser la surface pour la déplacer. La molette, deux doigts ou les boutons + et − rapprochent et éloignent.",
@@ -1370,9 +1513,9 @@ function fr(): Dictionary {
         lexiconLead: "Botanique ",
         lexiconAccent: "Lexique",
         lexiconText: "Clades, taxonomie et greffe.",
-        soonLead: "En ",
-        soonAccent: "Préparation",
-        soonText: "Bientôt, un autre module.",
+        graftLead: "Greffe des ",
+        graftAccent: "Plantes",
+        graftText: "Techniques et instructions",
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Découvrir et cartographier.",
@@ -1387,7 +1530,34 @@ function fr(): Dictionary {
       seeds: "Plantes à graines",
       gymno: "Gymnospermes",
     },
-    meta: { home: "exotimap — cladogramme des plantes terrestres et des myrtacées", cladogram: "Cladogramme — exotimap", lexicon: "Lexique — exotimap", impressum: "Mentions légales — exotimap", privacy: "Confidentialité — exotimap" },
+    meta: { home: "exotimap — cladogramme des plantes terrestres et des myrtacées", cladogram: "Cladogramme — exotimap", lexicon: "Lexique — exotimap", grafting: "Greffe — exotimap", impressum: "Mentions légales — exotimap", privacy: "Confidentialité — exotimap" },
+    grafting: {
+      eyebrow: "Atelier",
+      title: "Greffer les plantes",
+      lead: "Techniques et instructions. La recherche filtre les méthodes et le glossaire. Une recherche libre ouvre l’explication avec les étapes, les outils et les soins.",
+      searchLabel: "Chercher une greffe",
+      searchPlaceholder: "Chercher une méthode ou un terme …",
+      searchButton: "Chercher",
+      methods: "Méthodes principales",
+      glossary: "Lexique de la greffe de A à Z",
+      jump: "Lettres",
+      letterGroup: "Termes en {letter}",
+      emptyMethods: "Aucune méthode ne correspond à la recherche.",
+      emptyGlossary: "Aucun terme ne correspond à la recherche.",
+      close: "Fermer",
+      modalLabel: "Greffe",
+      difficulty: "Difficulté",
+      season: "Meilleure phase",
+      plants: "Plantes typiques",
+      tools: "Outils",
+      steps: "Pas à pas",
+      aftercare: "Soins",
+      related: "Voir aussi",
+      note: "Texte d’atelier. La reprise dépend de l’espèce, du moment, de la coupe et de la propreté.",
+      noMatch: "Il n’y a pas d’entrée propre pour cela. Ces principes valent pour presque toute greffe.",
+      source: "Source",
+      levels: { easy: "Facile", medium: "Moyenne", demanding: "Exigeant" },
+    },
     lexicon: {
       eyebrow: "Termes",
       title: "Lexique de botanique",
@@ -1604,6 +1774,7 @@ function it(): Dictionary {
     home: {
       eyebrow: "Piante terrestri · Myrtaceae · Tempo",
       compass: "Atlante Botanico",
+      headline: "Il Tuo Atlante Botanico",
       title: "Dal primo passo sulla terraferma fino alla famiglia delle mirtacee (Myrtaceae).",
       lead1: "Un clade è una comunità di discendenza: un antenato e tutti gli esseri che ne derivano. Nel cladogramma quell’antenato sta in una biforcazione. Tutto ciò che sta sopra appartiene allo stesso insieme.",
       lead2: "La vista parte dalle piante terrestri e sale fino alle mirtacee. Vi si trovano, tra le altre, Eugenia, Plinia, Myrciaria, Psidium, Campomanesia e Syzygium. Trascinate la superficie per spostarla. Con la rotella, due dita o i tasti + e − ingrandite e rimpicciolite.",
@@ -1622,9 +1793,9 @@ function it(): Dictionary {
         lexiconLead: "Botanica ",
         lexiconAccent: "Lessico",
         lexiconText: "Cladi, tassonomia e innesto.",
-        soonLead: "In ",
-        soonAccent: "Preparazione",
-        soonText: "Presto, un altro modulo.",
+        graftLead: "Innesto delle ",
+        graftAccent: "Piante",
+        graftText: "Tecniche e istruzioni",
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Scoprire e mappare le piante.",
@@ -1639,7 +1810,34 @@ function it(): Dictionary {
       seeds: "Piante con seme",
       gymno: "Gimnosperme",
     },
-    meta: { home: "exotimap — cladogramma delle piante terrestri e delle mirtacee", cladogram: "Cladogramma — exotimap", lexicon: "Lessico — exotimap", impressum: "Note legali — exotimap", privacy: "Privacy — exotimap" },
+    meta: { home: "exotimap — cladogramma delle piante terrestri e delle mirtacee", cladogram: "Cladogramma — exotimap", lexicon: "Lessico — exotimap", grafting: "Innesto — exotimap", impressum: "Note legali — exotimap", privacy: "Privacy — exotimap" },
+    grafting: {
+      eyebrow: "Officina",
+      title: "Innestare le piante",
+      lead: "Tecniche e istruzioni. La ricerca filtra i metodi e il glossario. Una ricerca libera apre la spiegazione con passi, attrezzi e cure.",
+      searchLabel: "Cercare un innesto",
+      searchPlaceholder: "Cercare un metodo o un termine …",
+      searchButton: "Cerca",
+      methods: "Metodi principali",
+      glossary: "Lessico dell’innesto dalla A alla Z",
+      jump: "Lettere",
+      letterGroup: "Termini con {letter}",
+      emptyMethods: "Nessun metodo corrisponde alla ricerca.",
+      emptyGlossary: "Nessun termine corrisponde alla ricerca.",
+      close: "Chiudi",
+      modalLabel: "Innesto",
+      difficulty: "Difficoltà",
+      season: "Fase migliore",
+      plants: "Piante tipiche",
+      tools: "Attrezzi",
+      steps: "Passo dopo passo",
+      aftercare: "Cure",
+      related: "Vedi anche",
+      note: "Testo da officina. Se l’unione attecchisce, dipende dalla specie, dal momento, dal taglio e dalla pulizia.",
+      noMatch: "Non c’è una voce propria per questo. Questi principi valgono per quasi ogni innesto.",
+      source: "Fonte",
+      levels: { easy: "Facile", medium: "Media", demanding: "Impegnativo" },
+    },
     lexicon: {
       eyebrow: "Termini",
       title: "Lessico di botanica",

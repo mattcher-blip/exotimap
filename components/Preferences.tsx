@@ -55,11 +55,13 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
         ? copy.meta.cladogram
         : pathname === "/lexikon"
           ? copy.meta.lexicon
-          : pathname === "/impressum"
-          ? copy.meta.impressum
-          : pathname === "/datenschutz"
-            ? copy.meta.privacy
-            : copy.meta.home;
+          : pathname === "/veredeln"
+            ? copy.meta.grafting
+            : pathname === "/impressum"
+              ? copy.meta.impressum
+              : pathname === "/datenschutz"
+                ? copy.meta.privacy
+                : copy.meta.home;
     const apply = () => {
       if (document.title !== title) document.title = title;
     };

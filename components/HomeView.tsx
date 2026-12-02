@@ -26,13 +26,13 @@ export function HomeView() {
       text: t.home.tiles.lexiconText,
     },
     {
-      href: null,
+      href: "/veredeln",
       external: false,
-      image: "/tiles/tile-soon.jpg",
-      lead: t.home.tiles.soonLead,
-      accent: t.home.tiles.soonAccent,
+      image: "/grafting/whip.jpg",
+      lead: t.home.tiles.graftLead,
+      accent: t.home.tiles.graftAccent,
       accentClass: "text-forest",
-      text: t.home.tiles.soonText,
+      text: t.home.tiles.graftText,
     },
     {
       href: "https://www.floraspotter.com",
@@ -49,7 +49,7 @@ export function HomeView() {
     <PageShell>
       <section className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 py-10 sm:px-6 sm:py-14" aria-labelledby="start">
         <h1 id="start" className="max-w-xl text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl">
-          {t.home.compass}
+          {t.home.headline}
         </h1>
         <ul className="mt-8 grid w-full min-w-0 grid-cols-2 gap-3.5 sm:mt-10 sm:gap-5">
           {tiles.map((tile) => {
