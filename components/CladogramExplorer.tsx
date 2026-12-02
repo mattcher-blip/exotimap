@@ -198,7 +198,7 @@ function ViewSwitch({
               <circle cx="17" cy="10" r="1.6" fill="currentColor" />
             </svg>
           )}
-          <span className="max-sm:sr-only">{item.text}</span>
+          <span className="max-lg:sr-only">{item.text}</span>
         </button>
       ))}
     </div>
@@ -716,17 +716,8 @@ export function CladogramExplorer() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-cream text-ink">
       <SiteHeader
-        renderTools={() => (
-          <ZoomGroup
-            labels={t.cladogram}
-            onOut={() => zoomBy(1 / 1.28)}
-            onIn={() => zoomBy(1.28)}
-            onReset={resetView}
-          />
-        )}
         search={
           <div className="flex w-full min-w-0 max-w-full items-center gap-2">
-            <ViewSwitch mode={mode} onChange={changeMode} labels={t.cladogram} />
             <div ref={searchRef} className="relative w-0 min-w-0 flex-1">
               <label htmlFor="taxon-search" className="sr-only">
                 {t.cladogram.searchLabel}
@@ -758,7 +749,7 @@ export function CladogramExplorer() {
                   type="button"
                   onClick={runSearch}
                   disabled={!query.trim() || results.length === 0}
-                  className="mr-1 hidden h-9 shrink-0 items-center rounded-full bg-forest px-3.5 text-sm font-semibold whitespace-nowrap text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45 lg:inline-flex"
+                  className="mr-1 hidden h-9 shrink-0 items-center rounded-full bg-forest px-3.5 text-sm font-semibold whitespace-nowrap text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45 md:inline-flex"
                 >
                   {t.cladogram.searchButton}
                 </button>
@@ -803,7 +794,7 @@ export function CladogramExplorer() {
               type="button"
               onClick={runSearch}
               disabled={!query.trim() || results.length === 0}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-forest px-4 text-sm font-semibold whitespace-nowrap text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45 lg:hidden"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-forest px-4 text-sm font-semibold whitespace-nowrap text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45 md:hidden"
             >
               {t.cladogram.searchButton}
             </button>
@@ -812,6 +803,19 @@ export function CladogramExplorer() {
       />
 
       <div className="relative min-h-0 flex-1">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-2 sm:p-3">
+          <div className="pointer-events-auto">
+            <ViewSwitch mode={mode} onChange={changeMode} labels={t.cladogram} />
+          </div>
+          <div className={`pointer-events-auto ${selectedTaxon ? "sm:mr-[24.25rem]" : ""}`}>
+            <ZoomGroup
+              labels={t.cladogram}
+              onOut={() => zoomBy(1 / 1.28)}
+              onIn={() => zoomBy(1.28)}
+              onReset={resetView}
+            />
+          </div>
+        </div>
         {mode === "globe" ? (
           <CladogramGlobe
             ref={globeRef}
