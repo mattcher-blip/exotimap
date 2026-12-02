@@ -73,7 +73,7 @@ export default function HomePage() {
           </h2>
           <p className="mt-3 text-base leading-relaxed text-muted">
             Das Kladogramm ist ein Ausschnitt zum Lernen, keine vollständige Systematik. Die Zeitachse läuft von
-            links nach rechts.
+            unten, der Basis, nach oben in die Gegenwart.
           </p>
         </div>
         <ol className="mt-10 grid gap-5 md:grid-cols-3">

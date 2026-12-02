@@ -9,6 +9,8 @@ import {
   labelPriority,
   layoutTree,
   lineageOf,
+  pointAlong,
+  streetRoute,
   wantsLabel,
   type CladogramModel,
 } from "@/lib/cladogram-layout";
@@ -34,6 +36,46 @@ const GRAFT_IDS = new Set(GRAFTING.flatMap((relation) => [relation.scionId, rela
 const GRAFT_LINEAGE = new Set<string>();
 for (const id of GRAFT_IDS) {
   for (const node of lineageOf(id)) GRAFT_LINEAGE.add(node.id);
+}
+
+type ActiveRide = {
+  targetId: string;
+  points: { x: number; y: number }[];
+  duration: number;
+  follow: boolean;
+  startK: number;
+  endK: number;
+};
+
+function playStreet(
+  ride: ActiveRide,
+  isCurrent: () => boolean,
+  size: () => { w: number; h: number },
+  publish: (marker: { x: number; y: number; t: number }, view: View | null) => void,
+  done: (follow: boolean) => void,
+  setFrameId: (id: number) => void,
+) {
+  let startedAt = 0;
+  const step = (now: number) => {
+    if (!isCurrent()) return;
+    if (startedAt === 0) startedAt = now;
+    const raw = Math.min(1, (now - startedAt) / ride.duration);
+    const t = raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) ** 2) / 2;
+    const pos = pointAlong(ride.points, t);
+    if (ride.follow) {
+      const box = size();
+      const k = ride.startK + (ride.endK - ride.startK) * t;
+      publish(
+        { x: pos.x, y: pos.y, t },
+        { k, x: box.w * 0.5 - pos.x * k, y: box.h * 0.62 - pos.y * k },
+      );
+    } else {
+      publish({ x: pos.x, y: pos.y, t }, null);
+    }
+    if (raw < 1) setFrameId(requestAnimationFrame(step));
+    else done(ride.follow);
+  };
+  setFrameId(requestAnimationFrame(step));
 }
 
 function animateView(
@@ -72,29 +114,59 @@ function zoomAt(sx: number, sy: number, nextK: number, prev: View): View {
 }
 
 function viewFit(model: CladogramModel, width: number, height: number): View {
-  const padX = 20;
-  const padY = 36;
-  const labelReserve = Math.min(176, Math.max(72, width * 0.24));
-  const worldW = model.maxX - model.minX;
-  const worldH = model.maxY - model.minY;
-  const availableW = Math.max(80, width - padX * 2 - labelReserve);
-  const availableH = Math.max(80, height - padY * 2);
-  const fittedK = clamp(Math.min(availableW / worldW, availableH / worldH), MIN_K, MAX_K);
+  const padX = 36;
+  const padTop = 24;
+  const padBottom = 28;
+  const worldW = Math.max(1, model.maxX - model.minX);
+  const worldH = Math.max(1, model.maxY - model.minY);
+  const fittedK = clamp(
+    Math.min((width - padX * 2) / worldW, (height - padTop - padBottom) / worldH),
+    MIN_K,
+    MAX_K,
+  );
   if (fittedK >= 0.28) {
     return {
       k: fittedK,
-      x: padX + Math.max(0, (availableW - worldW * fittedK) / 2) - model.minX * fittedK,
-      y: (height - worldH * fittedK) / 2 - model.minY * fittedK,
+      x: (width - worldW * fittedK) / 2 - model.minX * fittedK,
+      y: padTop - model.minY * fittedK,
     };
   }
 
   const root = model.nodes.find((node) => node.id === model.rootId);
-  const k = clamp(Math.min(width / 760, height / 620), 0.42, 0.85);
+  const k = clamp(Math.min(width / 680, height / 560), 0.5, 0.92);
   return {
     k,
-    x: 28 - (root?.x ?? 0) * k,
-    y: height * 0.42 - (root?.y ?? 0) * k,
+    x: width * 0.5 - (root?.x ?? 0) * k,
+    y: height * 0.8 - (root?.y ?? 0) * k,
   };
+}
+
+type RideStation = { id: string; label: string; t: number };
+
+function bannerStations(stations: { id: string; t: number }[]): RideStation[] {
+  const decorated = stations.map((station, index) => ({ ...station, taxon: taxonById(station.id), index }));
+  const last = decorated.length - 1;
+  let picked = decorated.filter((station, index) => {
+    if (index === 0 || index === last) return true;
+    const rank = station.taxon?.rank;
+    return rank === "family" || rank === "genus" || rank === "subgenus" || rank === "section";
+  });
+  if (picked.length > 5) {
+    picked = picked.filter(
+      (station, index) =>
+        index === 0 || index === picked.length - 1 || station.taxon?.rank === "family" || station.taxon?.rank === "genus",
+    );
+  }
+  const unique: RideStation[] = [];
+  for (const station of picked) {
+    if (unique.some((item) => item.id === station.id)) continue;
+    const label =
+      station.index === 0
+        ? (station.taxon?.commonNames?.de ?? station.taxon?.name ?? station.id)
+        : (station.taxon?.name ?? station.id);
+    unique.push({ id: station.id, t: station.t, label });
+  }
+  return unique;
 }
 
 export function CladogramExplorer() {
@@ -103,6 +175,9 @@ export function CladogramExplorer() {
   const viewRef = useRef<View>(INITIAL_VIEW);
   const sizeRef = useRef({ w: 0, h: 0 });
   const animRef = useRef(0);
+  const rideFrame = useRef(0);
+  const rideRef = useRef<ActiveRide | null>(null);
+  const pendingRide = useRef<string | null>(null);
   const didInit = useRef(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ dist: number; cx: number; cy: number } | null>(null);
@@ -127,6 +202,9 @@ export function CladogramExplorer() {
   const [activeHit, setActiveHit] = useState(0);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [graftOnly, setGraftOnly] = useState(false);
+  const [streetId, setStreetId] = useState<string | null>(null);
+  const [stations, setStations] = useState<RideStation[]>([]);
+  const [marker, setMarker] = useState<{ x: number; y: number; t: number } | null>(null);
 
   const model = useMemo(() => layoutTree(collapsed), [collapsed]);
   const modelIndex = useMemo(() => new Map(model.nodes.map((node) => [node.id, node])), [model]);
@@ -159,16 +237,19 @@ export function CladogramExplorer() {
   }
 
   function focusNode(id: string, nextTab: PanelTab = "overview") {
+    pendingRide.current = null;
+    cancelRide();
     setSelected(id);
     setTab(nextTab);
     setQuery("");
     setSearchOpen(false);
     setActiveHit(0);
-    if (openAncestors(id)) return;
+    if (openAncestors(id, "focus")) return;
     frameNode(id);
   }
 
   function toggleBranch(id: string) {
+    if (rideRef.current) cancelRide();
     const closing = !collapsed.has(id);
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -204,6 +285,7 @@ export function CladogramExplorer() {
 
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
+      if (rideRef.current) rideRef.current.follow = false;
       cancelAnim();
       const rect = frame.getBoundingClientRect();
       const sx = event.clientX - rect.left;
@@ -221,12 +303,14 @@ export function CladogramExplorer() {
       observer.disconnect();
       frame.removeEventListener("wheel", onWheel);
       if (animRef.current) cancelAnimationFrame(animRef.current);
+      if (rideFrame.current) cancelAnimationFrame(rideFrame.current);
     };
   }, []);
 
   function zoomBy(factor: number) {
     const { w, h } = sizeRef.current;
     if (w === 0 || h === 0) return;
+    if (rideRef.current) rideRef.current.follow = false;
     const current = viewRef.current;
     animateTo(zoomAt(w / 2, h / 2, current.k * factor, current));
   }
@@ -234,6 +318,7 @@ export function CladogramExplorer() {
   function resetView() {
     const { w, h } = sizeRef.current;
     if (w === 0 || h === 0) return;
+    if (rideRef.current) rideRef.current.follow = false;
     animateTo(viewFit(model, w, h));
   }
 
@@ -247,22 +332,105 @@ export function CladogramExplorer() {
     const reserveY = w < 640 ? Math.min(h * 0.28, 220) : 0;
     animateTo({
       k,
-      x: (w - reserveX) * 0.46 - node.x * k,
-      y: (h - reserveY) * 0.46 - node.y * k,
+      x: (w - reserveX) * 0.5 - node.x * k,
+      y: (h - reserveY) * 0.58 - node.y * k,
     });
   }
 
-  function openAncestors(id: string) {
+  function openAncestors(id: string, pending: "focus" | "ride") {
     const next = new Set(collapsed);
     let changed = false;
     for (const node of lineageOf(id)) {
       if (node.id !== id && next.delete(node.id)) changed = true;
     }
     if (changed) {
-      pendingFocus.current = id;
+      if (pending === "ride") pendingRide.current = id;
+      else pendingFocus.current = id;
       setCollapsed(next);
     }
     return changed;
+  }
+
+  function stopRideLoop() {
+    if (rideFrame.current) cancelAnimationFrame(rideFrame.current);
+    rideFrame.current = 0;
+  }
+
+  function cancelRide() {
+    rideRef.current = null;
+    pendingRide.current = null;
+    stopRideLoop();
+    setMarker(null);
+    setStreetId(null);
+    setStations([]);
+  }
+
+  function arrive(id: string, follow: boolean) {
+    rideRef.current = null;
+    stopRideLoop();
+    setMarker(null);
+    setStreetId(id);
+    setSelected(id);
+    setTab("overview");
+    if (follow) frameNode(id);
+  }
+
+  function launchRide(id: string) {
+    const route = streetRoute(model, id);
+    const nextStations = bannerStations(route.stations);
+    setStations(nextStations);
+    setStreetId(id);
+    setSelected(null);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || route.points.length < 2) {
+      arrive(id, true);
+      return;
+    }
+    stopRideLoop();
+    cancelAnim();
+    const { w } = sizeRef.current;
+    const startK = viewRef.current.k;
+    const ride: ActiveRide = {
+      targetId: id,
+      points: route.points,
+      duration: 3600,
+      follow: true,
+      startK,
+      endK: clamp(Math.max(startK, w < 640 ? 1.05 : 1.2), MIN_K, MAX_K),
+    };
+    rideRef.current = ride;
+    playStreet(
+      ride,
+      () => rideRef.current === ride,
+      () => sizeRef.current,
+      (markerPoint, nextView) => {
+        setMarker(markerPoint);
+        if (nextView) {
+          viewRef.current = nextView;
+          setView(nextView);
+        }
+      },
+      (follow) => arrive(id, follow),
+      (frameId) => {
+        rideFrame.current = frameId;
+      },
+    );
+  }
+
+  function startRide(id: string) {
+    rideRef.current = null;
+    stopRideLoop();
+    setMarker(null);
+    setSearchOpen(false);
+    setSelected(null);
+    setTab("overview");
+    if (openAncestors(id, "ride")) return;
+    launchRide(id);
+  }
+
+  function runSearch() {
+    const hit = results[activeHit] ?? results[0];
+    if (hit) startRide(hit.id);
   }
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
@@ -303,6 +471,7 @@ export function CladogramExplorer() {
       }
       pinchRef.current = { dist, cx, cy };
       if (dragRef.current) dragRef.current.moved = true;
+      if (rideRef.current) rideRef.current.follow = false;
       setGrabbing(true);
       return;
     }
@@ -315,6 +484,7 @@ export function CladogramExplorer() {
     drag.lastY = event.clientY;
     drag.dist += Math.hypot(dx, dy);
     if (drag.dist > 5) drag.moved = true;
+    if (drag.moved && rideRef.current) rideRef.current.follow = false;
     if (!drag.moved && drag.nodeId) return;
     commit({
       ...viewRef.current,
@@ -329,7 +499,7 @@ export function CladogramExplorer() {
     pointers.current.delete(event.pointerId);
     if (pointers.current.size < 2) pinchRef.current = null;
     if (drag && drag.pointerId === event.pointerId && !drag.moved && drag.nodeId) {
-      const now = performance.now();
+      const now = event.timeStamp;
       const previous = lastTap.current;
       if (previous && previous.id === drag.nodeId && now - previous.at < 420 && isCollapsible(drag.nodeId)) {
         lastTap.current = null;
@@ -362,27 +532,32 @@ export function CladogramExplorer() {
       return;
     }
     if (event.key === "Enter") {
-      const hit = results[activeHit] ?? results[0];
-      if (hit) {
-        event.preventDefault();
-        focusNode(hit.id);
-      }
+      event.preventDefault();
+      runSearch();
     }
   }
 
   useEffect(() => {
+    const rideId = pendingRide.current;
+    if (rideId && modelIndex.has(rideId)) {
+      pendingRide.current = null;
+      pendingFocus.current = null;
+      launchRide(rideId);
+      return;
+    }
     const id = pendingFocus.current;
     if (!id || !modelIndex.has(id)) return;
     pendingFocus.current = null;
     frameNode(id);
-    // frameNode is recreated each render; the camera should run once, after the layout that pendingFocus waited for.
+    // frameNode and launchRide close over the layout from this render. The effect should run once, after that layout commits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelIndex]);
 
+  const pathKey = streetId ?? selected;
   const pathIds = useMemo(() => {
-    if (!selected) return new Set<string>();
-    return new Set(lineageOf(selected).map((node) => node.id));
-  }, [selected]);
+    if (!pathKey) return new Set<string>();
+    return new Set(lineageOf(pathKey).map((node) => node.id));
+  }, [pathKey]);
 
   const visibleLabels = useMemo(() => {
     const placed: { sx: number; sy: number }[] = [];
@@ -397,7 +572,7 @@ export function CladogramExplorer() {
       if (!force && !wantsLabel(node, view.k, force)) continue;
       const sx = node.x * view.k;
       const sy = node.y * view.k;
-      const clash = placed.some((item) => Math.abs(item.sy - sy) < 52 && Math.abs(item.sx - sx) < 210);
+      const clash = placed.some((item) => Math.abs(item.sy - sy) < 46 && Math.abs(item.sx - sx) < 236);
       if (clash && !force) continue;
       placed.push({ sx, sy });
       visible.add(node.id);
@@ -413,37 +588,57 @@ export function CladogramExplorer() {
     : [];
   const quietEdges = model.edges.filter((edge) => !pathIds.has(edge.targetId));
   const focusEdges = model.edges.filter((edge) => pathIds.has(edge.targetId));
+  const streetMode = Boolean(streetId);
   const orderedNodes = [...model.nodes].sort((a, b) => Number(a.tip) - Number(b.tip));
   const stroke = 1.35 / view.k;
   const focusStroke = 2.15 / view.k;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-cream text-ink">
-      <header className="z-20 flex flex-col gap-3 border-b border-line bg-paper/95 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-cream px-4 text-sm font-semibold text-forest transition-colors hover:border-forest"
-          >
-            <span aria-hidden="true">←</span>
-            Zurück zur Startseite
-          </Link>
-          <div className="min-w-0">
-            <p className="font-serif text-lg leading-tight text-forest">Kladogramm</p>
-            <p className="text-xs text-muted">
-              Landpflanzen bis Eugenia ·{" "}
-              <Link href="/impressum" className="underline-offset-2 hover:underline">
-                Impressum
-              </Link>
-              {" · "}
-              <Link href="/datenschutz" className="underline-offset-2 hover:underline">
-                Datenschutz
-              </Link>
-            </p>
+      <header className="z-20 flex flex-col gap-3 border-b border-line bg-paper/95 px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-x-4 gap-y-2">
+            <Link
+              href="/"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-cream px-4 text-sm font-semibold text-forest transition-colors hover:border-forest"
+            >
+              <span aria-hidden="true">←</span>
+              <span className="hidden sm:inline">Zurück zur Startseite</span>
+              <span className="sm:hidden">Start</span>
+            </Link>
+            <div className="min-w-0">
+              <p className="truncate font-serif text-lg leading-tight text-forest">Kladogramm</p>
+              <p className="hidden text-xs text-muted sm:block">
+                Von der Basis nach oben ·{" "}
+                <Link href="/impressum" className="underline-offset-2 hover:underline">
+                  Impressum
+                </Link>
+                {" · "}
+                <Link href="/datenschutz" className="underline-offset-2 hover:underline">
+                  Datenschutz
+                </Link>
+              </p>
+            </div>
+          </div>
+          <div className="inline-flex shrink-0 overflow-hidden rounded-full border border-line bg-cream">
+            <button type="button" onClick={() => zoomBy(1 / 1.28)} className="min-h-11 min-w-11 text-lg text-forest" aria-label="Verkleinern">
+              −
+            </button>
+            <button
+              type="button"
+              onClick={resetView}
+              className="min-h-11 border-x border-line px-3 text-sm font-semibold text-forest"
+              aria-label="Ansicht zurücksetzen"
+            >
+              Reset
+            </button>
+            <button type="button" onClick={() => zoomBy(1.28)} className="min-h-11 min-w-11 text-lg text-forest" aria-label="Vergrößern">
+              +
+            </button>
           </div>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 lg:justify-end">
-          <div ref={searchRef} className="relative min-w-[16rem] flex-1 lg:w-72 lg:flex-none">
+        <div className="mx-auto flex w-full max-w-2xl min-w-0 items-center gap-2">
+          <div ref={searchRef} className="relative min-w-0 flex-1">
             <label htmlFor="taxon-search" className="sr-only">
               Taxon suchen
             </label>
@@ -454,7 +649,7 @@ export function CladogramExplorer() {
               aria-controls="taxon-search-list"
               aria-autocomplete="list"
               value={query}
-              placeholder="Name, Autor, Synonym, Trivialname…"
+              placeholder="Familie, Gattung oder Artname suchen …"
               autoComplete="off"
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -483,7 +678,7 @@ export function CladogramExplorer() {
                       aria-selected={index === activeHit}
                       onMouseDown={(event) => event.preventDefault()}
                       onMouseEnter={() => setActiveHit(index)}
-                      onClick={() => focusNode(taxon.id)}
+                      onClick={() => startRide(taxon.id)}
                       className={`flex w-full flex-col rounded-xl px-3 py-2 text-left ${
                         index === activeHit ? "bg-sage" : "hover:bg-sage/70"
                       }`}
@@ -507,27 +702,12 @@ export function CladogramExplorer() {
           </div>
           <button
             type="button"
-            onClick={() => focusNode("eugenia")}
-            className="inline-flex min-h-11 items-center rounded-full border border-gold/40 bg-gold-soft px-4 text-sm font-semibold text-forest transition-colors hover:border-gold"
+            onClick={runSearch}
+            disabled={!query.trim() || results.length === 0}
+            className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-forest px-4 text-sm font-semibold text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45"
           >
-            Eugenia zeigen
+            Jetzt suchen
           </button>
-          <div className="inline-flex overflow-hidden rounded-full border border-line bg-cream">
-            <button type="button" onClick={() => zoomBy(1 / 1.28)} className="min-h-11 min-w-11 text-lg text-forest" aria-label="Verkleinern">
-              −
-            </button>
-            <button
-              type="button"
-              onClick={resetView}
-              className="min-h-11 border-x border-line px-3 text-sm font-semibold text-forest"
-              aria-label="Ansicht zurücksetzen"
-            >
-              Reset
-            </button>
-            <button type="button" onClick={() => zoomBy(1.28)} className="min-h-11 min-w-11 text-lg text-forest" aria-label="Vergrößern">
-              +
-            </button>
-          </div>
         </div>
         <div className="flex min-w-0 touch-pan-x gap-2 overflow-x-auto pb-1">
           {SHORTCUTS.map((shortcut) => (
@@ -569,22 +749,24 @@ export function CladogramExplorer() {
           <svg
             className="h-full w-full"
             role="application"
-            aria-label="Interaktives Kladogramm. Ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen. Namen und Knoten öffnen die Detailkarte."
+            aria-label="Interaktives Kladogramm. Unten die Basis, oben die Gegenwart. Ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen."
           >
             <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
               {model.marks.map((mark) => (
                 <g key={mark.id}>
                   <line
-                    x1={mark.x}
-                    x2={mark.x}
-                    y1={108}
-                    y2={model.maxY - 24}
+                    x1={model.minX}
+                    x2={model.maxX}
+                    y1={mark.y}
+                    y2={mark.y}
                     stroke="#e3dac8"
                     strokeWidth={1 / view.k}
                   />
-                  <g transform={`translate(${mark.x} 86) scale(${1 / view.k})`}>
+                  <g transform={`translate(${model.minX} ${mark.y}) scale(${1 / view.k})`}>
                     <text
-                      textAnchor="middle"
+                      textAnchor="end"
+                      x={-12}
+                      y={4}
                       fill="#3c5348"
                       fontSize="12"
                       fontFamily="var(--font-source), sans-serif"
@@ -596,11 +778,26 @@ export function CladogramExplorer() {
               ))}
 
               {quietEdges.map((edge) => (
-                <path key={edge.id} d={edge.d} fill="none" stroke="#245743" strokeWidth={stroke} strokeLinejoin="round" />
+                <path
+                  key={edge.id}
+                  d={edge.d}
+                  fill="none"
+                  stroke={streetMode ? "#c8c1b3" : "#245743"}
+                  strokeWidth={stroke}
+                  strokeLinejoin="round"
+                  opacity={streetMode ? 0.85 : 1}
+                />
               ))}
-              {focusEdges.map((edge) => (
-                <path key={edge.id} d={edge.d} fill="none" stroke="#8d6432" strokeWidth={focusStroke} strokeLinejoin="round" />
-              ))}
+              {streetMode
+                ? focusEdges.map((edge) => (
+                    <g key={edge.id}>
+                      <path d={edge.d} fill="none" stroke="#8fd19a" strokeWidth={8 / view.k} strokeLinejoin="round" opacity={0.55} />
+                      <path d={edge.d} fill="none" stroke="#1f8a4c" strokeWidth={2.8 / view.k} strokeLinejoin="round" />
+                    </g>
+                  ))
+                : focusEdges.map((edge) => (
+                    <path key={edge.id} d={edge.d} fill="none" stroke="#8d6432" strokeWidth={focusStroke} strokeLinejoin="round" />
+                  ))}
 
               {orderedNodes.map((node) => {
                 const active = node.id === selected;
@@ -610,9 +807,9 @@ export function CladogramExplorer() {
                 const italic = italicName(node.rank);
                 const hit = Math.min(18, Math.max(8, model.leafGap * view.k * 0.42)) / view.k;
                 const dot = (active ? 6.5 : 4.6) / view.k;
-                const labelFill = onPath ? "#8d6432" : "#1b2c24";
+                const labelFill = streetMode && onPath ? "#1a3c30" : onPath ? "#8d6432" : "#1b2c24";
                 const graftMark = graftOnly && (GRAFT_IDS.has(node.id) || (node.collapsed && GRAFT_LINEAGE.has(node.id)));
-                const dim = graftOnly && node.tip && !graftMark;
+                const dim = (graftOnly && node.tip && !graftMark) || (streetMode && !onPath);
                 const badge =
                   node.collapsed && node.hiddenSpecies > 0
                     ? `+${node.hiddenSpecies} Arten`
@@ -661,7 +858,7 @@ export function CladogramExplorer() {
                       cy={node.y}
                       r={dot}
                       fill={active ? "#8d6432" : "#fbf8f2"}
-                      stroke={onPath || graftMark ? "#8d6432" : "#1a3c30"}
+                      stroke={streetMode && onPath ? "#1f8a4c" : onPath || graftMark ? "#8d6432" : "#1a3c30"}
                       strokeWidth={1.4 / view.k}
                     />
                     {graftMark ? (
@@ -677,8 +874,9 @@ export function CladogramExplorer() {
                     {show ? (
                       <g transform={`translate(${node.x} ${node.y}) scale(${1 / view.k})`}>
                         <text
-                          x={14}
-                          y={node.tip ? (showCommon ? -6 : 4) : showCommon ? -40 : -28}
+                          x={node.tip ? 0 : 14}
+                          y={node.tip ? (showCommon ? -30 : -16) : showCommon ? -16 : -4}
+                          textAnchor={node.tip ? "middle" : "start"}
                           fill={labelFill}
                           fontSize="14"
                           fontStyle={italic ? "italic" : "normal"}
@@ -688,8 +886,9 @@ export function CladogramExplorer() {
                         </text>
                         {showCommon ? (
                           <text
-                            x={14}
-                            y={node.tip ? 12 : -20}
+                            x={node.tip ? 0 : 14}
+                            y={node.tip ? -14 : 2}
+                            textAnchor={node.tip ? "middle" : "start"}
                             fill="#3c5348"
                             fontSize="12"
                             fontFamily="var(--font-source), sans-serif"
@@ -699,8 +898,22 @@ export function CladogramExplorer() {
                         ) : null}
                         {badge ? (
                           <g>
-                            <rect x={14} y={18} width={badge.length * 6.4 + 14} height={18} rx={9} fill="#e5efe6" />
-                            <text x={21} y={31} fill="#1a3c30" fontSize="11" fontFamily="var(--font-source), sans-serif">
+                            <rect
+                              x={node.tip ? -(badge.length * 3.2 + 8) : 14}
+                              y={8}
+                              width={badge.length * 6.4 + 14}
+                              height={18}
+                              rx={9}
+                              fill="#e5efe6"
+                            />
+                            <text
+                              x={node.tip ? 0 : 21}
+                              y={21}
+                              textAnchor={node.tip ? "middle" : "start"}
+                              fill="#1a3c30"
+                              fontSize="11"
+                              fontFamily="var(--font-source), sans-serif"
+                            >
                               {badge}
                             </text>
                           </g>
@@ -710,9 +923,57 @@ export function CladogramExplorer() {
                   </g>
                 );
               })}
+              {marker ? (
+                <g>
+                  <circle cx={marker.x} cy={marker.y} r={11 / view.k} fill="#1f8a4c" opacity={0.28} />
+                  <circle
+                    cx={marker.x}
+                    cy={marker.y}
+                    r={5.2 / view.k}
+                    fill="#1f8a4c"
+                    stroke="#fbf8f2"
+                    strokeWidth={1.7 / view.k}
+                  />
+                </g>
+              ) : null}
             </g>
           </svg>
         </div>
+
+        {marker && stations.length > 0 ? (
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center px-3">
+            <div
+              className="pointer-events-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-3xl border border-line bg-paper/96 px-4 py-2 shadow-[0_18px_40px_-28px_rgba(26,60,48,0.45)]"
+              role="status"
+              aria-live="polite"
+            >
+              <p className="text-sm text-muted">
+                {stations.map((station, index) => {
+                  const passed = station.t <= marker.t + 0.02;
+                  return (
+                    <span key={station.id}>
+                      {index > 0 ? <span className="px-1 text-line">→</span> : null}
+                      <span className={passed ? "font-semibold text-forest" : ""}>{station.label}</span>
+                    </span>
+                  );
+                })}
+              </p>
+              <button type="button" onClick={cancelRide} className="min-h-11 rounded-full px-3 text-sm font-semibold text-muted hover:text-forest">
+                Abbrechen
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const ride = rideRef.current;
+                  if (ride) arrive(ride.targetId, ride.follow);
+                }}
+                className="min-h-11 rounded-full bg-forest px-3 text-sm font-semibold text-paper"
+              >
+                Überspringen
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         {selectedTaxon ? (
           <TaxonPanel
@@ -725,13 +986,13 @@ export function CladogramExplorer() {
             branchCollapsed={collapsed.has(selectedTaxon.id)}
             onToggleBranch={isCollapsible(selectedTaxon.id) ? () => toggleBranch(selectedTaxon.id) : undefined}
           />
-        ) : (
+        ) : marker ? null : (
           <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-start p-3 sm:p-4">
             <div className="pointer-events-auto max-w-md rounded-3xl border border-line bg-paper/95 p-4 shadow-[0_18px_40px_-28px_rgba(26,60,48,0.45)]">
               <p className="font-serif text-lg text-forest">Basis der Landpflanzen</p>
               <p className="mt-2 text-sm leading-relaxed text-ink">
-                Links der Ursprung vor etwa 475 Mio. Jahren, rechts die Gegenwart. Namen antippen, suchen oder
-                ziehen. Zoomen mit Mausrad, zwei Fingern oder +/−.
+                Unten der Ursprung vor etwa 475 Mio. Jahren, oben die Gegenwart. Ziehen, zoomen oder einen Namen
+                antippen. „Jetzt suchen“ fährt den Weg als grüne Straße nach oben.
               </p>
             </div>
           </aside>

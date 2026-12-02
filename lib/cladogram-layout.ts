@@ -16,16 +16,19 @@ export type CladeNode = {
   hiddenTips: number;
 };
 
+export type Point = { x: number; y: number };
+
 export type CladeEdge = {
   id: string;
   targetId: string;
   d: string;
+  points: Point[];
 };
 
 export type TimeMark = {
   id: string;
   label: string;
-  x: number;
+  y: number;
 };
 
 export type CladogramModel = {
@@ -41,18 +44,18 @@ export type CladogramModel = {
 };
 
 const MAX_MYA = 480;
-const X_START = 168;
-const X_END = 3720;
-const Y_START = 132;
-/** Ab hier wird die Zeitachse gestreckt, damit die jungen Eugenia-Ränge Platz haben. */
+/** Gegenwart oben, Basis unten. Die jungen Ränge bekommen den größeren Anteil der Höhe. */
+const Y_TOP = 120;
+const Y_BOTTOM = 3780;
+const X_START = 240;
 const RECENT_MYA = 80;
 const DEEP_FRACTION = 0.36;
 
 function leafGapFor(leafCount: number) {
   const readableScale = 1.15;
-  const clearancePx = 128;
-  const base = Math.ceil(clearancePx / readableScale);
-  const extra = Math.round(Math.min(18, leafCount / 8));
+  const labelPx = 248;
+  const base = Math.ceil(labelPx / readableScale);
+  const extra = Math.round(Math.min(20, leafCount / 8));
   return base + extra;
 }
 
@@ -64,14 +67,14 @@ const TIME_MARKS: { id: string; mya: number; label: string }[] = [
   { id: "m0", mya: 0, label: "Heute" },
 ];
 
-function xOf(mya: number) {
-  const width = X_END - X_START;
+function yOf(mya: number) {
+  const height = Y_BOTTOM - Y_TOP;
   if (mya >= RECENT_MYA) {
     const t = (MAX_MYA - mya) / (MAX_MYA - RECENT_MYA);
-    return X_START + t * width * DEEP_FRACTION;
+    return Y_BOTTOM - t * height * DEEP_FRACTION;
   }
   const t = (RECENT_MYA - mya) / RECENT_MYA;
-  return X_START + width * DEEP_FRACTION + t * width * (1 - DEEP_FRACTION);
+  return Y_BOTTOM - height * DEEP_FRACTION - t * height * (1 - DEEP_FRACTION);
 }
 
 function tipCount(taxon: TaxonRecord): number {
@@ -80,24 +83,41 @@ function tipCount(taxon: TaxonRecord): number {
   return children.reduce((sum, child) => sum + tipCount(child), 0);
 }
 
-function roundedBranch(x1: number, y1: number, elbow: number, x2: number, y2: number) {
-  if (Math.abs(y1 - y2) < 0.5) return `M ${x1} ${y1} H ${x2}`;
-  const dir = y2 > y1 ? 1 : -1;
-  const room = Math.min(
-    14,
-    Math.abs(y2 - y1) / 2,
-    Math.abs(elbow - x1) / 2,
-    Math.max(0, x2 - elbow) / 2,
-  );
-  if (room < 2) return `M ${x1} ${y1} H ${elbow} V ${y2} H ${x2}`;
-  return [
-    `M ${x1} ${y1}`,
-    `H ${elbow - room}`,
-    `Q ${elbow} ${y1} ${elbow} ${y1 + dir * room}`,
-    `V ${y2 - dir * room}`,
-    `Q ${elbow} ${y2} ${elbow + room} ${y2}`,
-    `H ${x2}`,
-  ].join(" ");
+function roundedBranch(x1: number, y1: number, elbow: number, x2: number, y2: number): { d: string; points: Point[] } {
+  if (Math.abs(x1 - x2) < 0.5) {
+    return { d: `M ${x1} ${y1} V ${y2}`, points: [{ x: x1, y: y1 }, { x: x2, y: y2 }] };
+  }
+  const dir = x2 > x1 ? 1 : -1;
+  const room = Math.min(14, Math.abs(x2 - x1) / 2, Math.abs(y1 - elbow) / 2, Math.max(0, elbow - y2) / 2);
+  if (room < 2) {
+    return {
+      d: `M ${x1} ${y1} V ${elbow} H ${x2} V ${y2}`,
+      points: [
+        { x: x1, y: y1 },
+        { x: x1, y: elbow },
+        { x: x2, y: elbow },
+        { x: x2, y: y2 },
+      ],
+    };
+  }
+  return {
+    d: [
+      `M ${x1} ${y1}`,
+      `V ${elbow + room}`,
+      `Q ${x1} ${elbow} ${x1 + dir * room} ${elbow}`,
+      `H ${x2 - dir * room}`,
+      `Q ${x2} ${elbow} ${x2} ${elbow - room}`,
+      `V ${y2}`,
+    ].join(" "),
+    points: [
+      { x: x1, y: y1 },
+      { x: x1, y: elbow + room },
+      { x: x1 + dir * room, y: elbow },
+      { x: x2 - dir * room, y: elbow },
+      { x: x2, y: elbow - room },
+      { x: x2, y: y2 },
+    ],
+  };
 }
 
 function childrenOf(parentId: string | null) {
@@ -164,11 +184,11 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED): Cl
     if (taxon.mya > parentMya) {
       throw new Error(`Zeitfolge stimmt nicht: ${taxon.id} liegt vor dem Elternknoten.`);
     }
-    const x = xOf(taxon.mya);
+    const y = yOf(taxon.mya);
     const children = childrenOf(taxon.id);
     const fold = children.length > 0 && collapsed.has(taxon.id);
     if (children.length === 0 || fold) {
-      const y = Y_START + leaf * LEAF_GAP;
+      const x = X_START + leaf * LEAF_GAP;
       leaf += 1;
       nodes.push(
         toNode(
@@ -185,18 +205,20 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED): Cl
     }
 
     const built = children.map((child) => walk(child, taxon.mya));
-    const y = (built[0].y + built[built.length - 1].y) / 2;
+    const x = (built[0].x + built[built.length - 1].x) / 2;
     nodes.push(toNode(taxon, x, y, false));
 
-    const minChildX = Math.min(...built.map((child) => child.x));
-    const gap = Math.max(0, minChildX - x);
-    const offset = Math.max(8, Math.min(gap * 0.42, 140, Math.max(8, gap - 8)));
-    const elbow = x + offset;
+    const nearestChildY = Math.max(...built.map((child) => child.y));
+    const gap = Math.max(0, y - nearestChildY);
+    const offset = gap <= 18 ? gap * 0.45 : Math.min(gap * 0.42, 140, gap - 10);
+    const elbow = y - offset;
     for (const child of built) {
+      const branch = roundedBranch(x, y, elbow, child.x, child.y);
       edges.push({
         id: `${taxon.id}-${child.id}`,
         targetId: child.id,
-        d: roundedBranch(x, y, elbow, child.x, child.y),
+        d: branch.d,
+        points: branch.points,
       });
     }
     return { id: taxon.id, x, y };
@@ -204,20 +226,20 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED): Cl
 
   walk(roots[0], Number.POSITIVE_INFINITY);
 
-  const lastY = Y_START + Math.max(0, leaf - 1) * LEAF_GAP;
+  const lastX = X_START + Math.max(0, leaf - 1) * LEAF_GAP;
   return {
     nodes,
     edges,
     marks: TIME_MARKS.map((mark) => ({
       id: mark.id,
       label: mark.label,
-      x: xOf(mark.mya),
+      y: yOf(mark.mya),
     })),
     rootId: roots[0].id,
-    minX: 36,
-    maxX: X_END + 12,
-    minY: 28,
-    maxY: lastY + 56,
+    minX: 48,
+    maxX: lastX + 72,
+    minY: Y_TOP - 36,
+    maxY: Y_BOTTOM + 48,
     leafGap: LEAF_GAP,
   };
 }
@@ -236,6 +258,62 @@ export function isCollapsible(id: string) {
 export const CLADOGRAM = layoutTree();
 
 export const CLADOGRAM_INDEX = new Map(CLADOGRAM.nodes.map((node) => [node.id, node]));
+
+export function pointAlong(points: Point[], t: number): Point {
+  if (points.length === 0) return { x: 0, y: 0 };
+  if (points.length === 1 || t <= 0) return points[0];
+  let total = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    total += Math.hypot(points[index].x - points[index - 1].x, points[index].y - points[index - 1].y);
+  }
+  let remain = total * Math.min(1, t);
+  for (let index = 1; index < points.length; index += 1) {
+    const dx = points[index].x - points[index - 1].x;
+    const dy = points[index].y - points[index - 1].y;
+    const segment = Math.hypot(dx, dy);
+    if (remain <= segment || index === points.length - 1) {
+      const share = segment === 0 ? 0 : Math.min(1, remain / segment);
+      return { x: points[index - 1].x + dx * share, y: points[index - 1].y + dy * share };
+    }
+    remain -= segment;
+  }
+  return points[points.length - 1];
+}
+
+export function streetRoute(model: CladogramModel, targetId: string) {
+  const byId = new Map(model.nodes.map((node) => [node.id, node]));
+  const points: Point[] = [];
+  const stations: { id: string; t: number }[] = [];
+  let length = 0;
+
+  for (const step of lineageOf(targetId)) {
+    const node = byId.get(step.id);
+    if (!node) break;
+    if (points.length === 0) {
+      points.push({ x: node.x, y: node.y });
+      stations.push({ id: node.id, t: 0 });
+      continue;
+    }
+    const edge = model.edges.find((item) => item.targetId === node.id);
+    const segment = edge?.points ?? [{ x: node.x, y: node.y }];
+    const origin = points[points.length - 1];
+    const usable =
+      segment.length > 0 && Math.hypot(segment[0].x - origin.x, segment[0].y - origin.y) < 1.5
+        ? segment.slice(1)
+        : segment;
+    for (const point of usable) {
+      length += Math.hypot(point.x - points[points.length - 1].x, point.y - points[points.length - 1].y);
+      points.push(point);
+    }
+    stations.push({ id: node.id, t: length });
+  }
+
+  const total = length || 1;
+  return {
+    points,
+    stations: stations.map((station) => ({ id: station.id, t: length === 0 ? 0 : station.t / total })),
+  };
+}
 
 export function lineageOf(id: string) {
   const chain: CladeNode[] = [];
