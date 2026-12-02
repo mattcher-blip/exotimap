@@ -220,16 +220,17 @@ export function openGrafting(id: string, kind: "method" | "term", locale: Locale
   return term ? hitFromTerm(term, locale) : null;
 }
 
-export type GraftCard = { id: string; name: string; summary: string; image: string; fit: "cover" | "contain"; alt: string };
+export type GraftCard = { id: string; lead: string; accent: string; summary: string; image: string; fit: "cover" | "contain"; alt: string };
 
 export function methodCards(locale: Locale, query: string): GraftCard[] {
   const needle = fold(query).trim();
   return GRAFT_METHODS.filter((method) => {
     if (!needle) return true;
-    return score(needle, [pick(method.name, locale), pick(method.summary, locale), pick(method.plants, locale)], method.aliases, method.keywords) >= 24;
+    return score(needle, [pick(method.name, locale), pick(method.lead, locale), pick(method.accent, locale), pick(method.summary, locale), pick(method.plants, locale)], method.aliases, method.keywords) >= 24;
   }).map((method) => ({
     id: method.id,
-    name: pick(method.name, locale),
+    lead: pick(method.lead, locale),
+    accent: pick(method.accent, locale),
     summary: pick(method.summary, locale),
     image: method.images[0].src,
     fit: method.images[0].fit,

@@ -88,18 +88,16 @@ export function GraftingView() {
                 <button
                   type="button"
                   onClick={() => show(openGrafting(card.id, "method", locale))}
-                  className="flex h-full w-full min-w-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-ink/15 text-left"
+                  className="group relative flex aspect-[4/5] h-full min-h-[200px] w-full min-w-0 max-w-full items-start overflow-hidden rounded-3xl border border-white/10 p-3 text-left shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:min-h-[220px] sm:p-4"
                 >
-                  <span className="relative block aspect-[4/3] w-full overflow-hidden bg-[#f4efe6]">
-                    <img
-                      src={card.image}
-                      alt=""
-                      className={`absolute inset-0 h-full w-full ${card.fit === "contain" ? "object-contain" : "object-cover"}`}
-                    />
-                  </span>
-                  <span className="min-w-0 p-3">
-                    <span className="block text-sm font-semibold leading-snug text-ink">{card.name}</span>
-                    <span className="mt-1 line-clamp-3 text-xs leading-snug text-muted">{card.summary}</span>
+                  <GraftPhoto src={card.image} alt="" fit="cover" className="absolute inset-0 h-full w-full transition duration-700 group-hover:scale-[1.04]" />
+                  <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,9,0.82)_0%,rgba(7,11,9,0.28)_36%,transparent_62%)]" aria-hidden="true" />
+                  <span className="relative z-10 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
+                    <span className="block text-sm leading-tight tracking-tight text-white sm:text-base">
+                      <span className="font-light text-white/90">{card.lead}</span>
+                      <span className="font-bold text-forest">{card.accent}</span>
+                    </span>
+                    <span className="mt-1 line-clamp-2 block text-xs leading-snug text-white/80">{card.summary}</span>
                   </span>
                 </button>
               </li>
@@ -166,6 +164,18 @@ export function GraftingView() {
   );
 }
 
+function GraftPhoto({ src, alt, fit, className }: { src: string; alt: string; fit: "cover" | "contain"; className: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <img
+      src={failed ? "/grafting/fallback.svg" : src}
+      alt={alt}
+      onError={() => setFailed(true)}
+      className={`${className} ${failed || fit === "cover" ? "object-cover" : "object-contain"}`}
+    />
+  );
+}
+
 function GraftingModal({
   hit,
   titleId,
@@ -206,20 +216,23 @@ function GraftingModal({
         <div className="overflow-y-auto px-5 py-5">
           {current ? (
             <figure>
-              <span className="relative block aspect-[4/3] overflow-hidden rounded-3xl border border-line bg-[#f4efe6]">
-                <img src={current.src} alt={current.alt} className={`absolute inset-0 h-full w-full ${current.fit === "contain" ? "object-contain" : "object-cover"}`} />
+              <span className="relative block aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 bg-[#14211b]">
+                <GraftPhoto src={current.src} alt={current.alt} fit={current.fit} className="absolute inset-0 h-full w-full" />
               </span>
-              {current.credit ? (
-                <figcaption className="mt-2 text-xs leading-relaxed text-muted">
-                  {copy.source}: {current.credit}
-                </figcaption>
-              ) : null}
+              <figcaption className="mt-2 text-xs leading-relaxed text-muted">
+                <p>{current.alt}</p>
+                {current.credit ? (
+                  <p className="mt-1">
+                    {copy.source}: {current.credit}
+                  </p>
+                ) : null}
+              </figcaption>
               {hit.images.length > 1 ? (
                 <ul className="mt-2 flex gap-2 overflow-x-auto">
                   {hit.images.map((image, imageIndex) => (
                     <li key={image.src} className="shrink-0">
-                      <button type="button" onClick={() => setIndex(imageIndex)} className={`h-14 w-14 overflow-hidden rounded-xl border bg-[#f4efe6] ${imageIndex === index ? "border-forest" : "border-line"}`} aria-label={image.alt}>
-                        <img src={image.src} alt="" className={`h-full w-full ${image.fit === "contain" ? "object-contain" : "object-cover"}`} />
+                      <button type="button" onClick={() => setIndex(imageIndex)} className={`h-14 w-14 overflow-hidden rounded-xl border bg-[#14211b] ${imageIndex === index ? "border-forest" : "border-line"}`} aria-label={image.alt}>
+                        <GraftPhoto src={image.src} alt="" fit="cover" className="h-full w-full" />
                       </button>
                     </li>
                   ))}
@@ -297,7 +310,7 @@ function GraftingModal({
                         {step.text}
                       </p>
                       {step.image ? (
-                        <img src={step.image.src} alt={step.image.alt} className={`mt-2 max-h-56 w-full rounded-2xl border border-line bg-[#f4efe6] ${step.image.fit === "contain" ? "object-contain" : "object-cover"}`} />
+                        <GraftPhoto src={step.image.src} alt={step.image.alt} fit={step.image.fit} className="mt-2 max-h-56 w-full rounded-2xl border border-white/10 bg-[#14211b]" />
                       ) : null}
                     </li>
                   ))}

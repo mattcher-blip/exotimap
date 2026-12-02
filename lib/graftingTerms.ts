@@ -16,7 +16,7 @@ export const GRAFT_TERMS: GraftTerm[] = [
       { title: L("Ruhend halten", "Keep it dormant", "Manter dormente", "Mantener en reposo", "Le garder dormant", "Tenerla in riposo"), text: L("Bis zum Setzen kühl lagern. Ein angetriebenes Reis welkt auf der Unterlage.", "Store it cool until it is set. A scion that has already flushed wilts on the stock.", "Guarde fresco até ao enxerto. Um garfo já rebentado murcha no porta-enxerto.", "Guárdela fresca hasta el injerto. Una púa ya brotada se marchita en el portainjerto.", "Gardez-le au frais jusqu’à la greffe. Un greffon déjà débourré fane sur le porte-greffe.", "Conservatela al fresco fino all’innesto. Una marza già germogliata appassisce sul portainnesto.") },
     ],
     aftercare: [L("Nach dem Setzen das Reis vor Sonne schützen.", "After setting, shade the scion from the sun.", "Depois de enxertar, proteja o garfo do sol.", "Después de injertar, proteja la púa del sol.", "Après la greffe, protégez le greffon du soleil.", "Dopo l’innesto, proteggete la marza dal sole.")],
-    related: ["rootstock", "dormancy", "whip"],
+    related: ["rootstock", "dormancy", "splice"],
   },
   {
     id: "rootstock",
