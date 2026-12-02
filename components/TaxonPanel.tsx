@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useRef, useState } from "react";
+import { descendantSpecies, isCollapsible } from "@/lib/cladogram-layout";
 import {
   GRAFT_STATUS_LABEL,
   RANK_LABEL,
@@ -100,6 +102,8 @@ export function TaxonPanel({
   onTab,
   onClose,
   onOpen,
+  branchCollapsed = false,
+  onToggleBranch,
 }: {
   taxon: TaxonRecord;
   lineage: TaxonRecord[];
@@ -107,6 +111,8 @@ export function TaxonPanel({
   onTab: (tab: PanelTab) => void;
   onClose: () => void;
   onOpen: (id: string, tab?: PanelTab) => void;
+  branchCollapsed?: boolean;
+  onToggleBranch?: () => void;
 }) {
   const rootstocks = rootstocksFor(taxon.id);
   const scions = scionsFor(taxon.id);
@@ -116,6 +122,33 @@ export function TaxonPanel({
     taxon.commonNames?.en ? `en ${taxon.commonNames.en}` : null,
     taxon.commonNames?.pt ? `pt ${taxon.commonNames.pt}` : null,
   ].filter(Boolean);
+  const species = descendantSpecies(taxon.id);
+  const collapsible = isCollapsible(taxon.id);
+  const dragStart = useRef<number | null>(null);
+  const dragYRef = useRef(0);
+  const [dragY, setDragY] = useState(0);
+
+  function onHandleDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (window.innerWidth >= 640) return;
+    if ((event.target as HTMLElement).closest("button")) return;
+    dragStart.current = event.clientY;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onHandleMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (dragStart.current === null) return;
+    const next = Math.max(0, event.clientY - dragStart.current);
+    dragYRef.current = next;
+    setDragY(next);
+  }
+
+  function onHandleUp() {
+    if (dragYRef.current > 72) onClose();
+    dragStart.current = null;
+    dragYRef.current = 0;
+    setDragY(0);
+  }
+
   const hasProfile = Boolean(
     taxon.summary ||
       taxon.synonyms?.length ||
@@ -129,24 +162,52 @@ export function TaxonPanel({
 
   return (
     <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-end p-0 sm:p-3">
-      <div className="pointer-events-auto flex max-h-[min(72vh,36rem)] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-paper/98 shadow-[0_18px_40px_-24px_rgba(26,60,48,0.5)] sm:max-h-[calc(100%-0.5rem)] sm:w-[23.5rem] sm:rounded-3xl">
-        <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap gap-1.5">
-              <Badge className="bg-sage text-forest">{RANK_LABEL[taxon.rank]}</Badge>
-              {taxon.cladeLabel ? <Badge className="bg-gold-soft text-gold">{taxon.cladeLabel}</Badge> : null}
+      <div
+        className="pointer-events-auto flex max-h-[min(48vh,28rem)] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-paper/98 shadow-[0_18px_40px_-24px_rgba(26,60,48,0.5)] sm:max-h-[calc(100%-0.5rem)] sm:w-[23.5rem] sm:rounded-3xl"
+        style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
+      >
+        <div
+          className="touch-none border-b border-line px-4 py-3"
+          onPointerDown={onHandleDown}
+          onPointerMove={onHandleMove}
+          onPointerUp={onHandleUp}
+          onPointerCancel={onHandleUp}
+        >
+          <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap gap-1.5">
+                <Badge className="bg-sage text-forest">{RANK_LABEL[taxon.rank]}</Badge>
+                {taxon.cladeLabel ? <Badge className="bg-gold-soft text-gold">{taxon.cladeLabel}</Badge> : null}
+              </div>
+              <h2 className={`mt-2 font-serif text-2xl leading-tight text-forest ${italicName(taxon.rank) ? "italic" : ""}`}>
+                {taxon.name}
+              </h2>
+              {species > 0 ? (
+                <p className="mt-1 text-sm text-muted">
+                  {species} {species === 1 ? "Art" : "Arten"} in dieser Klade
+                </p>
+              ) : null}
             </div>
-            <h2 className={`mt-2 font-serif text-2xl leading-tight text-forest ${italicName(taxon.rank) ? "italic" : ""}`}>
-              {taxon.name}
-            </h2>
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-11 rounded-full px-2 py-1 text-sm text-muted hover:text-forest"
+              >
+                Schließen
+              </button>
+              {collapsible && onToggleBranch ? (
+                <button
+                  type="button"
+                  onClick={onToggleBranch}
+                  className="min-h-11 rounded-full border border-line bg-cream px-3 text-xs font-semibold text-forest"
+                >
+                  {branchCollapsed ? "Ast ausklappen" : "Ast einklappen"}
+                </button>
+              ) : null}
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 rounded-full px-2 py-1 text-sm text-muted hover:text-forest"
-          >
-            Schließen
-          </button>
         </div>
 
         <div className="flex gap-1 px-3 pt-3" role="tablist" aria-label="Angaben zum Taxon">

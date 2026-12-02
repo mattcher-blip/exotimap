@@ -11,6 +11,9 @@ export type CladeNode = {
   x: number;
   y: number;
   tip: boolean;
+  collapsed: boolean;
+  hiddenSpecies: number;
+  hiddenTips: number;
 };
 
 export type CladeEdge = {
@@ -101,7 +104,24 @@ function childrenOf(parentId: string | null) {
   return TAXA.filter((taxon) => taxon.parentId === parentId);
 }
 
-function toNode(taxon: TaxonRecord, x: number, y: number, tip: boolean): CladeNode {
+const DESCENDANT_SPECIES = new Map<string, number>();
+
+function tallySpecies(taxon: TaxonRecord): number {
+  const children = childrenOf(taxon.id);
+  const nested = children.reduce((sum, child) => sum + tallySpecies(child), 0);
+  DESCENDANT_SPECIES.set(taxon.id, nested);
+  return nested + (taxon.rank === "species" ? 1 : 0);
+}
+
+function toNode(
+  taxon: TaxonRecord,
+  x: number,
+  y: number,
+  tip: boolean,
+  collapsed = false,
+  hiddenSpecies = 0,
+  hiddenTips = 0,
+): CladeNode {
   return {
     id: taxon.id,
     parentId: taxon.parentId,
@@ -113,21 +133,32 @@ function toNode(taxon: TaxonRecord, x: number, y: number, tip: boolean): CladeNo
     x,
     y,
     tip,
+    collapsed,
+    hiddenSpecies,
+    hiddenTips,
   };
 }
 
 type Built = { id: string; x: number; y: number };
 
-function layoutTree(): CladogramModel {
+const EMPTY_COLLAPSED = new Set<string>();
+
+export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED): CladogramModel {
   const roots = childrenOf(null);
   if (roots.length !== 1) {
     throw new Error("Das Kladogramm braucht genau eine Wurzel.");
   }
   const nodes: CladeNode[] = [];
   const edges: CladeEdge[] = [];
-  const leafCount = tipCount(roots[0]);
-  const LEAF_GAP = leafGapFor(leafCount);
   let leaf = 0;
+
+  function countVisibleTips(taxon: TaxonRecord): number {
+    const children = childrenOf(taxon.id);
+    if (children.length === 0 || collapsed.has(taxon.id)) return 1;
+    return children.reduce((sum, child) => sum + countVisibleTips(child), 0);
+  }
+
+  const LEAF_GAP = leafGapFor(countVisibleTips(roots[0]));
 
   function walk(taxon: TaxonRecord, parentMya: number): Built {
     if (taxon.mya > parentMya) {
@@ -135,10 +166,21 @@ function layoutTree(): CladogramModel {
     }
     const x = xOf(taxon.mya);
     const children = childrenOf(taxon.id);
-    if (children.length === 0) {
+    const fold = children.length > 0 && collapsed.has(taxon.id);
+    if (children.length === 0 || fold) {
       const y = Y_START + leaf * LEAF_GAP;
       leaf += 1;
-      nodes.push(toNode(taxon, x, y, true));
+      nodes.push(
+        toNode(
+          taxon,
+          x,
+          y,
+          true,
+          fold,
+          fold ? (DESCENDANT_SPECIES.get(taxon.id) ?? 0) : 0,
+          fold ? tipCount(taxon) : 0,
+        ),
+      );
       return { id: taxon.id, x, y };
     }
 
@@ -178,6 +220,17 @@ function layoutTree(): CladogramModel {
     maxY: lastY + 56,
     leafGap: LEAF_GAP,
   };
+}
+
+const rootTaxon = TAXA.find((taxon) => taxon.parentId === null);
+if (rootTaxon) tallySpecies(rootTaxon);
+
+export function descendantSpecies(id: string) {
+  return DESCENDANT_SPECIES.get(id) ?? 0;
+}
+
+export function isCollapsible(id: string) {
+  return childrenOf(id).length > 0;
 }
 
 export const CLADOGRAM = layoutTree();

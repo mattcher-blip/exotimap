@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { italicName, searchTaxa, taxonById } from "@/lib/cladogramData";
+import { GRAFTING, italicName, searchTaxa, taxonById } from "@/lib/cladogramData";
 import {
   CLADOGRAM,
-  CLADOGRAM_INDEX,
+  isCollapsible,
   labelPriority,
+  layoutTree,
   lineageOf,
   wantsLabel,
+  type CladogramModel,
 } from "@/lib/cladogram-layout";
 import { TaxonPanel, type PanelTab } from "@/components/TaxonPanel";
 
@@ -17,6 +19,22 @@ type View = { x: number; y: number; k: number };
 const MIN_K = 0.08;
 const MAX_K = 3.6;
 const INITIAL_VIEW: View = { x: 0, y: 0, k: 0.3 };
+
+const SHORTCUTS = [
+  { id: "embryophyta", label: "Landpflanzen (Basis)" },
+  { id: "myrtaceae", label: "Myrtaceae" },
+  { id: "eugenia", label: "Eugenia" },
+  { id: "eugenia-subg-pseudeugenia", label: "Subg. Pseudeugenia" },
+  { id: "eugenia-sect-eugenia", label: "Sect. Eugenia" },
+  { id: "eugenia-sect-umbellatae", label: "Sect. Umbellatae" },
+];
+
+const GRAFT_IDS = new Set(GRAFTING.flatMap((relation) => [relation.scionId, relation.rootstockId]));
+
+const GRAFT_LINEAGE = new Set<string>();
+for (const id of GRAFT_IDS) {
+  for (const node of lineageOf(id)) GRAFT_LINEAGE.add(node.id);
+}
 
 function animateView(
   from: View,
@@ -53,24 +71,24 @@ function zoomAt(sx: number, sy: number, nextK: number, prev: View): View {
   return { k, x: sx - wx * k, y: sy - wy * k };
 }
 
-function viewFit(width: number, height: number): View {
+function viewFit(model: CladogramModel, width: number, height: number): View {
   const padX = 20;
   const padY = 36;
   const labelReserve = Math.min(176, Math.max(72, width * 0.24));
-  const worldW = CLADOGRAM.maxX - CLADOGRAM.minX;
-  const worldH = CLADOGRAM.maxY - CLADOGRAM.minY;
+  const worldW = model.maxX - model.minX;
+  const worldH = model.maxY - model.minY;
   const availableW = Math.max(80, width - padX * 2 - labelReserve);
   const availableH = Math.max(80, height - padY * 2);
   const fittedK = clamp(Math.min(availableW / worldW, availableH / worldH), MIN_K, MAX_K);
   if (fittedK >= 0.28) {
     return {
       k: fittedK,
-      x: padX + Math.max(0, (availableW - worldW * fittedK) / 2) - CLADOGRAM.minX * fittedK,
-      y: (height - worldH * fittedK) / 2 - CLADOGRAM.minY * fittedK,
+      x: padX + Math.max(0, (availableW - worldW * fittedK) / 2) - model.minX * fittedK,
+      y: (height - worldH * fittedK) / 2 - model.minY * fittedK,
     };
   }
 
-  const root = CLADOGRAM_INDEX.get(CLADOGRAM.rootId);
+  const root = model.nodes.find((node) => node.id === model.rootId);
   const k = clamp(Math.min(width / 760, height / 620), 0.42, 0.85);
   return {
     k,
@@ -96,6 +114,8 @@ export function CladogramExplorer() {
     moved: boolean;
     nodeId?: string;
   } | null>(null);
+  const lastTap = useRef<{ id: string; at: number } | null>(null);
+  const pendingFocus = useRef<string | null>(null);
 
   const [view, setView] = useState<View>(INITIAL_VIEW);
   const [ready, setReady] = useState(false);
@@ -105,6 +125,11 @@ export function CladogramExplorer() {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeHit, setActiveHit] = useState(0);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const [graftOnly, setGraftOnly] = useState(false);
+
+  const model = useMemo(() => layoutTree(collapsed), [collapsed]);
+  const modelIndex = useMemo(() => new Map(model.nodes.map((node) => [node.id, node])), [model]);
 
   const results = useMemo(() => searchTaxa(query), [query]);
 
@@ -134,23 +159,27 @@ export function CladogramExplorer() {
   }
 
   function focusNode(id: string, nextTab: PanelTab = "overview") {
-    const node = CLADOGRAM_INDEX.get(id);
-    const { w, h } = sizeRef.current;
-    if (!node || w === 0 || h === 0) return;
     setSelected(id);
     setTab(nextTab);
     setQuery("");
     setSearchOpen(false);
     setActiveHit(0);
-    const current = viewRef.current;
-    const k = clamp(Math.max(current.k, w < 640 ? 1.15 : 1.25), MIN_K, MAX_K);
-    const reserveX = w >= 640 ? 300 : 0;
-    const reserveY = w < 640 ? Math.min(h * 0.38, 280) : 0;
-    animateTo({
-      k,
-      x: (w - reserveX) * 0.46 - node.x * k,
-      y: (h - reserveY) * 0.46 - node.y * k,
+    if (openAncestors(id)) return;
+    frameNode(id);
+  }
+
+  function toggleBranch(id: string) {
+    const closing = !collapsed.has(id);
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (closing) next.add(id);
+      else next.delete(id);
+      return next;
     });
+    if (closing && selected && selected !== id && lineageOf(selected).some((node) => node.id === id)) {
+      setSelected(id);
+    }
+    pendingFocus.current = id;
   }
 
   useEffect(() => {
@@ -164,7 +193,7 @@ export function CladogramExplorer() {
       if (!didInit.current && rect.width > 0 && rect.height > 0) {
         didInit.current = true;
         if (!active) return;
-        commit(viewFit(rect.width, rect.height));
+        commit(viewFit(CLADOGRAM, rect.width, rect.height));
         setReady(true);
       }
     };
@@ -205,7 +234,35 @@ export function CladogramExplorer() {
   function resetView() {
     const { w, h } = sizeRef.current;
     if (w === 0 || h === 0) return;
-    animateTo(viewFit(w, h));
+    animateTo(viewFit(model, w, h));
+  }
+
+  function frameNode(id: string) {
+    const node = modelIndex.get(id);
+    const { w, h } = sizeRef.current;
+    if (!node || w === 0 || h === 0) return;
+    const current = viewRef.current;
+    const k = clamp(Math.max(current.k, w < 640 ? 1.15 : 1.25), MIN_K, MAX_K);
+    const reserveX = w >= 640 ? 300 : 0;
+    const reserveY = w < 640 ? Math.min(h * 0.28, 220) : 0;
+    animateTo({
+      k,
+      x: (w - reserveX) * 0.46 - node.x * k,
+      y: (h - reserveY) * 0.46 - node.y * k,
+    });
+  }
+
+  function openAncestors(id: string) {
+    const next = new Set(collapsed);
+    let changed = false;
+    for (const node of lineageOf(id)) {
+      if (node.id !== id && next.delete(node.id)) changed = true;
+    }
+    if (changed) {
+      pendingFocus.current = id;
+      setCollapsed(next);
+    }
+    return changed;
   }
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
@@ -272,7 +329,15 @@ export function CladogramExplorer() {
     pointers.current.delete(event.pointerId);
     if (pointers.current.size < 2) pinchRef.current = null;
     if (drag && drag.pointerId === event.pointerId && !drag.moved && drag.nodeId) {
-      focusNode(drag.nodeId);
+      const now = performance.now();
+      const previous = lastTap.current;
+      if (previous && previous.id === drag.nodeId && now - previous.at < 420 && isCollapsible(drag.nodeId)) {
+        lastTap.current = null;
+        toggleBranch(drag.nodeId);
+      } else {
+        lastTap.current = { id: drag.nodeId, at: now };
+        focusNode(drag.nodeId);
+      }
     }
     if (pointers.current.size === 0) {
       dragRef.current = null;
@@ -305,6 +370,15 @@ export function CladogramExplorer() {
     }
   }
 
+  useEffect(() => {
+    const id = pendingFocus.current;
+    if (!id || !modelIndex.has(id)) return;
+    pendingFocus.current = null;
+    frameNode(id);
+    // frameNode is recreated each render; the camera should run once, after the layout that pendingFocus waited for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modelIndex]);
+
   const pathIds = useMemo(() => {
     if (!selected) return new Set<string>();
     return new Set(lineageOf(selected).map((node) => node.id));
@@ -313,13 +387,13 @@ export function CladogramExplorer() {
   const visibleLabels = useMemo(() => {
     const placed: { sx: number; sy: number }[] = [];
     const visible = new Set<string>();
-    const sorted = [...CLADOGRAM.nodes].sort((a, b) => {
+    const sorted = [...model.nodes].sort((a, b) => {
       const aPath = pathIds.has(a.id) ? 1 : 0;
       const bPath = pathIds.has(b.id) ? 1 : 0;
       return bPath - aPath || labelPriority(b, pathIds.has(b.id)) - labelPriority(a, pathIds.has(a.id));
     });
     for (const node of sorted) {
-      const force = pathIds.has(node.id);
+      const force = pathIds.has(node.id) || node.collapsed;
       if (!force && !wantsLabel(node, view.k, force)) continue;
       const sx = node.x * view.k;
       const sy = node.y * view.k;
@@ -329,7 +403,7 @@ export function CladogramExplorer() {
       visible.add(node.id);
     }
     return visible;
-  }, [pathIds, view.k]);
+  }, [model.nodes, pathIds, view.k]);
 
   const selectedTaxon = selected ? taxonById(selected) : undefined;
   const lineage = selected
@@ -337,9 +411,9 @@ export function CladogramExplorer() {
         .map((node) => taxonById(node.id))
         .filter((node): node is NonNullable<typeof node> => Boolean(node))
     : [];
-  const quietEdges = CLADOGRAM.edges.filter((edge) => !pathIds.has(edge.targetId));
-  const focusEdges = CLADOGRAM.edges.filter((edge) => pathIds.has(edge.targetId));
-  const orderedNodes = [...CLADOGRAM.nodes].sort((a, b) => Number(a.tip) - Number(b.tip));
+  const quietEdges = model.edges.filter((edge) => !pathIds.has(edge.targetId));
+  const focusEdges = model.edges.filter((edge) => pathIds.has(edge.targetId));
+  const orderedNodes = [...model.nodes].sort((a, b) => Number(a.tip) - Number(b.tip));
   const stroke = 1.35 / view.k;
   const focusStroke = 2.15 / view.k;
 
@@ -455,6 +529,32 @@ export function CladogramExplorer() {
             </button>
           </div>
         </div>
+        <div className="flex min-w-0 touch-pan-x gap-2 overflow-x-auto pb-1">
+          {SHORTCUTS.map((shortcut) => (
+            <button
+              key={shortcut.id}
+              type="button"
+              onClick={() => focusNode(shortcut.id)}
+              className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold whitespace-nowrap sm:text-sm ${
+                selected === shortcut.id
+                  ? "border-forest bg-forest text-paper"
+                  : "border-line bg-cream text-forest hover:border-forest"
+              }`}
+            >
+              {shortcut.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-pressed={graftOnly}
+            onClick={() => setGraftOnly((value) => !value)}
+            className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold whitespace-nowrap sm:text-sm ${
+              graftOnly ? "border-gold bg-gold-soft text-forest" : "border-line bg-cream text-forest hover:border-gold"
+            }`}
+          >
+            Nur Arten mit Veredelungsdaten
+          </button>
+        </div>
       </header>
 
       <div className="relative min-h-0 flex-1">
@@ -472,13 +572,13 @@ export function CladogramExplorer() {
             aria-label="Interaktives Kladogramm. Ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen. Namen und Knoten öffnen die Detailkarte."
           >
             <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-              {CLADOGRAM.marks.map((mark) => (
+              {model.marks.map((mark) => (
                 <g key={mark.id}>
                   <line
                     x1={mark.x}
                     x2={mark.x}
                     y1={108}
-                    y2={CLADOGRAM.maxY - 24}
+                    y2={model.maxY - 24}
                     stroke="#e3dac8"
                     strokeWidth={1 / view.k}
                   />
@@ -508,17 +608,26 @@ export function CladogramExplorer() {
                 const show = visibleLabels.has(node.id);
                 const showCommon = node.common !== node.name;
                 const italic = italicName(node.rank);
-                const hit = Math.min(18, Math.max(8, CLADOGRAM.leafGap * view.k * 0.42)) / view.k;
+                const hit = Math.min(18, Math.max(8, model.leafGap * view.k * 0.42)) / view.k;
                 const dot = (active ? 6.5 : 4.6) / view.k;
                 const labelFill = onPath ? "#8d6432" : "#1b2c24";
+                const graftMark = graftOnly && (GRAFT_IDS.has(node.id) || (node.collapsed && GRAFT_LINEAGE.has(node.id)));
+                const dim = graftOnly && node.tip && !graftMark;
+                const badge =
+                  node.collapsed && node.hiddenSpecies > 0
+                    ? `+${node.hiddenSpecies} Arten`
+                    : node.collapsed && node.hiddenTips > 0
+                      ? `+${node.hiddenTips} Zweige`
+                      : "";
                 return (
                   <g
                     key={node.id}
                     data-node={node.id}
                     role="button"
                     tabIndex={0}
+                    opacity={dim ? 0.32 : 1}
                     aria-pressed={active}
-                    aria-label={`${node.common}. ${node.name}`}
+                    aria-label={`${node.common}. ${node.name}${badge ? `. ${badge}` : ""}`}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
@@ -552,9 +661,19 @@ export function CladogramExplorer() {
                       cy={node.y}
                       r={dot}
                       fill={active ? "#8d6432" : "#fbf8f2"}
-                      stroke={onPath ? "#8d6432" : "#1a3c30"}
+                      stroke={onPath || graftMark ? "#8d6432" : "#1a3c30"}
                       strokeWidth={1.4 / view.k}
                     />
+                    {graftMark ? (
+                      <circle
+                        cx={node.x + 8 / view.k}
+                        cy={node.y - 8 / view.k}
+                        r={3.1 / view.k}
+                        fill="#8d6432"
+                        stroke="#fbf8f2"
+                        strokeWidth={1 / view.k}
+                      />
+                    ) : null}
                     {show ? (
                       <g transform={`translate(${node.x} ${node.y}) scale(${1 / view.k})`}>
                         <text
@@ -578,6 +697,14 @@ export function CladogramExplorer() {
                             {node.common}
                           </text>
                         ) : null}
+                        {badge ? (
+                          <g>
+                            <rect x={14} y={18} width={badge.length * 6.4 + 14} height={18} rx={9} fill="#e5efe6" />
+                            <text x={21} y={31} fill="#1a3c30" fontSize="11" fontFamily="var(--font-source), sans-serif">
+                              {badge}
+                            </text>
+                          </g>
+                        ) : null}
                       </g>
                     ) : null}
                   </g>
@@ -595,6 +722,8 @@ export function CladogramExplorer() {
             onTab={setTab}
             onClose={() => setSelected(null)}
             onOpen={focusNode}
+            branchCollapsed={collapsed.has(selectedTaxon.id)}
+            onToggleBranch={isCollapsible(selectedTaxon.id) ? () => toggleBranch(selectedTaxon.id) : undefined}
           />
         ) : (
           <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-start p-3 sm:p-4">
