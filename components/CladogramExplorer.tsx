@@ -180,7 +180,7 @@ function ViewSwitch({
           type="button"
           aria-pressed={mode === item.id}
           onClick={() => onChange(item.id)}
-          className={`inline-flex min-h-10 items-center gap-1 px-2 text-xs font-semibold sm:min-h-11 sm:px-3 sm:text-sm ${
+          className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3 text-sm font-semibold ${
             mode === item.id ? "bg-forest text-paper" : "text-forest"
           }`}
         >
@@ -198,7 +198,7 @@ function ViewSwitch({
               <circle cx="17" cy="10" r="1.6" fill="currentColor" />
             </svg>
           )}
-          <span className="max-lg:sr-only">{item.text}</span>
+          <span>{item.text}</span>
         </button>
       ))}
     </div>
@@ -717,12 +717,12 @@ export function CladogramExplorer() {
     <div className="flex h-dvh flex-col overflow-hidden bg-cream text-ink">
       <SiteHeader
         search={
-          <div className="flex w-full min-w-0 max-w-full items-center gap-2">
-            <div ref={searchRef} className="relative w-0 min-w-0 flex-1">
+          <div className="w-full min-w-0 max-w-full">
+            <div ref={searchRef} className="relative w-full min-w-0">
               <label htmlFor="taxon-search" className="sr-only">
                 {t.cladogram.searchLabel}
               </label>
-              <div className="surface flex h-11 min-w-0 items-center rounded-full focus-within:border-leaf">
+              <div className="surface flex h-11 w-full min-w-0 items-center rounded-full focus-within:border-leaf">
                 <input
                   id="taxon-search"
                   role="combobox"
@@ -743,15 +743,25 @@ export function CladogramExplorer() {
                     setSearchOpen(false);
                   }}
                   onKeyDown={onSearchKey}
-                  className="h-full min-w-0 flex-1 rounded-full bg-transparent px-4 text-sm text-ink outline-none placeholder:text-muted/80 focus:outline-none focus:ring-0"
+                  className="h-full min-w-0 flex-1 bg-transparent px-4 text-sm text-ink outline-none placeholder:text-muted/80 focus:outline-none focus:ring-0"
                 />
                 <button
                   type="button"
                   onClick={runSearch}
                   disabled={!query.trim() || results.length === 0}
-                  className="mr-1 hidden h-9 shrink-0 items-center rounded-full bg-forest px-3.5 text-sm font-semibold whitespace-nowrap text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45 md:inline-flex"
+                  aria-label={t.cladogram.searchButton}
+                  className="mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  {t.cladogram.searchButton}
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                    <path
+                      d="M5 12h14M13 6l6 6-6 6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </button>
               </div>
               {searchOpen && query.trim() && results.length > 0 ? (
@@ -790,14 +800,6 @@ export function CladogramExplorer() {
                 </p>
               ) : null}
             </div>
-            <button
-              type="button"
-              onClick={runSearch}
-              disabled={!query.trim() || results.length === 0}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-forest px-4 text-sm font-semibold whitespace-nowrap text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45 md:hidden"
-            >
-              {t.cladogram.searchButton}
-            </button>
           </div>
         }
       />
