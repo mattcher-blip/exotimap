@@ -3,7 +3,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { commonName, italicName, taxonById, taxonCue, type UiLang } from "@/lib/cladogramData";
 import { TaxonPortrait } from "@/components/PlantDetailModal";
-import { familyColor } from "@/lib/familyColor";
+import { lineColor, markColor } from "@/lib/familyColor";
 import { fill } from "@/lib/i18n";
 import {
   descendantIds,
@@ -361,7 +361,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     ? model.edges.flatMap((edge) =>
         buildRuns(edge.points, model, camera, project, pathIds.has(edge.targetId)).map((run) => ({
           ...run,
-          color: familyColor(edge.targetId),
+          color: lineColor(edge.targetId),
           onward: onwardIds.has(edge.targetId),
         })),
       )
@@ -614,7 +614,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                     cy={item.sy}
                     r={dot}
                     fill={active ? "var(--chart-gold)" : "var(--chart-paper)"}
-                    stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : (familyColor(item.node.id) ?? "var(--chart-line)")}
+                    stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : (markColor(item.node.id) ?? "var(--chart-line)")}
                     strokeWidth={1.4}
                   />
                   {labels.has(item.node.id) ? (

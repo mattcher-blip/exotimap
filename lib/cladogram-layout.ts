@@ -50,6 +50,8 @@ const Y_BOTTOM = 3780;
 const X_START = 240;
 const RECENT_MYA = 80;
 const DEEP_FRACTION = 0.36;
+/** Feste Stufe innerhalb einer Familie, deutlich kürzer als der geologische Abstand. */
+const CROWN_STEP = 54;
 
 function leafGapFor(leafCount: number) {
   const base = 6720;
@@ -204,11 +206,12 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, foc
 
   const LEAF_GAP = leafGapFor(countVisibleTips(roots[0]));
 
-  function walk(taxon: TaxonRecord, parentMya: number): Built {
+  function walk(taxon: TaxonRecord, parentMya: number, crownParentY: number | null): Built {
     if (taxon.mya > parentMya) {
       throw new Error(`Zeitfolge stimmt nicht: ${taxon.id} liegt vor dem Elternknoten.`);
     }
-    const y = yOf(taxon.mya);
+    const y = crownParentY === null ? yOf(taxon.mya) : crownParentY - CROWN_STEP;
+    const nextCrown = taxon.rank === "family" || crownParentY !== null ? y : null;
     const children = childList(taxon.id);
     const fold = children.length > 0 && collapsed.has(taxon.id);
     if (children.length === 0 || fold) {
@@ -228,7 +231,7 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, foc
       return { id: taxon.id, x, y };
     }
 
-    const built = children.map((child) => walk(child, taxon.mya));
+    const built = children.map((child) => walk(child, taxon.mya, nextCrown));
     const x = (built[0].x + built[built.length - 1].x) / 2;
     nodes.push(toNode(taxon, x, y, false));
 
@@ -248,7 +251,7 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, foc
     return { id: taxon.id, x, y };
   }
 
-  walk(roots[0], Number.POSITIVE_INFINITY);
+  walk(roots[0], Number.POSITIVE_INFINITY, null);
 
   const lastX = X_START + Math.max(0, leaf - 1) * LEAF_GAP;
   return {

@@ -19,7 +19,7 @@ import {
 import { CladogramGlobe, type GlobeHandle } from "@/components/CladogramGlobe";
 import { TaxonPanel, type PanelTab } from "@/components/TaxonPanel";
 import { PlantDetailModal, TaxonPortrait } from "@/components/PlantDetailModal";
-import { familyColor } from "@/lib/familyColor";
+import { familyColor, lineColor, markColor } from "@/lib/familyColor";
 
 type CladogramView = "globe" | "tree";
 const VIEW_KEY = "exotimap-cladogram-view";
@@ -153,8 +153,7 @@ function viewFrame(model: CladogramModel, focusId: string, width: number, height
   const readableK = 4960 / Math.max(220, model.leafGap);
   const k = clamp(Math.max(fitK, readableK), MIN_K, 2.4);
   const anchor = model.nodes.find((node) => node.id === focusId);
-  const covered = height < 780 ? height * 0.5 : 96;
-  const anchorY = Math.max(height * 0.34, height - covered - 52);
+  const anchorY = Math.max(140, height - 86);
   return {
     k,
     x: width * 0.5 - (anchor?.x ?? (minX + maxX) / 2) * k,
@@ -332,7 +331,7 @@ export function CladogramExplorer() {
   const [view, setView] = useState<View>(INITIAL_VIEW);
   const [ready, setReady] = useState(false);
   const [grabbing, setGrabbing] = useState(false);
-  const [selected, setSelected] = useState<string | null>(START_FAMILY);
+  const [selected, setSelected] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState(START_FAMILY);
   const [loadingFamily, setLoadingFamily] = useState<string | null>(null);
@@ -946,7 +945,7 @@ export function CladogramExplorer() {
     if (!tipRoom && !branchRoom) return [];
     const common = commonName(record, locale);
     const extraLine = node.tip && common !== record.name && gap >= 380;
-    const size = node.tip ? clamp(gap * 0.055, 48, 640) : clamp(26 + view.k * 14, 28, 72);
+    const size = node.tip ? clamp(gap * 0.018, 48, 640) : clamp(26 + view.k * 14, 28, 72);
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
     const labeled = visibleLabels.has(node.id);
@@ -1157,7 +1156,7 @@ export function CladogramExplorer() {
                   key={edge.id}
                   d={edge.d}
                   fill="none"
-                  stroke={streetMode ? "var(--chart-line-dim)" : (familyColor(edge.targetId) ?? "var(--chart-line)")}
+                  stroke={streetMode ? "var(--chart-line-dim)" : (lineColor(edge.targetId) ?? "var(--chart-line)")}
                   strokeWidth={stroke}
                   strokeLinejoin="round"
                 />
@@ -1245,7 +1244,7 @@ export function CladogramExplorer() {
                       cy={node.y}
                       r={dot}
                       fill={active ? "var(--chart-gold)" : "var(--chart-paper)"}
-                      stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : (familyColor(node.id) ?? "var(--chart-line)")}
+                      stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : (markColor(node.id) ?? "var(--chart-line)")}
                       strokeWidth={1.4 / view.k}
                       pointerEvents="none"
                     />

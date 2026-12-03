@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { LeafMark } from "@/components/LeafMark";
 import { usePrefs } from "@/components/Preferences";
 import { lineageOf } from "@/lib/cladogram-layout";
-import { familyColor } from "@/lib/familyColor";
+import { markColor } from "@/lib/familyColor";
 import {
   commonName,
   italicName,
@@ -105,7 +105,7 @@ export function TaxonPortrait({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
-  const accent = familyColor(taxon.id);
+  const accent = markColor(taxon.id);
   const local = taxonImage(taxon);
   const remote = useTaxonPortrait(taxon.name, near && !local && PORTRAIT_RANKS.has(taxon.rank));
   const src = local || (!failed ? remote?.url : undefined);
@@ -217,7 +217,7 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
   const titleId = useId();
   const taxon = taxonById(taxonId);
   const [failed, setFailed] = useState(false);
-  const accent = taxon ? familyColor(taxon.id) : null;
+  const accent = taxon ? markColor(taxon.id) : null;
   const local = taxon ? taxonImage(taxon) : undefined;
   const remote = useTaxonPortrait(taxon?.name ?? "", Boolean(taxon && !local && PORTRAIT_RANKS.has(taxon.rank)));
   const dossier = useTaxonDossier(taxon?.name ?? "", locale);
