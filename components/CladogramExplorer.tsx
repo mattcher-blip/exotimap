@@ -150,7 +150,7 @@ function viewFrame(model: CladogramModel, focusId: string, width: number, height
   const worldW = Math.max(1, maxX - minX);
   const worldH = Math.max(1, maxY - minY);
   const fitK = Math.min((width - padX * 2) / worldW, (height - padTop - padBottom) / worldH);
-  const readableK = 520 / Math.max(220, model.leafGap);
+  const readableK = 1240 / Math.max(220, model.leafGap);
   const k = clamp(Math.max(fitK, readableK), MIN_K, 2.4);
   const anchor = model.nodes.find((node) => node.id === focusId);
   return {
@@ -316,9 +316,13 @@ export function CladogramExplorer() {
     pointerId: number;
     lastX: number;
     lastY: number;
+    originX: number;
+    originY: number;
+    pointerType: string;
     dist: number;
     moved: boolean;
     nodeId?: string;
+    portraitId?: string;
   } | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const pendingFocus = useRef<string | null>(null);
@@ -666,14 +670,20 @@ export function CladogramExplorer() {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     frameRef.current?.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    const nodeId = (event.target as Element).closest?.("[data-node]")?.getAttribute("data-node") ?? undefined;
+    const target = event.target as Element;
+    const portraitId = target.closest?.("[data-portrait]")?.getAttribute("data-portrait") ?? undefined;
+    const nodeId = portraitId ? undefined : target.closest?.("[data-node]")?.getAttribute("data-node") ?? undefined;
     dragRef.current = {
       pointerId: event.pointerId,
       lastX: event.clientX,
       lastY: event.clientY,
+      originX: event.clientX,
+      originY: event.clientY,
+      pointerType: event.pointerType,
       dist: 0,
       moved: pointers.current.size > 1,
       nodeId: pointers.current.size > 1 ? undefined : nodeId,
+      portraitId: pointers.current.size > 1 ? undefined : portraitId,
     };
     if (pointers.current.size >= 2) pinchRef.current = null;
   }
@@ -713,9 +723,10 @@ export function CladogramExplorer() {
     drag.lastX = event.clientX;
     drag.lastY = event.clientY;
     drag.dist += Math.hypot(dx, dy);
-    if (drag.dist > 5) drag.moved = true;
+    const slop = drag.pointerType === "mouse" ? 6 : 14;
+    if (drag.dist > slop) drag.moved = true;
     if (drag.moved && rideRef.current) rideRef.current.follow = false;
-    if (!drag.moved && drag.nodeId) return;
+    if (!drag.moved && (drag.nodeId || drag.portraitId)) return;
     const pan = 1 / Math.max(1, viewRef.current.k);
     commit({
       ...viewRef.current,
@@ -729,15 +740,24 @@ export function CladogramExplorer() {
     const drag = dragRef.current;
     pointers.current.delete(event.pointerId);
     if (pointers.current.size < 2) pinchRef.current = null;
-    if (drag && drag.pointerId === event.pointerId && !drag.moved && drag.nodeId) {
-      const now = event.timeStamp;
-      const previous = lastTap.current;
-      if (previous && previous.id === drag.nodeId && now - previous.at < 420 && isCollapsible(drag.nodeId)) {
-        lastTap.current = null;
-        toggleBranch(drag.nodeId);
-      } else {
-        lastTap.current = { id: drag.nodeId, at: now };
-        focusNode(drag.nodeId);
+    if (drag && drag.pointerId === event.pointerId) {
+      const slop = drag.pointerType === "mouse" ? 6 : 14;
+      const travel = Math.hypot(event.clientX - drag.originX, event.clientY - drag.originY);
+      if (travel > slop) drag.moved = true;
+    }
+    if (drag && drag.pointerId === event.pointerId && !drag.moved && pointers.current.size === 0) {
+      if (drag.portraitId) {
+        setDetailId(drag.portraitId);
+      } else if (drag.nodeId) {
+        const now = event.timeStamp;
+        const previous = lastTap.current;
+        if (previous && previous.id === drag.nodeId && now - previous.at < 420 && isCollapsible(drag.nodeId)) {
+          lastTap.current = null;
+          toggleBranch(drag.nodeId);
+        } else {
+          lastTap.current = { id: drag.nodeId, at: now };
+          focusNode(drag.nodeId);
+        }
       }
     }
     if (pointers.current.size === 0) {
@@ -913,7 +933,7 @@ export function CladogramExplorer() {
     if (!tipRoom && !branchRoom) return [];
     const common = commonName(record, locale);
     const extraLine = node.tip && common !== record.name && gap >= 380;
-    const size = node.tip ? clamp(gap * 0.5, 44, 640) : clamp(26 + view.k * 14, 28, 72);
+    const size = node.tip ? clamp(gap * 0.22, 48, 640) : clamp(26 + view.k * 14, 28, 72);
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
     const labeled = visibleLabels.has(node.id);
@@ -1159,7 +1179,7 @@ export function CladogramExplorer() {
                 const common = record ? commonName(record, locale) : node.common;
                 const showCommon = common !== node.name && model.leafGap * view.k >= 380;
                 const italic = italicName(node.rank);
-                const hit = Math.min(18, Math.max(8, model.leafGap * view.k * 0.42)) / view.k;
+                const hit = 18 / view.k;
                 const dot = (active ? 6.5 : 4.6) / view.k;
                 const labelFill = streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-label)";
                 const dim = streetMode && !onPath && !onwardIds.has(node.id);
@@ -1194,6 +1214,7 @@ export function CladogramExplorer() {
                       fill="none"
                       stroke="transparent"
                       strokeWidth={1.6 / view.k}
+                      pointerEvents="none"
                     />
                     {active ? (
                       <circle
@@ -1213,9 +1234,10 @@ export function CladogramExplorer() {
                       fill={active ? "var(--chart-gold)" : "var(--chart-paper)"}
                       stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : (familyColor(node.id) ?? "var(--chart-line)")}
                       strokeWidth={1.4 / view.k}
+                      pointerEvents="none"
                     />
                     {show ? (
-                      <g transform={`translate(${node.x} ${node.y}) scale(${1 / view.k})`}>
+                      <g transform={`translate(${node.x} ${node.y}) scale(${1 / view.k})`} pointerEvents="none">
                         <text
                           x={node.tip ? 0 : 14}
                           y={node.tip ? (showCommon ? -42 : -20) : showCommon ? -18 : -4}

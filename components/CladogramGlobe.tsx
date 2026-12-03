@@ -179,19 +179,28 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   const [marker, setMarker] = useState<Sphere | null>(null);
   const cameraRef = useRef(camera);
   const modelRef = useRef(model);
-  const callbacks = useRef({ onOpen, onToggle, onProgress, onDone });
+  const callbacks = useRef({ onOpen, onToggle, onProgress, onDone, onPortrait });
   const motionRef = useRef(0);
   const rideRef = useRef<{ id: string; points: Point[]; follow: boolean; startZoom: number } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ dist: number } | null>(null);
-  const dragRef = useRef<{ x: number; y: number; dist: number; moved: boolean } | null>(null);
+  const dragRef = useRef<{
+    x: number;
+    y: number;
+    originX: number;
+    originY: number;
+    pointerType: string;
+    dist: number;
+    moved: boolean;
+    portraitId?: string;
+  } | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   cameraRef.current = camera;
   modelRef.current = model;
 
   useEffect(() => {
-    callbacks.current = { onOpen, onToggle, onProgress, onDone };
-  }, [onOpen, onToggle, onProgress, onDone]);
+    callbacks.current = { onOpen, onToggle, onProgress, onDone, onPortrait };
+  }, [onOpen, onToggle, onProgress, onDone, onPortrait]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -420,7 +429,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     for (const item of nodes) {
       if (item.z < 0.02) continue;
       const dist = Math.hypot(item.sx - sx, item.sy - sy);
-      const reach = 8 + item.z * 14;
+      const reach = 16;
       if (dist > reach) continue;
       if (!best || item.z > best.z || (Math.abs(item.z - best.z) < 0.05 && dist < best.dist)) {
         best = { id: item.node.id, z: item.z, dist };
@@ -433,7 +442,17 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     if (event.pointerType === "mouse" && event.button !== 0) return;
     hostRef.current?.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    dragRef.current = { x: event.clientX, y: event.clientY, dist: 0, moved: pointers.current.size > 1 };
+    const portraitId = (event.target as Element).closest?.("[data-portrait]")?.getAttribute("data-portrait") ?? undefined;
+    dragRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      originX: event.clientX,
+      originY: event.clientY,
+      pointerType: event.pointerType,
+      dist: 0,
+      moved: pointers.current.size > 1,
+      portraitId: pointers.current.size > 1 ? undefined : portraitId,
+    };
     if (pointers.current.size >= 2) pinchRef.current = null;
   }
 
@@ -460,7 +479,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     drag.x = event.clientX;
     drag.y = event.clientY;
     drag.dist += Math.hypot(dx, dy);
-    if (drag.dist > 5) drag.moved = true;
+    const slop = drag.pointerType === "mouse" ? 6 : 14;
+    if (drag.dist > slop) drag.moved = true;
     if (!drag.moved) return;
     if (rideRef.current) rideRef.current.follow = false;
     setCamera((current) => {
@@ -477,7 +497,14 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     const drag = dragRef.current;
     pointers.current.delete(event.pointerId);
     if (pointers.current.size < 2) pinchRef.current = null;
+    if (drag && pointers.current.size === 0) {
+      const slop = drag.pointerType === "mouse" ? 6 : 14;
+      if (Math.hypot(event.clientX - drag.originX, event.clientY - drag.originY) > slop) drag.moved = true;
+    }
     if (drag && !drag.moved && pointers.current.size === 0) {
+      if (drag.portraitId) {
+        callbacks.current.onPortrait(drag.portraitId);
+      } else {
       const id = hitTest(event.clientX, event.clientY);
       if (id) {
         const now = event.timeStamp;
@@ -489,6 +516,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
           lastTap.current = { id, at: now };
           callbacks.current.onOpen(id);
         }
+      }
       }
     }
     if (pointers.current.size === 0) dragRef.current = null;

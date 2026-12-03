@@ -125,10 +125,29 @@ export function TaxonPortrait({
       type="button"
       title={taxon.name}
       aria-label={label}
-      onPointerDown={(event) => event.stopPropagation()}
+      data-portrait={taxon.id}
+      onPointerDown={(event) => {
+        const startX = event.clientX;
+        const startY = event.clientY;
+        let moved = false;
+        const move = (next: PointerEvent) => {
+          if (Math.hypot(next.clientX - startX, next.clientY - startY) > 12) moved = true;
+        };
+        const up = () => {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+          buttonRef.current?.toggleAttribute("data-swiped", moved);
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      }}
       onClick={(event) => {
         event.stopPropagation();
-        onOpen();
+        if (buttonRef.current?.hasAttribute("data-swiped")) {
+          buttonRef.current.removeAttribute("data-swiped");
+          return;
+        }
+        if (event.detail === 0) onOpen();
       }}
       className="pointer-events-auto flex flex-col items-center"
       style={{ width: size }}
