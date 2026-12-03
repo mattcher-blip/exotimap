@@ -153,10 +153,12 @@ function viewFrame(model: CladogramModel, focusId: string, width: number, height
   const readableK = 4960 / Math.max(220, model.leafGap);
   const k = clamp(Math.max(fitK, readableK), MIN_K, 2.4);
   const anchor = model.nodes.find((node) => node.id === focusId);
+  const covered = height < 780 ? height * 0.5 : 96;
+  const anchorY = Math.max(height * 0.34, height - covered - 52);
   return {
     k,
     x: width * 0.5 - (anchor?.x ?? (minX + maxX) / 2) * k,
-    y: height * 0.74 - (anchor?.y ?? minY) * k,
+    y: anchorY - (anchor?.y ?? minY) * k,
   };
 }
 
@@ -336,6 +338,8 @@ export function CladogramExplorer() {
   const [loadingFamily, setLoadingFamily] = useState<string | null>(null);
   const [loadStep, setLoadStep] = useState(0);
   const [familyOpen, setFamilyOpen] = useState(false);
+  const [familyFilter, setFamilyFilter] = useState("");
+  const familyFilterRef = useRef<HTMLInputElement>(null);
   const [searchNotice, setSearchNotice] = useState<string | null>(null);
   const familyListRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<PanelTab>("overview");
@@ -366,6 +370,11 @@ export function CladogramExplorer() {
     () => TAXA.filter((taxon) => taxon.rank === "family").sort((left, right) => left.name.localeCompare(right.name, "en")),
     [],
   );
+  const visibleFamilies = useMemo(() => {
+    const needle = familyFilter.trim().toLowerCase();
+    if (!needle) return families;
+    return families.filter((family) => family.name.toLowerCase().includes(needle));
+  }, [families, familyFilter]);
   const modelIndex = useMemo(() => new Map(model.nodes.map((node) => [node.id, node])), [model]);
 
   const results = useMemo(() => searchTaxa(query), [query]);
@@ -855,7 +864,11 @@ export function CladogramExplorer() {
   }, [focusId, loadingFamily]);
 
   useEffect(() => {
-    if (!familyOpen) return;
+    if (!familyOpen) {
+      setFamilyFilter("");
+      return;
+    }
+    familyFilterRef.current?.focus();
     const list = familyListRef.current?.querySelector("[role='listbox']");
     const current = list?.querySelector("[aria-selected='true']");
     if (list instanceof HTMLElement && current instanceof HTMLElement) {
@@ -928,8 +941,8 @@ export function CladogramExplorer() {
     const branchRoom =
       !node.tip &&
       visibleLabels.has(node.id) &&
-      view.k >= 0.9 &&
-      (record.rank === "family" || record.rank === "subfamily" || record.rank === "genus");
+      view.k >= 0.5 &&
+      (record.rank === "family" || record.rank === "subfamily" || record.rank === "genus" || record.rank === "clade");
     if (!tipRoom && !branchRoom) return [];
     const common = commonName(record, locale);
     const extraLine = node.tip && common !== record.name && gap >= 380;
@@ -1394,33 +1407,57 @@ export function CladogramExplorer() {
         <div className={`pointer-events-auto absolute inset-x-0 bottom-3 z-30 flex w-full min-w-0 max-w-full justify-center overflow-x-hidden px-3 ${selectedTaxon ? "sm:pr-[24rem]" : ""}`}>
           <div ref={familyListRef} className="w-full max-w-xs">
             {familyOpen ? (
-              <div
-                role="listbox"
-                aria-label={t.cladogram.familyMenu}
-                className="surface mb-2 max-h-72 overflow-y-auto overscroll-contain scroll-smooth rounded-2xl p-1"
-              >
-                {families.map((family) => (
-                  <button
-                    key={family.id}
-                    type="button"
-                    role="option"
-                    aria-selected={family.id === shownFamilyId}
-                    onPointerDown={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      selectFamily(family.id);
+              <div className="surface mb-2 flex max-h-72 flex-col overflow-hidden rounded-2xl">
+                <div className="shrink-0 border-b border-line p-2">
+                  <label htmlFor="family-filter" className="sr-only">
+                    {t.cladogram.familyFilter}
+                  </label>
+                  <input
+                    ref={familyFilterRef}
+                    id="family-filter"
+                    value={familyFilter}
+                    autoComplete="off"
+                    placeholder={t.cladogram.familyFilter}
+                    onChange={(event) => setFamilyFilter(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setFamilyOpen(false);
+                      if (event.key === "Enter" && visibleFamilies[0]) {
+                        event.preventDefault();
+                        selectFamily(visibleFamilies[0].id);
+                      }
                     }}
-                    className={`block w-full rounded-xl px-3 py-2 text-left text-sm ${
-                      family.id === shownFamilyId ? "font-semibold text-paper" : "text-ink"
-                    }`}
-                    style={{
-                      background: `color-mix(in srgb, ${familyColor(family.id) ?? "var(--leaf)"} ${family.id === shownFamilyId ? "46%" : "24%"}, ${family.id === shownFamilyId ? "#10211a" : "transparent"})`,
-                      boxShadow: family.id === shownFamilyId ? `inset 4px 0 0 ${familyColor(family.id) ?? "var(--leaf)"}` : undefined,
-                    }}
-                  >
-                    {family.name}
-                  </button>
-                ))}
+                    className="h-9 w-full rounded-full border border-line bg-cream px-3 text-sm text-ink outline-none placeholder:text-muted/80 focus:outline-none focus:ring-0"
+                  />
+                </div>
+                <div
+                  role="listbox"
+                  aria-label={t.cladogram.familyMenu}
+                  className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth p-1"
+                >
+                  {visibleFamilies.map((family) => (
+                    <button
+                      key={family.id}
+                      type="button"
+                      role="option"
+                      aria-selected={family.id === shownFamilyId}
+                      onPointerDown={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        selectFamily(family.id);
+                      }}
+                      className={`block w-full rounded-xl px-3 py-2 text-left text-sm ${
+                        family.id === shownFamilyId ? "font-semibold text-paper" : "text-ink"
+                      }`}
+                      style={{
+                        background: `color-mix(in srgb, ${familyColor(family.id) ?? "var(--leaf)"} ${family.id === shownFamilyId ? "46%" : "24%"}, ${family.id === shownFamilyId ? "#10211a" : "transparent"})`,
+                        boxShadow: family.id === shownFamilyId ? `inset 4px 0 0 ${familyColor(family.id) ?? "var(--leaf)"}` : undefined,
+                      }}
+                    >
+                      {family.name}
+                    </button>
+                  ))}
+                  {visibleFamilies.length === 0 ? <p className="px-3 py-2 text-sm text-muted">{t.cladogram.familyEmpty}</p> : null}
+                </div>
               </div>
             ) : null}
             <button

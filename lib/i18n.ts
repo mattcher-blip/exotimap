@@ -151,6 +151,8 @@ export type Dictionary = {
     noHit: string;
     nearestHit: string;
     familyMenu: string;
+    familyFilter: string;
+    familyEmpty: string;
     loadingName: string;
     loadingBranches: string;
     loadingPrepare: string;
@@ -461,6 +463,8 @@ function de(): Dictionary {
       noHit: "Kein Treffer im Beispielkladogramm.",
       nearestHit: "Nächster Treffer: {name}",
       familyMenu: "Pflanzenfamilie",
+      familyFilter: "Familie filtern / suchen …",
+      familyEmpty: "Keine Familie gefunden.",
       loadingName: "Lade {name}...",
       loadingBranches: "Lade Verzweigungen...",
       loadingPrepare: "Bereite Zweige vor...",
@@ -874,6 +878,8 @@ function en(): Dictionary {
       noHit: "No match in this sample cladogram.",
       nearestHit: "Nearest match: {name}",
       familyMenu: "Plant family",
+      familyFilter: "Filter / search families …",
+      familyEmpty: "No family found.",
       loadingName: "Loading {name}...",
       loadingBranches: "Loading branches...",
       loadingPrepare: "Preparing branches...",
@@ -1178,6 +1184,8 @@ function pt(): Dictionary {
       noHit: "Nenhuma correspondência neste cladograma de exemplo.",
       nearestHit: "Correspondência mais próxima: {name}",
       familyMenu: "Família de plantas",
+      familyFilter: "Filtrar / procurar famílias …",
+      familyEmpty: "Nenhuma família encontrada.",
       loadingName: "A carregar {name}...",
       loadingBranches: "A carregar ramificações...",
       loadingPrepare: "A preparar os ramos...",
@@ -1482,6 +1490,8 @@ function es(): Dictionary {
       noHit: "Ninguna coincidencia en este cladograma de ejemplo.",
       nearestHit: "Coincidencia más próxima: {name}",
       familyMenu: "Familia de plantas",
+      familyFilter: "Filtrar / buscar familias …",
+      familyEmpty: "Ninguna familia encontrada.",
       loadingName: "Cargando {name}...",
       loadingBranches: "Cargando ramificaciones...",
       loadingPrepare: "Preparando las ramas...",
@@ -1786,6 +1796,8 @@ function fr(): Dictionary {
       noHit: "Aucun résultat dans ce cladogramme d’exemple.",
       nearestHit: "Correspondance la plus proche : {name}",
       familyMenu: "Famille de plantes",
+      familyFilter: "Filtrer / chercher une famille …",
+      familyEmpty: "Aucune famille trouvée.",
       loadingName: "Chargement de {name}…",
       loadingBranches: "Chargement des ramifications…",
       loadingPrepare: "Préparation des branches…",
@@ -2090,6 +2102,8 @@ function it(): Dictionary {
       noHit: "Nessun risultato in questo cladogramma di esempio.",
       nearestHit: "Corrispondenza più vicina: {name}",
       familyMenu: "Famiglia di piante",
+      familyFilter: "Filtra / cerca famiglie …",
+      familyEmpty: "Nessuna famiglia trovata.",
       loadingName: "Caricamento di {name}...",
       loadingBranches: "Caricamento delle ramificazioni...",
       loadingPrepare: "Preparazione dei rami...",

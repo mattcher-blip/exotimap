@@ -65,7 +65,7 @@ function rotate(vec: Vec3, camera: Camera): Vec3 {
 }
 
 function cameraFor(sphere: Sphere, zoom: number): Camera {
-  return { yaw: -sphere.lon, pitch: clamp(sphere.lat, -1.15, 1.02), zoom };
+  return { yaw: -sphere.lon, pitch: clamp(sphere.lat + 0.46, -1.15, 1.02), zoom };
 }
 
 function lerpAngle(from: number, to: number, t: number) {

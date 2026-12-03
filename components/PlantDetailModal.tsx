@@ -67,7 +67,7 @@ function loadPortrait(name: string) {
   return promise;
 }
 
-const PORTRAIT_RANKS = new Set<TaxonRank>(["family", "subfamily", "genus", "species"]);
+const PORTRAIT_RANKS = new Set<TaxonRank>(["clade", "family", "subfamily", "genus", "species"]);
 
 function useTaxonPortrait(name: string, enabled: boolean) {
   const key = name.toLowerCase();
