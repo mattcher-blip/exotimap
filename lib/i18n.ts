@@ -151,6 +151,9 @@ export type Dictionary = {
     noHit: string;
     nearestHit: string;
     familyMenu: string;
+    loadingName: string;
+    loadingBranches: string;
+    loadingPrepare: string;
     features: string;
     taxonomy: string;
     portrait: string;
@@ -451,6 +454,9 @@ function de(): Dictionary {
       noHit: "Kein Treffer im Beispielkladogramm.",
       nearestHit: "Nächster Treffer: {name}",
       familyMenu: "Pflanzenfamilie",
+      loadingName: "Lade {name}...",
+      loadingBranches: "Lade Verzweigungen...",
+      loadingPrepare: "Bereite Zweige vor...",
       features: "Botanische Besonderheiten",
       taxonomy: "Taxonomie",
       portrait: "Pflanzenbild",
@@ -854,6 +860,9 @@ function en(): Dictionary {
       noHit: "No match in this sample cladogram.",
       nearestHit: "Nearest match: {name}",
       familyMenu: "Plant family",
+      loadingName: "Loading {name}...",
+      loadingBranches: "Loading branches...",
+      loadingPrepare: "Preparing branches...",
       features: "Botanical notes",
       taxonomy: "Taxonomy",
       portrait: "Plant image",
@@ -1148,6 +1157,9 @@ function pt(): Dictionary {
       noHit: "Nenhuma correspondência neste cladograma de exemplo.",
       nearestHit: "Correspondência mais próxima: {name}",
       familyMenu: "Família de plantas",
+      loadingName: "A carregar {name}...",
+      loadingBranches: "A carregar ramificações...",
+      loadingPrepare: "A preparar os ramos...",
       features: "Notas botânicas",
       taxonomy: "Taxonomia",
       portrait: "Imagem da planta",
@@ -1442,6 +1454,9 @@ function es(): Dictionary {
       noHit: "Ninguna coincidencia en este cladograma de ejemplo.",
       nearestHit: "Coincidencia más próxima: {name}",
       familyMenu: "Familia de plantas",
+      loadingName: "Cargando {name}...",
+      loadingBranches: "Cargando ramificaciones...",
+      loadingPrepare: "Preparando las ramas...",
       features: "Notas botánicas",
       taxonomy: "Taxonomía",
       portrait: "Imagen de la planta",
@@ -1736,6 +1751,9 @@ function fr(): Dictionary {
       noHit: "Aucun résultat dans ce cladogramme d’exemple.",
       nearestHit: "Correspondance la plus proche : {name}",
       familyMenu: "Famille de plantes",
+      loadingName: "Chargement de {name}…",
+      loadingBranches: "Chargement des ramifications…",
+      loadingPrepare: "Préparation des branches…",
       features: "Notes botaniques",
       taxonomy: "Taxonomie",
       portrait: "Image de la plante",
@@ -2030,6 +2048,9 @@ function it(): Dictionary {
       noHit: "Nessun risultato in questo cladogramma di esempio.",
       nearestHit: "Corrispondenza più vicina: {name}",
       familyMenu: "Famiglia di piante",
+      loadingName: "Caricamento di {name}...",
+      loadingBranches: "Caricamento delle ramificazioni...",
+      loadingPrepare: "Preparazione dei rami...",
       features: "Note botaniche",
       taxonomy: "Tassonomia",
       portrait: "Immagine della pianta",

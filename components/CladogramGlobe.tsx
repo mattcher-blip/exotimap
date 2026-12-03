@@ -225,6 +225,20 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     setCamera(next);
   }
 
+  useEffect(() => {
+    if (!selected || rideRef.current) return;
+    const node = model.nodes.find((item) => item.id === selected);
+    if (!node) return;
+    const from = cameraRef.current;
+    const target = cameraFor(sphereOf(node.x, node.y, model), Math.max(from.zoom, 1.55));
+    stopMotion();
+    animateCamera(from, target, 420, applyCamera, (id) => {
+      motionRef.current = id;
+    });
+    // The globe aims at the active family whenever that family or its layout changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model, selected]);
+
   useImperativeHandle(ref, () => ({
     zoomBy(factor: number) {
       if (rideRef.current) rideRef.current.follow = false;
@@ -244,7 +258,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       if (!node) return;
       stopMotion();
       const from = cameraRef.current;
-      const target = cameraFor(sphereOf(node.x, node.y, modelRef.current), Math.max(from.zoom, 1.15));
+      const target = cameraFor(sphereOf(node.x, node.y, modelRef.current), Math.max(from.zoom, 1.55));
       animateCamera(from, target, 420, applyCamera, (idFrame) => {
         motionRef.current = idFrame;
       });
@@ -348,9 +362,11 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   const labels = new Set<string>();
   const placed: { sx: number; sy: number }[] = [];
   const labelCandidates = [...nodes].sort((a, b) => {
+    const aPin = a.node.id === selected ? 1 : 0;
+    const bPin = b.node.id === selected ? 1 : 0;
     const aPath = pathIds.has(a.node.id) ? 1 : 0;
     const bPath = pathIds.has(b.node.id) ? 1 : 0;
-    return bPath - aPath || labelPriority(b.node, pathIds.has(b.node.id)) - labelPriority(a.node, pathIds.has(a.node.id));
+    return bPin - aPin || bPath - aPath || labelPriority(b.node, pathIds.has(b.node.id)) - labelPriority(a.node, pathIds.has(a.node.id));
   });
   for (const item of labelCandidates) {
     const priority = labelPriority(item.node, pathIds.has(item.node.id));
@@ -358,6 +374,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     const visible =
       item.z > 0.28 &&
       (onPath ||
+        item.node.id === selected ||
         priority >= 84 ||
         (camera.zoom >= 0.95 && priority >= 62 && item.z > 0.45) ||
         (camera.zoom >= 1.2 && priority >= 46 && item.z > 0.55) ||

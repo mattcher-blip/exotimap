@@ -327,6 +327,8 @@ export function CladogramExplorer() {
   const [selected, setSelected] = useState<string | null>(START_FAMILY);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState(START_FAMILY);
+  const [loadingFamily, setLoadingFamily] = useState<string | null>(null);
+  const [loadStep, setLoadStep] = useState(0);
   const [familyOpen, setFamilyOpen] = useState(false);
   const [searchNotice, setSearchNotice] = useState<string | null>(null);
   const familyListRef = useRef<HTMLDivElement>(null);
@@ -621,9 +623,8 @@ export function CladogramExplorer() {
     setSearchOpen(false);
     setTab("overview");
     setStreetId(null);
-    setSelected(id);
-    setCollapsed(new Set());
-    if (id === focusId) {
+    setSelected(null);
+    if (id === focusId && !loadingFamily) {
       if (modeRef.current === "globe") globeRef.current?.lookAt(id);
       else {
         const { w, h } = sizeRef.current;
@@ -631,7 +632,8 @@ export function CladogramExplorer() {
       }
       return;
     }
-    setFocusId(id);
+    setLoadStep(0);
+    setLoadingFamily(id);
   }
 
   function chooseHit(id: string, notice: string | null = null) {
@@ -794,8 +796,47 @@ export function CladogramExplorer() {
   }, [focusId, mode]);
 
   useEffect(() => {
+    if (!loadingFamily) return;
+    const stepBranches = window.setTimeout(() => setLoadStep(1), 480);
+    const stepPrepare = window.setTimeout(() => setLoadStep(2), 960);
+    const apply = window.setTimeout(() => {
+      setCollapsed(new Set());
+      setFocusId(loadingFamily);
+    }, 1400);
+    return () => {
+      window.clearTimeout(stepBranches);
+      window.clearTimeout(stepPrepare);
+      window.clearTimeout(apply);
+    };
+  }, [loadingFamily]);
+
+  useEffect(() => {
+    if (!loadingFamily || focusId !== loadingFamily) return;
+    const family = loadingFamily;
+    let second = 0;
+    const first = window.requestAnimationFrame(() => {
+      second = window.requestAnimationFrame(() => {
+        setLoadingFamily((current) => (current === family ? null : current));
+        if (modeRef.current === "globe") globeRef.current?.lookAt(family);
+        else {
+          const { w, h } = sizeRef.current;
+          if (w > 0 && h > 0) animateTo(viewFrame(model, family, w, h));
+        }
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(first);
+      window.cancelAnimationFrame(second);
+    };
+  }, [focusId, loadingFamily]);
+
+  useEffect(() => {
     if (!familyOpen) return;
-    familyListRef.current?.querySelector("[aria-selected='true']")?.scrollIntoView({ block: "center" });
+    const list = familyListRef.current?.querySelector("[role='listbox']");
+    const current = list?.querySelector("[aria-selected='true']");
+    if (list instanceof HTMLElement && current instanceof HTMLElement) {
+      list.scrollTop = current.offsetTop - list.clientHeight / 2 + current.clientHeight / 2;
+    }
     const close = (event: PointerEvent) => {
       const target = event.target;
       if (target instanceof Node && familyListRef.current?.contains(target)) return;
@@ -820,7 +861,7 @@ export function CladogramExplorer() {
       return bPath - aPath || labelPriority(b, pathIds.has(b.id)) - labelPriority(a, pathIds.has(a.id));
     });
     for (const node of sorted) {
-      const force = pathIds.has(node.id) || node.collapsed;
+      const force = pathIds.has(node.id) || node.collapsed || node.id === focusId;
       if (!force && !wantsLabel(node, view.k, force)) continue;
       const sx = node.x * view.k;
       const sy = node.y * view.k;
@@ -833,6 +874,16 @@ export function CladogramExplorer() {
   }, [model.nodes, pathIds, view.k]);
 
   const selectedTaxon = selected ? taxonById(selected) : undefined;
+  const shownFamilyId = loadingFamily ?? focusId;
+  const shownFamilyName = taxonById(shownFamilyId)?.name ?? "";
+  const loadingLabel = !loadingFamily
+    ? ""
+    : loadStep === 0
+      ? fill(t.cladogram.loadingName, { name: shownFamilyName })
+      : loadStep === 1
+        ? t.cladogram.loadingBranches
+        : t.cladogram.loadingPrepare;
+  const loadingProgress = loadStep === 0 ? 24 : loadStep === 1 ? 62 : 90;
   const lineage = selected
     ? lineageOf(selected)
         .map((node) => taxonById(node.id))
@@ -1004,7 +1055,7 @@ export function CladogramExplorer() {
             model={model}
             locale={locale}
             streetId={streetId}
-            selected={selected}
+            selected={selected ?? (loadingFamily ? null : focusId)}
             pathIds={pathIds}
             species={t.cladogram.species}
             groups={t.cladogram.groups}
@@ -1080,7 +1131,7 @@ export function CladogramExplorer() {
                   ))}
 
               {orderedNodes.map((node) => {
-                const active = node.id === selected || node.id === streetId;
+                const active = node.id === selected || node.id === streetId || (!selected && !loadingFamily && node.id === focusId);
                 const onPath = pathIds.has(node.id);
                 const show = visibleLabels.has(node.id);
                 const record = taxonById(node.id);
@@ -1275,6 +1326,28 @@ export function CladogramExplorer() {
           </div>
         ) : null}
 
+        {loadingFamily ? (
+          <div className="absolute inset-0 z-[28] flex items-center justify-center bg-cream/80 px-6 backdrop-blur-[2px]">
+            <div
+              className="surface w-full max-w-sm rounded-3xl px-5 py-4"
+              role="status"
+              aria-live="polite"
+            >
+              <p className="text-sm font-semibold text-forest">{loadingLabel}</p>
+              <div
+                className="mt-3 h-2 overflow-hidden rounded-full bg-line"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={loadingProgress}
+                aria-valuetext={loadingLabel}
+              >
+                <div className="h-full rounded-full bg-forest transition-[width] duration-500" style={{ width: `${loadingProgress}%` }} />
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         <div className={`pointer-events-auto absolute inset-x-0 bottom-3 z-30 flex justify-center px-3 ${selectedTaxon ? "sm:pr-[24rem]" : ""}`}>
           <div ref={familyListRef} className="w-full max-w-xs">
             {familyOpen ? (
@@ -1288,10 +1361,14 @@ export function CladogramExplorer() {
                     key={family.id}
                     type="button"
                     role="option"
-                    aria-selected={family.id === focusId}
-                    onClick={() => selectFamily(family.id)}
+                    aria-selected={family.id === shownFamilyId}
+                    onPointerDown={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      selectFamily(family.id);
+                    }}
                     className={`block w-full rounded-xl px-3 py-2 text-left text-sm ${
-                      family.id === focusId ? "bg-forest font-semibold text-paper" : "text-forest hover:bg-sage"
+                      family.id === shownFamilyId ? "bg-forest font-semibold text-paper" : "text-forest hover:bg-sage"
                     }`}
                   >
                     {family.name}
@@ -1307,7 +1384,7 @@ export function CladogramExplorer() {
               onClick={() => setFamilyOpen((open) => !open)}
               className="surface flex h-11 w-full items-center justify-between rounded-full px-4 text-sm font-semibold text-forest"
             >
-              <span>{taxonById(focusId)?.name ?? "Myrtaceae"}</span>
+              <span>{shownFamilyName}</span>
               <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${familyOpen ? "rotate-180" : ""}`} aria-hidden="true">
                 <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
