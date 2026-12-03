@@ -155,7 +155,7 @@ function viewFrame(model: CladogramModel, focusId: string, width: number, height
   return {
     k,
     x: width * 0.5 - (anchor?.x ?? (minX + maxX) / 2) * k,
-    y: height * 0.32 - minY * k,
+    y: height * 0.74 - (anchor?.y ?? minY) * k,
   };
 }
 

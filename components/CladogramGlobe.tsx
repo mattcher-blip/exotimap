@@ -38,9 +38,10 @@ function sphereOf(x: number, y: number, model: CladogramModel): Sphere {
   const ySpan = Math.max(1, model.maxY - model.minY);
   const xSpan = Math.max(1, model.maxX - model.minX);
   const north = 1 - (y - model.minY) / ySpan;
+  const lonSpan = Math.PI * 0.9;
   return {
     lat: -Math.PI / 2 + north * (Math.PI / 2 + 0.72),
-    lon: ((x - model.minX) / xSpan) * Math.PI * 2 - Math.PI,
+    lon: ((x - model.minX) / xSpan - 0.5) * lonSpan,
   };
 }
 
@@ -384,7 +385,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
         priority >= 84 ||
         (camera.zoom >= 0.95 && priority >= 62 && item.z > 0.45) ||
         (camera.zoom >= 1.2 && priority >= 46 && item.z > 0.55) ||
-        (camera.zoom >= 1.55 && item.z > 0.62));
+        (camera.zoom >= 1.4 && item.z > 0.32));
     if (!visible) continue;
     if (placed.some((spot) => Math.hypot(spot.sx - item.sx, spot.sy - item.sy) < 42)) continue;
     placed.push({ sx: item.sx, sy: item.sy });

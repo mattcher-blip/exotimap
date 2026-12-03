@@ -380,10 +380,7 @@ export function labelPriority(node: CladeNode, highlighted = false) {
 export function wantsLabel(node: CladeNode, scale: number, highlighted = false) {
   const priority = labelPriority(node, highlighted);
   if (priority >= 84) return true;
-  if (scale >= 0.58 && priority >= 62) return true;
-  if (scale >= 0.9 && priority >= 46) return true;
-  if (scale >= 1.15 && priority >= 30) return true;
-  return scale >= 1.15;
+  return scale >= 0.5;
 }
 
 export function taxonOf(id: string) {

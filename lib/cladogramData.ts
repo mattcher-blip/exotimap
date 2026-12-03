@@ -3,6 +3,7 @@
  * Zeiten (`mya`) und Kurztexte dienen nur der Darstellung und sind gerundet.
  */
 
+import { attachFamilyFans } from "@/lib/familyFans";
 import { EXTRA_NODES, FAMILY_REPARENT } from "@/lib/plantFamilies";
 
 export type TaxonRank =
@@ -2076,6 +2077,8 @@ for (const extra of EXTRA_NODES) {
   seenTaxonIds.add(extra.id);
   TAXA.push(extra);
 }
+
+attachFamilyFans(TAXA);
 
 /** Gerichtete Beispielbeziehungen. Edelreis → Unterlage. */
 export const GRAFTING: GraftingRelation[] = [
