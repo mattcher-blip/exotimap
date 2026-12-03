@@ -163,7 +163,33 @@ type Built = { id: string; x: number; y: number };
 
 const EMPTY_COLLAPSED = new Set<string>();
 
-export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED): CladogramModel {
+function retainedIds(focusId: string) {
+  if (!TAXON_INDEX.has(focusId)) return null;
+  const keep = new Set<string>();
+  let current = TAXON_INDEX.get(focusId);
+  while (current) {
+    keep.add(current.id);
+    current = current.parentId ? TAXON_INDEX.get(current.parentId) : undefined;
+  }
+  const stack = [focusId];
+  while (stack.length > 0) {
+    const id = stack.pop();
+    if (!id) continue;
+    for (const child of childrenOf(id)) {
+      if (keep.has(child.id)) continue;
+      keep.add(child.id);
+      stack.push(child.id);
+    }
+  }
+  return keep;
+}
+
+export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, focusId?: string): CladogramModel {
+  const retain = focusId ? retainedIds(focusId) : null;
+  const childList = (id: string) => {
+    const children = childrenOf(id);
+    return retain ? children.filter((child) => retain.has(child.id)) : children;
+  };
   const roots = childrenOf(null);
   if (roots.length !== 1) {
     throw new Error("Das Kladogramm braucht genau eine Wurzel.");
@@ -173,7 +199,7 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED): Cl
   let leaf = 0;
 
   function countVisibleTips(taxon: TaxonRecord): number {
-    const children = childrenOf(taxon.id);
+    const children = childList(taxon.id);
     if (children.length === 0 || collapsed.has(taxon.id)) return 1;
     return children.reduce((sum, child) => sum + countVisibleTips(child), 0);
   }
@@ -185,7 +211,7 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED): Cl
       throw new Error(`Zeitfolge stimmt nicht: ${taxon.id} liegt vor dem Elternknoten.`);
     }
     const y = yOf(taxon.mya);
-    const children = childrenOf(taxon.id);
+    const children = childList(taxon.id);
     const fold = children.length > 0 && collapsed.has(taxon.id);
     if (children.length === 0 || fold) {
       const x = X_START + leaf * LEAF_GAP;
@@ -282,11 +308,18 @@ export function pointAlong(points: Point[], t: number): Point {
 
 export function streetRoute(model: CladogramModel, targetId: string) {
   const byId = new Map(model.nodes.map((node) => [node.id, node]));
+  const lineage = lineageOf(targetId);
+  const rideStart = lineage.some((node) => node.id === "angiospermae") ? "angiospermae" : lineage[0]?.id;
+  let started = false;
   const points: Point[] = [];
   const stations: { id: string; t: number }[] = [];
   let length = 0;
 
-  for (const step of lineageOf(targetId)) {
+  for (const step of lineage) {
+    if (!started) {
+      if (step.id !== rideStart) continue;
+      started = true;
+    }
     const node = byId.get(step.id);
     if (!node) break;
     if (points.length === 0) {

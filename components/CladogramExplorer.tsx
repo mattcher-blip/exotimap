@@ -3,10 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
-import { commonName, italicName, searchTaxa, taxonById, type UiLang } from "@/lib/cladogramData";
+import { commonName, italicName, resolveTaxonQuery, searchTaxa, TAXA, taxonById, type UiLang } from "@/lib/cladogramData";
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
-  CLADOGRAM,
   isCollapsible,
   labelPriority,
   layoutTree,
@@ -24,6 +23,7 @@ const VIEW_KEY = "exotimap-cladogram-view";
 
 type View = { x: number; y: number; k: number };
 
+const START_FAMILY = "myrtaceae";
 const MIN_K = 0.08;
 const MAX_K = 3.6;
 const INITIAL_VIEW: View = { x: 0, y: 0, k: 0.3 };
@@ -129,6 +129,60 @@ function viewFit(model: CladogramModel, width: number, height: number): View {
     x: width * 0.5 - (root?.x ?? 0) * k,
     y: height * 0.8 - (root?.y ?? 0) * k,
   };
+}
+
+function viewFrame(model: CladogramModel, focusId: string, width: number, height: number): View {
+  const framed = subtreeIds(model, focusId);
+  const focus = model.nodes.find((node) => node.id === focusId);
+  if (focus?.parentId) framed.add(focus.parentId);
+  const nodes = model.nodes.filter((node) => framed.has(node.id));
+  if (nodes.length === 0) return viewFit(model, width, height);
+  const minX = Math.min(...nodes.map((node) => node.x)) - 120;
+  const maxX = Math.max(...nodes.map((node) => node.x)) + 180;
+  const minY = Math.min(...nodes.map((node) => node.y)) - 80;
+  const maxY = Math.max(...nodes.map((node) => node.y)) + 100;
+  const padX = 28;
+  const padTop = 76;
+  const padBottom = 92;
+  const worldW = Math.max(1, maxX - minX);
+  const worldH = Math.max(1, maxY - minY);
+  const k = clamp(Math.min((width - padX * 2) / worldW, (height - padTop - padBottom) / worldH), MIN_K, 1.35);
+  return {
+    k,
+    x: (width - worldW * k) / 2 - minX * k,
+    y: padTop - minY * k,
+  };
+}
+
+function subtreeIds(model: CladogramModel, focusId: string) {
+  const children = new Map<string, string[]>();
+  for (const node of model.nodes) {
+    if (!node.parentId) continue;
+    const list = children.get(node.parentId);
+    if (list) list.push(node.id);
+    else children.set(node.parentId, [node.id]);
+  }
+  const ids = new Set<string>([focusId]);
+  const stack = [focusId];
+  while (stack.length > 0) {
+    const id = stack.pop();
+    if (!id) continue;
+    for (const child of children.get(id) ?? []) {
+      if (ids.has(child)) continue;
+      ids.add(child);
+      stack.push(child);
+    }
+  }
+  return ids;
+}
+
+function familyAncestor(id: string) {
+  let current = taxonById(id);
+  while (current) {
+    if (current.rank === "family") return current.id;
+    current = current.parentId ? taxonById(current.parentId) : undefined;
+  }
+  return id;
 }
 
 type RideStation = { id: string; label: string; t: number };
@@ -266,7 +320,11 @@ export function CladogramExplorer() {
   const [view, setView] = useState<View>(INITIAL_VIEW);
   const [ready, setReady] = useState(false);
   const [grabbing, setGrabbing] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(START_FAMILY);
+  const [focusId, setFocusId] = useState(START_FAMILY);
+  const [familyOpen, setFamilyOpen] = useState(false);
+  const [searchNotice, setSearchNotice] = useState<string | null>(null);
+  const familyListRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<PanelTab>("overview");
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -290,7 +348,11 @@ export function CladogramExplorer() {
     window.localStorage.setItem(VIEW_KEY, mode);
   }, [mode, modeReady]);
 
-  const model = useMemo(() => layoutTree(collapsed), [collapsed]);
+  const model = useMemo(() => layoutTree(collapsed, focusId), [collapsed, focusId]);
+  const families = useMemo(
+    () => TAXA.filter((taxon) => taxon.rank === "family").sort((left, right) => left.name.localeCompare(right.name, "en")),
+    [],
+  );
   const modelIndex = useMemo(() => new Map(model.nodes.map((node) => [node.id, node])), [model]);
 
   const results = useMemo(() => searchTaxa(query), [query]);
@@ -363,7 +425,7 @@ export function CladogramExplorer() {
       if (!didInit.current && rect.width > 0 && rect.height > 0) {
         didInit.current = true;
         if (!active) return;
-        commit(viewFit(CLADOGRAM, rect.width, rect.height));
+        commit(viewFrame(model, focusId, rect.width, rect.height));
         setReady(true);
       }
     };
@@ -416,7 +478,7 @@ export function CladogramExplorer() {
     const { w, h } = sizeRef.current;
     if (w === 0 || h === 0) return;
     if (rideRef.current) rideRef.current.follow = false;
-    animateTo(viewFit(model, w, h));
+    animateTo(viewFrame(model, focusId, w, h));
   }
 
   function frameNode(id: string) {
@@ -494,7 +556,7 @@ export function CladogramExplorer() {
     const ride: ActiveRide = {
       targetId: id,
       points: route.points,
-      duration: 3600,
+      duration: Math.min(6400, Math.max(3200, route.points.length * 14)),
       follow: true,
       startK,
       endK: clamp(Math.max(startK, w < 640 ? 1.05 : 1.2), MIN_K, MAX_K),
@@ -546,9 +608,49 @@ export function CladogramExplorer() {
     else launchRide(id);
   }
 
+  function selectFamily(id: string) {
+    cancelRide();
+    setFamilyOpen(false);
+    setSearchNotice(null);
+    setQuery("");
+    setSearchOpen(false);
+    setTab("overview");
+    setStreetId(null);
+    setSelected(id);
+    setCollapsed(new Set());
+    if (id === focusId) {
+      if (modeRef.current === "globe") globeRef.current?.lookAt(id);
+      else {
+        const { w, h } = sizeRef.current;
+        if (w > 0 && h > 0) animateTo(viewFrame(model, id, w, h));
+      }
+      return;
+    }
+    setFocusId(id);
+  }
+
+  function chooseHit(id: string, notice: string | null = null) {
+    setSearchNotice(notice);
+    setSearchOpen(false);
+    const nextFocus = familyAncestor(id);
+    if (nextFocus !== focusId) {
+      setCollapsed(new Set());
+      pendingRide.current = id;
+      setFocusId(nextFocus);
+      return;
+    }
+    startRide(id);
+  }
+
   function runSearch() {
-    const hit = results[activeHit] ?? results[0];
-    if (hit) startRide(hit.id);
+    if (!query.trim()) return;
+    const match = resolveTaxonQuery(query);
+    if (!match.taxon) {
+      setSearchNotice(t.cladogram.noHit);
+      setSearchOpen(true);
+      return;
+    }
+    chooseHit(match.taxon.id, match.exact ? null : fill(t.cladogram.nearestHit, { name: match.taxon.name }));
   }
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
@@ -673,6 +775,31 @@ export function CladogramExplorer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelIndex]);
 
+  useEffect(() => {
+    if (pendingRide.current) return;
+    if (mode === "globe") {
+      globeRef.current?.lookAt(focusId);
+      return;
+    }
+    const { w, h } = sizeRef.current;
+    if (w === 0 || h === 0) return;
+    animateTo(viewFrame(model, focusId, w, h));
+    // The frame follows the family. Collapse toggles keep the camera where the user left it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusId, mode]);
+
+  useEffect(() => {
+    if (!familyOpen) return;
+    familyListRef.current?.querySelector("[aria-selected='true']")?.scrollIntoView({ block: "center" });
+    const close = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && familyListRef.current?.contains(target)) return;
+      setFamilyOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [familyOpen, focusId]);
+
   const pathKey = streetId ?? selected;
   const pathIds = useMemo(() => {
     if (!pathKey) return new Set<string>();
@@ -734,6 +861,7 @@ export function CladogramExplorer() {
                   autoComplete="off"
                   onChange={(event) => {
                     setQuery(event.target.value);
+                    setSearchNotice(null);
                     setSearchOpen(true);
                     setActiveHit(0);
                   }}
@@ -748,7 +876,7 @@ export function CladogramExplorer() {
                 <button
                   type="button"
                   onClick={runSearch}
-                  disabled={!query.trim() || results.length === 0}
+                  disabled={!query.trim()}
                   aria-label={t.cladogram.searchButton}
                   className="mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45"
                 >
@@ -778,7 +906,7 @@ export function CladogramExplorer() {
                         aria-selected={index === activeHit}
                         onMouseDown={(event) => event.preventDefault()}
                         onMouseEnter={() => setActiveHit(index)}
-                        onClick={() => startRide(taxon.id)}
+                        onClick={() => chooseHit(taxon.id)}
                         className={`flex w-full flex-col rounded-xl px-3 py-2 text-left ${
                           index === activeHit ? "bg-sage" : "hover:bg-sage/70"
                         }`}
@@ -794,7 +922,11 @@ export function CladogramExplorer() {
                   ))}
                 </ul>
               ) : null}
-              {searchOpen && query.trim() && results.length === 0 ? (
+              {searchNotice ? (
+                <p className="surface absolute top-[calc(100%+0.4rem)] z-40 w-full rounded-2xl px-4 py-3 text-sm text-ink">
+                  {searchNotice}
+                </p>
+              ) : searchOpen && query.trim() && results.length === 0 ? (
                 <p className="surface absolute top-[calc(100%+0.4rem)] z-40 w-full rounded-2xl px-4 py-3 text-sm text-muted">
                   {t.cladogram.noHit}
                 </p>
@@ -898,7 +1030,7 @@ export function CladogramExplorer() {
                   ))}
 
               {orderedNodes.map((node) => {
-                const active = node.id === selected;
+                const active = node.id === selected || node.id === streetId;
                 const onPath = pathIds.has(node.id);
                 const show = visibleLabels.has(node.id);
                 const record = taxonById(node.id);
@@ -1068,6 +1200,46 @@ export function CladogramExplorer() {
             </div>
           </div>
         ) : null}
+
+        <div className={`pointer-events-auto absolute inset-x-0 bottom-3 z-30 flex justify-center px-3 ${selectedTaxon ? "sm:pr-[24rem]" : ""}`}>
+          <div ref={familyListRef} className="w-full max-w-xs">
+            {familyOpen ? (
+              <div
+                role="listbox"
+                aria-label={t.cladogram.familyMenu}
+                className="surface mb-2 max-h-72 overflow-y-auto overscroll-contain scroll-smooth rounded-2xl p-1"
+              >
+                {families.map((family) => (
+                  <button
+                    key={family.id}
+                    type="button"
+                    role="option"
+                    aria-selected={family.id === focusId}
+                    onClick={() => selectFamily(family.id)}
+                    className={`block w-full rounded-xl px-3 py-2 text-left text-sm ${
+                      family.id === focusId ? "bg-forest font-semibold text-paper" : "text-forest hover:bg-sage"
+                    }`}
+                  >
+                    {family.name}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <button
+              type="button"
+              aria-expanded={familyOpen}
+              aria-haspopup="listbox"
+              aria-label={t.cladogram.familyMenu}
+              onClick={() => setFamilyOpen((open) => !open)}
+              className="surface flex h-11 w-full items-center justify-between rounded-full px-4 text-sm font-semibold text-forest"
+            >
+              <span>{taxonById(focusId)?.name ?? "Myrtaceae"}</span>
+              <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${familyOpen ? "rotate-180" : ""}`} aria-hidden="true">
+                <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
 
         {selectedTaxon ? (
           <TaxonPanel

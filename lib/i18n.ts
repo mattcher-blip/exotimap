@@ -149,6 +149,8 @@ export type Dictionary = {
     searchLabel: string;
     searchPlaceholder: string;
     noHit: string;
+    nearestHit: string;
+    familyMenu: string;
     searchButton: string;
     graftOnly: string;
     svgLabel: string;
@@ -443,6 +445,8 @@ function de(): Dictionary {
       searchLabel: "Taxon suchen",
       searchPlaceholder: "Familie, Gattung oder Artname suchen …",
       noHit: "Kein Treffer im Beispielkladogramm.",
+      nearestHit: "Nächster Treffer: {name}",
+      familyMenu: "Pflanzenfamilie",
       searchButton: "Jetzt suchen",
       graftOnly: "Nur Arten mit Veredelungsdaten",
       svgLabel:
@@ -840,6 +844,8 @@ function en(): Dictionary {
       searchLabel: "Search for a taxon",
       searchPlaceholder: "Search for a family, genus or species …",
       noHit: "No match in this sample cladogram.",
+      nearestHit: "Nearest match: {name}",
+      familyMenu: "Plant family",
       searchButton: "Search now",
       graftOnly: "Only species with grafting notes",
       svgLabel: "Interactive cladogram. The base is at the bottom, the present at the top. Drag to pan, use the wheel or two fingers to zoom.",
@@ -1128,6 +1134,8 @@ function pt(): Dictionary {
       searchLabel: "Procurar um táxon",
       searchPlaceholder: "Procurar família, género ou espécie …",
       noHit: "Nenhuma correspondência neste cladograma de exemplo.",
+      nearestHit: "Correspondência mais próxima: {name}",
+      familyMenu: "Família de plantas",
       searchButton: "Procurar agora",
       graftOnly: "Só espécies com dados de enxertia",
       svgLabel: "Cladograma interativo. A base está em baixo e o presente em cima. Arraste para mover; use a roda ou dois dedos para ampliar.",
@@ -1416,6 +1424,8 @@ function es(): Dictionary {
       searchLabel: "Buscar un taxón",
       searchPlaceholder: "Buscar familia, género o especie …",
       noHit: "Ninguna coincidencia en este cladograma de ejemplo.",
+      nearestHit: "Coincidencia más próxima: {name}",
+      familyMenu: "Familia de plantas",
       searchButton: "Buscar ahora",
       graftOnly: "Solo especies con datos de injerto",
       svgLabel: "Cladograma interactivo. La base está abajo y el presente arriba. Arrastre para mover; use la rueda o dos dedos para ampliar.",
@@ -1704,6 +1714,8 @@ function fr(): Dictionary {
       searchLabel: "Chercher un taxon",
       searchPlaceholder: "Chercher une famille, un genre ou une espèce …",
       noHit: "Aucun résultat dans ce cladogramme d’exemple.",
+      nearestHit: "Correspondance la plus proche : {name}",
+      familyMenu: "Famille de plantes",
       searchButton: "Chercher",
       graftOnly: "Seulement les espèces avec des notes de greffe",
       svgLabel: "Cladogramme interactif. La base est en bas, le présent en haut. Faites glisser pour déplacer, molette ou deux doigts pour zoomer.",
@@ -1992,6 +2004,8 @@ function it(): Dictionary {
       searchLabel: "Cerca un taxon",
       searchPlaceholder: "Cerca famiglia, genere o specie …",
       noHit: "Nessun risultato in questo cladogramma di esempio.",
+      nearestHit: "Corrispondenza più vicina: {name}",
+      familyMenu: "Famiglia di piante",
       searchButton: "Cerca ora",
       graftOnly: "Solo specie con dati di innesto",
       svgLabel: "Cladogramma interattivo. La base è in basso, il presente in alto. Trascinate per spostare, rotella o due dita per lo zoom.",

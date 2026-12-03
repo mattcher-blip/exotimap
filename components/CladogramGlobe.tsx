@@ -28,8 +28,6 @@ type Sphere = { lat: number; lon: number };
 const INITIAL: Camera = { yaw: 0, pitch: -0.48, zoom: 1 };
 const ZOOM_MIN = 0.68;
 const ZOOM_MAX = 2.55;
-const RIDE_MS = 3600;
-
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
@@ -266,7 +264,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       const step = (now: number) => {
         if (rideRef.current !== ride) return;
         if (startedAt === 0) startedAt = now;
-        const raw = Math.min(1, (now - startedAt) / RIDE_MS);
+        const raw = Math.min(1, (now - startedAt) / Math.min(6400, Math.max(3200, route.points.length * 14)));
         const t = raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) ** 2) / 2;
         const pos = pointAlong(ride.points, t);
         const sphere = sphereOf(pos.x, pos.y, modelRef.current);
@@ -509,7 +507,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
             {nodes.map((item) => {
               const depth = clamp((item.z + 0.25) / 1.25, 0, 1);
               const onPath = pathIds.has(item.node.id);
-              const active = item.node.id === selected;
+              const active = item.node.id === selected || item.node.id === streetId;
               const dot = (active ? 6.2 : 3.1 + depth * 2.4) * (0.82 + camera.zoom * 0.12);
               const taxon = taxonById(item.node.id);
               const taxonCommon = taxon ? commonName(taxon, locale) : item.node.common;

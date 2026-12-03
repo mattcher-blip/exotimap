@@ -3,6 +3,8 @@
  * Zeiten (`mya`) und Kurztexte dienen nur der Darstellung und sind gerundet.
  */
 
+import { EXTRA_NODES, FAMILY_REPARENT } from "@/lib/plantFamilies";
+
 export type TaxonRank =
   | "clade"
   | "family"
@@ -1993,7 +1995,7 @@ export const TAXA: TaxonRecord[] = [
     parentId: "eudicotyledoneae",
     commonNames: { de: "Asteriden", en: "asterids" },
     mya: 110,
-    summary: "Eine zweite große Linie der Eudikotylen. Hier ist sie nur mit den Lippenblütlern angedeutet.",
+    summary: "Eine zweite große Linie der Eudikotylen, vom Hartriegelartigen bis zu den Korbblütlern.",
   },
   {
     id: "lamiaceae",
@@ -2023,6 +2025,18 @@ export const TAXA: TaxonRecord[] = [
     summary: "Große Gattung der Lippenblütler mit Gewürz- und Zierpflanzen.",
   },
 ];
+
+for (const [id, parentId] of Object.entries(FAMILY_REPARENT)) {
+  const taxon = TAXA.find((item) => item.id === id);
+  if (taxon) taxon.parentId = parentId;
+}
+
+const seenTaxonIds = new Set(TAXA.map((taxon) => taxon.id));
+for (const extra of EXTRA_NODES) {
+  if (seenTaxonIds.has(extra.id)) continue;
+  seenTaxonIds.add(extra.id);
+  TAXA.push(extra);
+}
 
 /** Gerichtete Beispielbeziehungen. Edelreis → Unterlage. */
 export const GRAFTING: GraftingRelation[] = [
@@ -2144,6 +2158,46 @@ export const TAXON_INDEX = new Map(TAXA.map((taxon) => [taxon.id, taxon]));
 
 export function taxonById(id: string) {
   return TAXON_INDEX.get(id);
+}
+
+function editDistance(left: string, right: string) {
+  const rows = left.length + 1;
+  const cols = right.length + 1;
+  const grid = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
+  for (let row = 0; row < rows; row += 1) grid[row][0] = row;
+  for (let col = 0; col < cols; col += 1) grid[0][col] = col;
+  for (let row = 1; row < rows; row += 1) {
+    for (let col = 1; col < cols; col += 1) {
+      const cost = left[row - 1] === right[col - 1] ? 0 : 1;
+      grid[row][col] = Math.min(grid[row - 1][col] + 1, grid[row][col - 1] + 1, grid[row - 1][col - 1] + cost);
+    }
+  }
+  return grid[left.length][right.length];
+}
+
+export function resolveTaxonQuery(query: string): { taxon: TaxonRecord | null; exact: boolean } {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return { taxon: null, exact: false };
+  const hits = searchTaxa(query, 12);
+  if (hits.length > 0) {
+    const exact = hits.find((taxon) => {
+      const labels = [taxon.name, taxon.dwc?.scientificName, ...Object.values(taxon.commonNames ?? {})];
+      return labels.some((label) => label?.toLowerCase() === needle);
+    });
+    return { taxon: exact ?? hits[0], exact: Boolean(exact) };
+  }
+  let best: { taxon: TaxonRecord; dist: number } | null = null;
+  const limit = needle.length <= 4 ? 1 : 2;
+  for (const taxon of TAXA) {
+    const labels = [taxon.name, ...Object.values(taxon.commonNames ?? {})];
+    for (const label of labels) {
+      const value = label.toLowerCase();
+      if (Math.abs(value.length - needle.length) > 3) continue;
+      const dist = editDistance(needle, value);
+      if (dist <= limit && (!best || dist < best.dist)) best = { taxon, dist };
+    }
+  }
+  return { taxon: best?.taxon ?? null, exact: false };
 }
 
 export function searchTaxa(query: string, limit = 8) {
