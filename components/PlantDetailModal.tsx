@@ -16,6 +16,8 @@ import {
 } from "@/lib/cladogramData";
 
 type PortraitHit = { url: string; source: "Wikipedia" | "GBIF" };
+type DossierSectionId = "morphology" | "leaves" | "flowers" | "fruit" | "habitat" | "use" | "care";
+type DossierSection = { id: DossierSectionId; text: string };
 
 const portraitMemory = new Map<string, PortraitHit | null>();
 const portraitWaiters = new Map<string, Promise<PortraitHit | null>>();
@@ -174,6 +176,33 @@ export function TaxonPortrait({
   );
 }
 
+function useTaxonDossier(name: string, lang: string) {
+  const [sections, setSections] = useState<DossierSection[]>([]);
+  useEffect(() => {
+    if (!name) return;
+    let cancel = false;
+    fetch(`/api/taxon-dossier?name=${encodeURIComponent(name)}&lang=${encodeURIComponent(lang)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { sections?: DossierSection[] } | null) => {
+        if (cancel) return;
+        const allowed = new Set<DossierSectionId>(["morphology", "leaves", "flowers", "fruit", "habitat", "use", "care"]);
+        const next = Array.isArray(data?.sections)
+          ? data.sections.flatMap((item) =>
+              item && allowed.has(item.id) && typeof item.text === "string" ? [{ id: item.id, text: item.text }] : [],
+            )
+          : [];
+        setSections(next);
+      })
+      .catch(() => {
+        if (!cancel) setSections([]);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [lang, name]);
+  return sections;
+}
+
 function Section({ title, children }: { title: string; children: string }) {
   return (
     <section>
@@ -191,6 +220,7 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
   const accent = taxon ? familyColor(taxon.id) : null;
   const local = taxon ? taxonImage(taxon) : undefined;
   const remote = useTaxonPortrait(taxon?.name ?? "", Boolean(taxon && !local && PORTRAIT_RANKS.has(taxon.rank)));
+  const dossier = useTaxonDossier(taxon?.name ?? "", locale);
   const src = local || (!failed ? remote?.url : undefined);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -209,6 +239,16 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
   const growth = textByLang(locale, taxon.growthHabitByLang, taxon.growthHabit);
   const fruit = textByLang(locale, taxon.fruitNotesByLang, taxon.fruitNotes);
   const rank = t.ranks[taxon.rank] ?? taxon.cladeLabel ?? taxon.rank;
+  const names = [...new Set(Object.values(taxon.commonNames ?? {}).filter((item) => item && item !== taxon.name && item !== common))];
+  const sectionTitle: Record<DossierSectionId, string> = {
+    morphology: t.panel.morphology,
+    leaves: t.panel.leaves,
+    flowers: t.panel.flowers,
+    fruit: t.panel.fruit,
+    habitat: t.panel.habitat,
+    use: t.panel.use,
+    care: t.panel.care,
+  };
 
   return (
     <div
@@ -231,6 +271,9 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
               {taxon.name}
             </h2>
             {common !== taxon.name ? <p className="mt-1 text-sm text-muted">{common}</p> : null}
+            {taxon.dwc?.scientificNameAuthorship ? (
+              <p className="mt-1 text-sm text-muted">{taxon.dwc.scientificNameAuthorship}</p>
+            ) : null}
           </div>
           <button
             type="button"
@@ -275,18 +318,42 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
                   {lineage.map((item, index) => (
                     <span key={item.id}>
                       {index > 0 ? <span className="text-muted"> › </span> : null}
+                      <span className="text-muted">{t.ranks[item.rank] ?? item.rank} </span>
                       <span className={italicName(item.rank) ? "italic" : ""}>{item.name}</span>
                     </span>
                   ))}
                 </p>
               </section>
             ) : null}
+            {taxon.dwc?.taxonomicStatus ? (
+              <Section title={t.panel.dwcStatus}>
+                {taxon.dwc.taxonomicStatus === "accepted"
+                  ? t.panel.accepted
+                  : taxon.dwc.taxonomicStatus === "synonym"
+                    ? t.panel.synonym
+                    : taxon.dwc.taxonomicStatus}
+              </Section>
+            ) : null}
+            {names.length > 0 ? <Section title={t.panel.names}>{names.join(" · ")}</Section> : null}
+            {taxon.synonyms && taxon.synonyms.length > 0 ? (
+              <Section title={t.panel.synonyms}>{taxon.synonyms.join(", ")}</Section>
+            ) : null}
+            {taxon.mya > 0 ? <p className="text-sm text-muted">{t.panel.age.replace("{n}", String(taxon.mya))}</p> : null}
             {features ? <Section title={t.cladogram.features}>{features}</Section> : null}
             {growth ? <Section title={t.panel.growth}>{growth}</Section> : null}
             {taxon.origin ? <Section title={t.panel.origin}>{taxon.origin}</Section> : null}
             {fruit ? <Section title={t.panel.fruit}>{fruit}</Section> : null}
             {taxon.minTempC ? <Section title={t.panel.cold}>{taxon.minTempC}</Section> : null}
-            {taxon.graftingNotes ? <Section title={t.panel.graft}>{taxon.graftingNotes}</Section> : null}
+            {dossier.length > 0 ? (
+              <div className="space-y-4 border-t border-line pt-4">
+                {dossier.map((section) => (
+                  <Section key={section.id} title={sectionTitle[section.id]}>
+                    {section.text}
+                  </Section>
+                ))}
+                <p className="text-xs leading-relaxed text-muted">{t.panel.wikiSource}</p>
+              </div>
+            ) : null}
             <p className="text-xs leading-relaxed text-muted">{t.panel.disclaimer}</p>
           </div>
         </div>

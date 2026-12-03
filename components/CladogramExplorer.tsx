@@ -150,7 +150,7 @@ function viewFrame(model: CladogramModel, focusId: string, width: number, height
   const worldW = Math.max(1, maxX - minX);
   const worldH = Math.max(1, maxY - minY);
   const fitK = Math.min((width - padX * 2) / worldW, (height - padTop - padBottom) / worldH);
-  const readableK = 1240 / Math.max(220, model.leafGap);
+  const readableK = 4960 / Math.max(220, model.leafGap);
   const k = clamp(Math.max(fitK, readableK), MIN_K, 2.4);
   const anchor = model.nodes.find((node) => node.id === focusId);
   return {
@@ -933,7 +933,7 @@ export function CladogramExplorer() {
     if (!tipRoom && !branchRoom) return [];
     const common = commonName(record, locale);
     const extraLine = node.tip && common !== record.name && gap >= 380;
-    const size = node.tip ? clamp(gap * 0.22, 48, 640) : clamp(26 + view.k * 14, 28, 72);
+    const size = node.tip ? clamp(gap * 0.055, 48, 640) : clamp(26 + view.k * 14, 28, 72);
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
     const labeled = visibleLabels.has(node.id);

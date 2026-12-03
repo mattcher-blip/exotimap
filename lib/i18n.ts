@@ -184,6 +184,13 @@ export type Dictionary = {
     growth: string;
     cold: string;
     fruit: string;
+    morphology: string;
+    leaves: string;
+    flowers: string;
+    habitat: string;
+    use: string;
+    care: string;
+    wikiSource: string;
     living: string;
     age: string;
     empty: string;
@@ -489,6 +496,13 @@ function de(): Dictionary {
       growth: "Wuchs",
       cold: "Kältetoleranz",
       fruit: "Frucht und Samen",
+      morphology: "Morphologie und Wuchs",
+      leaves: "Blätter",
+      flowers: "Blüten",
+      habitat: "Habitat, Klima und Standort",
+      use: "Nutzung",
+      care: "Pflege",
+      wikiSource: "Text aus Wikipedia, der Sprache der Ansicht folgend.",
       living: "Heute lebende Gruppe",
       age: "vor rund {n} Mio. Jahren",
       empty: "Für diesen Knoten sind noch keine weiteren Angaben hinterlegt.",
@@ -893,6 +907,13 @@ function en(): Dictionary {
       growth: "Growth",
       cold: "Cold tolerance",
       fruit: "Fruit and seed",
+      morphology: "Morphology and growth",
+      leaves: "Leaves",
+      flowers: "Flowers",
+      habitat: "Habitat, climate and site",
+      use: "Use",
+      care: "Care",
+      wikiSource: "Text from Wikipedia, following the language of the view.",
       living: "Living group",
       age: "about {n} million years ago",
       empty: "No further notes are stored for this node yet.",
@@ -1190,6 +1211,13 @@ function pt(): Dictionary {
       growth: "Porte",
       cold: "Tolerância ao frio",
       fruit: "Fruto e semente",
+      morphology: "Morfologia e porte",
+      leaves: "Folhas",
+      flowers: "Flores",
+      habitat: "Habitat, clima e local",
+      use: "Uso",
+      care: "Cultivo",
+      wikiSource: "Texto da Wikipédia, na língua da vista.",
       living: "Grupo vivente",
       age: "há cerca de {n} milhões de anos",
       empty: "Ainda não há mais dados para este nó.",
@@ -1487,6 +1515,13 @@ function es(): Dictionary {
       growth: "Porte",
       cold: "Tolerancia al frío",
       fruit: "Fruto y semilla",
+      morphology: "Morfología y porte",
+      leaves: "Hojas",
+      flowers: "Flores",
+      habitat: "Hábitat, clima y sitio",
+      use: "Uso",
+      care: "Cultivo",
+      wikiSource: "Texto de Wikipedia, en el idioma de la vista.",
       living: "Grupo viviente",
       age: "hace unos {n} millones de años",
       empty: "Todavía no hay más datos para este nodo.",
@@ -1784,6 +1819,13 @@ function fr(): Dictionary {
       growth: "Port",
       cold: "Tolérance au froid",
       fruit: "Fruit et graine",
+      morphology: "Morphologie et port",
+      leaves: "Feuilles",
+      flowers: "Fleurs",
+      habitat: "Habitat, climat et site",
+      use: "Usage",
+      care: "Culture",
+      wikiSource: "Texte de Wikipédia, dans la langue de la vue.",
       living: "Groupe vivant",
       age: "il y a environ {n} millions d’années",
       empty: "Aucune autre indication n’est encore enregistrée pour ce nœud.",
@@ -2081,6 +2123,13 @@ function it(): Dictionary {
       growth: "Portamento",
       cold: "Tolleranza al freddo",
       fruit: "Frutto e seme",
+      morphology: "Morfologia e portamento",
+      leaves: "Foglie",
+      flowers: "Fiori",
+      habitat: "Habitat, clima e sito",
+      use: "Uso",
+      care: "Coltura",
+      wikiSource: "Testo da Wikipedia, nella lingua della vista.",
       living: "Gruppo vivente",
       age: "circa {n} milioni di anni fa",
       empty: "Per questo nodo non sono ancora registrati altri dati.",

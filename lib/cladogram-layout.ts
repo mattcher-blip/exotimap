@@ -52,8 +52,8 @@ const RECENT_MYA = 80;
 const DEEP_FRACTION = 0.36;
 
 function leafGapFor(leafCount: number) {
-  const base = 1680;
-  const extra = Math.round(Math.min(240, leafCount / 3));
+  const base = 6720;
+  const extra = Math.round(Math.min(960, (leafCount / 3) * 4));
   return base + extra;
 }
 
