@@ -6,6 +6,7 @@ import { usePrefs } from "@/components/Preferences";
 import { commonName, italicName, resolveTaxonQuery, searchTaxa, TAXA, taxonById, taxonCue, type UiLang } from "@/lib/cladogramData";
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
+  descendantIds,
   isCollapsible,
   labelPriority,
   layoutTree,
@@ -895,6 +896,9 @@ export function CladogramExplorer() {
   const quietEdges = model.edges.filter((edge) => !pathIds.has(edge.targetId));
   const focusEdges = model.edges.filter((edge) => pathIds.has(edge.targetId));
   const streetMode = Boolean(streetId);
+  const onwardIds = useMemo(() => descendantIds(model.nodes, streetId), [model.nodes, streetId]);
+  const onwardEdges = streetMode ? quietEdges.filter((edge) => onwardIds.has(edge.targetId)) : [];
+  const backgroundEdges = streetMode ? quietEdges.filter((edge) => !onwardIds.has(edge.targetId)) : quietEdges;
   const orderedNodes = [...model.nodes].sort((a, b) => Number(a.tip) - Number(b.tip));
   const treePortraits = orderedNodes.flatMap((node) => {
     const record = taxonById(node.id);
@@ -947,7 +951,7 @@ export function CladogramExplorer() {
   const focusStroke = 2.15 / view.k;
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-cream text-ink">
+    <div className="flex h-dvh max-h-dvh w-full min-w-0 max-w-full flex-col overflow-x-clip overflow-y-hidden bg-cream text-ink">
       <SiteHeader
         search={
           <div className="w-full min-w-0 max-w-full">
@@ -1042,9 +1046,9 @@ export function CladogramExplorer() {
         }
       />
 
-      <div className="relative min-h-0 flex-1">
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-2 sm:p-3">
-          <div className="pointer-events-auto">
+      <div className="relative min-h-0 w-full min-w-0 max-w-full flex-1 overflow-x-clip">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex w-full min-w-0 max-w-full items-start justify-between gap-2 overflow-x-clip p-2 sm:p-3">
+          <div className="pointer-events-auto min-w-0">
             <ViewSwitch mode={mode} onChange={changeMode} labels={t.cladogram} />
           </div>
           <div className={`pointer-events-auto ${selectedTaxon ? "sm:mr-[24.25rem]" : ""}`}>
@@ -1078,14 +1082,14 @@ export function CladogramExplorer() {
         {mode === "tree" ? (
         <div
           ref={frameRef}
-          className={`relative h-full w-full overflow-hidden touch-none select-none ${grabbing ? "cursor-grabbing" : "cursor-grab"} ${ready ? "opacity-100" : "opacity-0"}`}
+          className={`relative h-full w-full min-w-0 max-w-full touch-none overflow-x-clip overflow-y-hidden select-none ${grabbing ? "cursor-grabbing" : "cursor-grab"} ${ready ? "opacity-100" : "opacity-0"}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endPointer}
           onPointerCancel={endPointer}
         >
           <svg
-            className="h-full w-full"
+            className="block h-full w-full max-w-full overflow-hidden"
             role="application"
             aria-label={t.cladogram.svgLabel}
           >
@@ -1115,12 +1119,22 @@ export function CladogramExplorer() {
                 </g>
               ))}
 
-              {quietEdges.map((edge) => (
+              {backgroundEdges.map((edge) => (
                 <path
                   key={edge.id}
                   d={edge.d}
                   fill="none"
                   stroke={streetMode ? "var(--chart-line-dim)" : (familyColor(edge.targetId) ?? "var(--chart-line)")}
+                  strokeWidth={stroke}
+                  strokeLinejoin="round"
+                />
+              ))}
+              {onwardEdges.map((edge) => (
+                <path
+                  key={edge.id}
+                  d={edge.d}
+                  fill="none"
+                  stroke="var(--chart-street)"
                   strokeWidth={stroke}
                   strokeLinejoin="round"
                 />
@@ -1148,7 +1162,7 @@ export function CladogramExplorer() {
                 const hit = Math.min(18, Math.max(8, model.leafGap * view.k * 0.42)) / view.k;
                 const dot = (active ? 6.5 : 4.6) / view.k;
                 const labelFill = streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-label)";
-                const dim = streetMode && !onPath;
+                const dim = streetMode && !onPath && !onwardIds.has(node.id);
                 const badge =
                   node.collapsed && node.hiddenSpecies > 0
                     ? fill(t.cladogram.species, { n: node.hiddenSpecies })
@@ -1268,7 +1282,7 @@ export function CladogramExplorer() {
             </g>
           </svg>
           {treePortraits.length > 0 || visibleChips.length > 0 ? (
-            <div className="pointer-events-none absolute inset-0 z-20">
+            <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
               {treePortraits.map((item) => (
                 <div key={item.id} className="absolute" style={{ left: item.left, top: item.top }}>
                   <TaxonPortrait
@@ -1355,7 +1369,7 @@ export function CladogramExplorer() {
           </div>
         ) : null}
 
-        <div className={`pointer-events-auto absolute inset-x-0 bottom-3 z-30 flex justify-center px-3 ${selectedTaxon ? "sm:pr-[24rem]" : ""}`}>
+        <div className={`pointer-events-auto absolute inset-x-0 bottom-3 z-30 flex w-full min-w-0 max-w-full justify-center overflow-x-clip px-3 ${selectedTaxon ? "sm:pr-[24rem]" : ""}`}>
           <div ref={familyListRef} className="w-full max-w-xs">
             {familyOpen ? (
               <div

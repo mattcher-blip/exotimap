@@ -54,6 +54,12 @@
   --font-serif: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 body {
   background:
     radial-gradient(880px 420px at 0% -8%, color-mix(in srgb, var(--leaf) 18%, transparent), transparent 62%),

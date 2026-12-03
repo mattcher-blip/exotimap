@@ -304,6 +304,27 @@ export function pointAlong(points: Point[], t: number): Point {
   return points[points.length - 1];
 }
 
+/** Nachkommen eines Knotens, ohne den Knoten selbst. */
+export function descendantIds(nodes: { id: string; parentId: string | null }[], rootId: string | null) {
+  const children = new Map<string, string[]>();
+  for (const node of nodes) {
+    if (!node.parentId) continue;
+    const list = children.get(node.parentId);
+    if (list) list.push(node.id);
+    else children.set(node.parentId, [node.id]);
+  }
+  const ids = new Set<string>();
+  if (!rootId) return ids;
+  const stack = [...(children.get(rootId) ?? [])];
+  while (stack.length > 0) {
+    const id = stack.pop();
+    if (!id || ids.has(id)) continue;
+    ids.add(id);
+    for (const child of children.get(id) ?? []) stack.push(child);
+  }
+  return ids;
+}
+
 export function streetRoute(model: CladogramModel, targetId: string) {
   const byId = new Map(model.nodes.map((node) => [node.id, node]));
   const lineage = lineageOf(targetId);

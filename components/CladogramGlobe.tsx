@@ -6,6 +6,7 @@ import { TaxonPortrait } from "@/components/PlantDetailModal";
 import { familyColor } from "@/lib/familyColor";
 import { fill } from "@/lib/i18n";
 import {
+  descendantIds,
   isCollapsible,
   labelPriority,
   pointAlong,
@@ -97,7 +98,7 @@ function animateCamera(
   setFrame(requestAnimationFrame(step));
 }
 
-type Run = { d: string; z: number; street: boolean; color: string | null };
+type Run = { d: string; z: number; street: boolean; onward: boolean; color: string | null };
 
 function buildRuns(
   points: Point[],
@@ -126,7 +127,7 @@ function buildRuns(
     }
     const d = current.map((sample, index) => `${index === 0 ? "M" : "L"} ${sample.sx.toFixed(1)} ${sample.sy.toFixed(1)}`).join(" ");
     const z = current.reduce((sum, sample) => sum + sample.z, 0) / current.length;
-    runs.push({ d, z, street, color: null });
+    runs.push({ d, z, street, onward: false, color: null });
     current = [];
   };
   for (const sample of samples) {
@@ -346,11 +347,13 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   }, []);
 
   const streetMode = Boolean(streetId);
+  const onwardIds = useMemo(() => descendantIds(model.nodes, streetId), [model.nodes, streetId]);
   const runs = size.w
     ? model.edges.flatMap((edge) =>
         buildRuns(edge.points, model, camera, project, pathIds.has(edge.targetId)).map((run) => ({
           ...run,
           color: familyColor(edge.targetId),
+          onward: onwardIds.has(edge.targetId),
         })),
       )
     : [];
@@ -494,7 +497,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   return (
     <div
       ref={hostRef}
-      className="relative h-full w-full overflow-hidden touch-none select-none"
+      className="relative h-full w-full min-w-0 max-w-full touch-none overflow-x-clip overflow-y-hidden select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -541,9 +544,17 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                   key={`e-${index}`}
                   d={run.d}
                   fill="none"
-                  stroke={run.street ? "var(--chart-gold)" : streetMode ? "var(--chart-line-dim)" : (run.color ?? "var(--chart-line)")}
-                  strokeWidth={run.street ? 2.2 : 1.15}
-                  strokeOpacity={streetMode && !run.street ? 0.45 : 0.4 + run.z * 0.6}
+                  stroke={
+                    run.onward && streetMode
+                      ? "var(--chart-street)"
+                      : run.street
+                        ? "var(--chart-gold)"
+                        : streetMode
+                          ? "var(--chart-line-dim)"
+                          : (run.color ?? "var(--chart-line)")
+                  }
+                  strokeWidth={1.15}
+                  strokeOpacity={streetMode && !run.street && !run.onward ? 0.45 : 0.4 + run.z * 0.6}
                   strokeLinejoin="round"
                 />
               ),
@@ -567,7 +578,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                   ? taxonCue(taxon, locale)
                   : undefined;
               const cue = rawCue && rawCue.length > 28 ? `${rawCue.slice(0, 26).trimEnd()}…` : rawCue;
-              const quiet = streetMode && !onPath;
+              const quiet = streetMode && !onPath && !onwardIds.has(item.node.id);
               return (
                 <g key={item.node.id} opacity={quiet ? 0.22 + depth * 0.18 : 0.16 + depth * 0.84}>
                   <circle
