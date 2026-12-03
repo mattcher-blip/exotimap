@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
-import { commonName, italicName, resolveTaxonQuery, searchTaxa, TAXA, taxonById, taxonCue, textByLang, type UiLang } from "@/lib/cladogramData";
+import { commonName, italicName, resolveTaxonQuery, searchTaxa, TAXA, taxonById, taxonCue, type UiLang } from "@/lib/cladogramData";
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
   isCollapsible,
@@ -27,7 +27,7 @@ type View = { x: number; y: number; k: number };
 
 const START_FAMILY = "myrtaceae";
 const MIN_K = 0.08;
-const MAX_K = 12;
+const MAX_K = 48;
 const INITIAL_VIEW: View = { x: 0, y: 0, k: 0.3 };
 
 type ActiveRide = {
@@ -149,7 +149,7 @@ function viewFrame(model: CladogramModel, focusId: string, width: number, height
   const worldW = Math.max(1, maxX - minX);
   const worldH = Math.max(1, maxY - minY);
   const fitK = Math.min((width - padX * 2) / worldW, (height - padTop - padBottom) / worldH);
-  const readableK = 320 / Math.max(220, model.leafGap);
+  const readableK = 520 / Math.max(220, model.leafGap);
   const k = clamp(Math.max(fitK, readableK), MIN_K, 2.4);
   const anchor = model.nodes.find((node) => node.id === focusId);
   return {
@@ -691,10 +691,11 @@ export function CladogramExplorer() {
       if (pinchRef.current) {
         const previous = localPoint(pinchRef.current.cx, pinchRef.current.cy);
         const zoomed = zoomAt(origin.x, origin.y, viewRef.current.k * (dist / pinchRef.current.dist), viewRef.current);
+        const pan = 1 / Math.max(1, zoomed.k);
         commit({
           k: zoomed.k,
-          x: zoomed.x + (origin.x - previous.x),
-          y: zoomed.y + (origin.y - previous.y),
+          x: zoomed.x + (origin.x - previous.x) * pan,
+          y: zoomed.y + (origin.y - previous.y) * pan,
         });
       }
       pinchRef.current = { dist, cx, cy };
@@ -714,10 +715,11 @@ export function CladogramExplorer() {
     if (drag.dist > 5) drag.moved = true;
     if (drag.moved && rideRef.current) rideRef.current.follow = false;
     if (!drag.moved && drag.nodeId) return;
+    const pan = 1 / Math.max(1, viewRef.current.k);
     commit({
       ...viewRef.current,
-      x: viewRef.current.x + dx,
-      y: viewRef.current.y + dy,
+      x: viewRef.current.x + dx * pan,
+      y: viewRef.current.y + dy * pan,
     });
     setGrabbing(true);
   }
@@ -905,7 +907,9 @@ export function CladogramExplorer() {
       view.k >= 0.9 &&
       (record.rank === "family" || record.rank === "subfamily" || record.rank === "genus");
     if (!tipRoom && !branchRoom) return [];
-    const size = node.tip ? clamp(gap * 0.3, 40, 136) : clamp(26 + view.k * 14, 28, 72);
+    const common = commonName(record, locale);
+    const extraLine = node.tip && common !== record.name && gap >= 380;
+    const size = node.tip ? clamp(gap * 0.5, 44, 640) : clamp(26 + view.k * 14, 28, 72);
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
     const labeled = visibleLabels.has(node.id);
@@ -917,24 +921,26 @@ export function CladogramExplorer() {
         caption: node.tip && !labeled ? node.name : undefined,
         label: `${t.cladogram.portrait}: ${node.name}`,
         left: sx - size / 2,
-        top: node.tip ? sy - size - (labeled ? 48 : 16) : sy - size - 10,
+        top: node.tip ? sy - size - (labeled ? (extraLine ? 68 : 42) : 12) : sy - size - 10,
       },
     ];
   });
   const traitChips = orderedNodes.flatMap((node) => {
     const record = taxonById(node.id);
-    if (!record) return [];
-    const raw = view.k >= 1.02 ? taxonCue(record, locale) : view.k >= 0.4 ? textByLang(locale, record.markByLang, record.mark) : undefined;
+    const gap = model.leafGap * view.k;
+    if (!record || gap < 560) return [];
+    const raw = taxonCue(record, locale);
     if (!raw) return [];
-    const text = raw.length > 36 ? `${raw.slice(0, 34).trimEnd()}…` : raw;
+    const text = raw.length > 28 ? `${raw.slice(0, 26).trimEnd()}…` : raw;
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
-    return [{ id: node.id, text, x: sx, y: node.tip ? sy + 16 : sy - 22 }];
+    return [{ id: node.id, text, x: sx, y: node.tip ? sy + 18 : sy - 28 }];
   });
-  const placedChips: { x: number; y: number }[] = [];
+  const placedChips: { x: number; y: number; width: number }[] = [];
   const visibleChips = traitChips.filter((chip) => {
-    if (placedChips.some((spot) => Math.abs(spot.y - chip.y) < 22 && Math.abs(spot.x - chip.x) < Math.max(150, chip.text.length * 6.4))) return false;
-    placedChips.push(chip);
+    const width = Math.max(96, chip.text.length * 6.6);
+    if (placedChips.some((spot) => Math.abs(spot.y - chip.y) < 24 && Math.abs(spot.x - chip.x) < (spot.width + width) / 2 + 18)) return false;
+    placedChips.push({ x: chip.x, y: chip.y, width });
     return true;
   });
   const stroke = 1.35 / view.k;
@@ -1137,7 +1143,7 @@ export function CladogramExplorer() {
                 const show = visibleLabels.has(node.id);
                 const record = taxonById(node.id);
                 const common = record ? commonName(record, locale) : node.common;
-                const showCommon = common !== node.name && view.k >= 1.45;
+                const showCommon = common !== node.name && model.leafGap * view.k >= 380;
                 const italic = italicName(node.rank);
                 const hit = Math.min(18, Math.max(8, model.leafGap * view.k * 0.42)) / view.k;
                 const dot = (active ? 6.5 : 4.6) / view.k;
@@ -1198,7 +1204,7 @@ export function CladogramExplorer() {
                       <g transform={`translate(${node.x} ${node.y}) scale(${1 / view.k})`}>
                         <text
                           x={node.tip ? 0 : 14}
-                          y={node.tip ? (showCommon ? -30 : -16) : showCommon ? -16 : -4}
+                          y={node.tip ? (showCommon ? -42 : -20) : showCommon ? -18 : -4}
                           textAnchor={node.tip ? "middle" : "start"}
                           fill={labelFill}
                           fontSize="14"
@@ -1210,7 +1216,7 @@ export function CladogramExplorer() {
                         {showCommon ? (
                           <text
                             x={node.tip ? 0 : 14}
-                            y={node.tip ? -14 : 2}
+                            y={node.tip ? -22 : 0}
                             textAnchor={node.tip ? "middle" : "start"}
                             fill="var(--chart-muted)"
                             fontSize="12"

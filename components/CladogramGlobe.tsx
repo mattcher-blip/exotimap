@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { commonName, italicName, taxonById, taxonCue, textByLang, type UiLang } from "@/lib/cladogramData";
+import { commonName, italicName, taxonById, taxonCue, type UiLang } from "@/lib/cladogramData";
 import { TaxonPortrait } from "@/components/PlantDetailModal";
 import { familyColor } from "@/lib/familyColor";
 import { fill } from "@/lib/i18n";
@@ -29,7 +29,7 @@ type Sphere = { lat: number; lon: number };
 
 const INITIAL: Camera = { yaw: 0, pitch: -0.48, zoom: 1 };
 const ZOOM_MIN = 0.68;
-const ZOOM_MAX = 7.5;
+const ZOOM_MAX = 22;
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
@@ -397,11 +397,11 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     const spots: { sx: number; sy: number }[] = [];
     const ranked = [...nodes].filter((item) => item.node.tip && item.z > 0.48).sort((a, b) => b.z - a.z);
     for (const item of ranked) {
-      const size = clamp(18 + camera.zoom * 16, 28, 68);
+      const size = clamp(22 + camera.zoom * 14, 28, 240);
       if (Math.hypot(item.sx - cx, item.sy - cy) > radius - size) continue;
       if (spots.some((spot) => Math.hypot(spot.sx - item.sx, spot.sy - item.sy) < size + 22)) continue;
       spots.push({ sx: item.sx, sy: item.sy });
-      portraits.push({ id: item.node.id, sx: item.sx - size / 2, sy: item.sy - size - 36, size });
+      portraits.push({ id: item.node.id, sx: item.sx - size / 2, sy: item.sy - size - 56, size });
     }
   }
 
@@ -460,11 +460,14 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     if (drag.dist > 5) drag.moved = true;
     if (!drag.moved) return;
     if (rideRef.current) rideRef.current.follow = false;
-    setCamera((current) => ({
-      ...current,
-      yaw: current.yaw + dx * 0.0075,
-      pitch: clamp(current.pitch + dy * 0.006, -1.2, 1.05),
-    }));
+    setCamera((current) => {
+      const pan = 1 / Math.max(1, current.zoom);
+      return {
+        ...current,
+        yaw: current.yaw + dx * 0.0075 * pan,
+        pitch: clamp(current.pitch + dy * 0.006 * pan, -1.2, 1.05),
+      };
+    });
   }
 
   function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
@@ -552,7 +555,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
               const dot = (active ? 6.2 : 3.1 + depth * 2.4) * (0.82 + camera.zoom * 0.12);
               const taxon = taxonById(item.node.id);
               const taxonCommon = taxon ? commonName(taxon, locale) : item.node.common;
-              const showCommon = labels.has(item.node.id) && taxonCommon !== item.node.name && camera.zoom > 2.4 && item.z > 0.62;
+              const showCommon = labels.has(item.node.id) && taxonCommon !== item.node.name && camera.zoom >= 4.2 && item.z > 0.62;
               const badge =
                 item.node.collapsed && item.node.hiddenSpecies > 0
                   ? fill(species, { n: item.node.hiddenSpecies })
@@ -560,14 +563,10 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                     ? fill(groups, { n: item.node.hiddenTips })
                     : "";
               const rawCue =
-                taxon && labels.has(item.node.id) && !badge
-                  ? camera.zoom >= 1.9
-                    ? taxonCue(taxon, locale)
-                    : camera.zoom >= 1.55
-                      ? textByLang(locale, taxon.markByLang, taxon.mark)
-                      : undefined
+                taxon && labels.has(item.node.id) && !badge && camera.zoom >= 6.5
+                  ? taxonCue(taxon, locale)
                   : undefined;
-              const cue = rawCue && rawCue.length > 32 ? `${rawCue.slice(0, 30).trimEnd()}…` : rawCue;
+              const cue = rawCue && rawCue.length > 28 ? `${rawCue.slice(0, 26).trimEnd()}…` : rawCue;
               const quiet = streetMode && !onPath;
               return (
                 <g key={item.node.id} opacity={quiet ? 0.22 + depth * 0.18 : 0.16 + depth * 0.84}>
@@ -583,7 +582,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                     <g>
                       <text
                         x={item.sx}
-                        y={item.sy - dot - (showCommon ? 16 : 6)}
+                        y={item.sy - dot - (showCommon ? 28 : 8)}
                         textAnchor="middle"
                         fill={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-label)"}
                         fontSize={item.z > 0.72 ? 13 : 11}
@@ -596,7 +595,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                       {showCommon ? (
                         <text
                           x={item.sx}
-                          y={item.sy - dot - 4}
+                          y={item.sy - dot - 10}
                           textAnchor="middle"
                           fill="var(--chart-muted)"
                           fontSize={11}
@@ -608,7 +607,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                       {cue ? (
                         <text
                           x={item.sx}
-                          y={item.sy + dot + 14}
+                          y={item.sy + dot + 18}
                           textAnchor="middle"
                           fill="var(--chart-muted)"
                           fontSize={10}
