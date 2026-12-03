@@ -2,41 +2,12 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { LeafMark } from "@/components/LeafMark";
 import { LocaleControls, usePrefs } from "@/components/Preferences";
-
-function ArrowLeft() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-      <path
-        d="M19 12H5M11 6l-6 6 6 6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 export function SiteHeader({ search }: { search?: ReactNode } = {}) {
   const { locale, t } = usePrefs();
   const homeHref = `/?lang=${locale}`;
-  const pathname = usePathname();
-  const onCladogram = pathname === "/kladogramm";
-  const onHome = pathname === "/";
-  const homeLink = onCladogram ? (
-    <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest transition-colors hover:text-leaf">
-      <ArrowLeft />
-      {t.nav.home}
-    </Link>
-  ) : (
-    <Link href="/kladogramm" className="text-sm font-semibold text-forest transition-colors hover:text-leaf">
-      {t.nav.cladogram}
-    </Link>
-  );
 
   if (search) {
     return (
@@ -66,12 +37,7 @@ export function SiteHeader({ search }: { search?: ReactNode } = {}) {
           <span className="truncate text-xl font-semibold tracking-tight">exotimap</span>
         </Link>
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-          <LocaleControls id={onCladogram ? "cladogram-lang" : "site-lang"} />
-          {onHome ? null : (
-            <nav aria-label={t.nav.main} className="shrink-0">
-              {homeLink}
-            </nav>
-          )}
+          <LocaleControls id="site-lang" />
         </div>
       </div>
     </header>
