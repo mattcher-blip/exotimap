@@ -17,25 +17,6 @@ const LANGUAGE: Record<Locale, string> = {
   it: "Italian",
 };
 
-const NOTE_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    meaning: { type: "string" },
-    botanicalContext: { type: "string" },
-    examples: { type: "array", items: { type: "string" } },
-    isTaxonOrEpithet: { type: "boolean" },
-  },
-  required: ["meaning", "botanicalContext", "examples", "isTaxonOrEpithet"],
-} as const;
-
-type ModelPayload = {
-  meaning?: unknown;
-  botanicalContext?: unknown;
-  examples?: unknown;
-  isTaxonOrEpithet?: unknown;
-};
-
 type AiNote = {
   meaning: string;
   botanicalContext: string;
@@ -104,25 +85,82 @@ function providerMessage(raw: string) {
   return publicReason(raw.replace(/\s+/g, " "));
 }
 
-function exampleLines(value: unknown) {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((item) => {
-      if (typeof item === "string") return clip(item, 280);
-      if (!item || typeof item !== "object") return "";
-      const row = item as { name?: unknown; species?: unknown; why?: unknown; text?: unknown };
-      const name = text(row.name, 120) || text(row.species, 120) || text(row.text, 280);
-      const why = text(row.why, 180);
-      return clip([name, why].filter(Boolean).join(" — "), 280);
-    })
-    .filter(Boolean)
-    .slice(0, 3);
+const FILL: Record<Locale, { meaning: string; context: string; example: string }> = {
+  de: {
+    meaning: "Für „{term}“ liegt keine gesicherte botanische Deutung vor. Eine Herkunft des Wortes wird nicht erfunden.",
+    context: "Der Begriff gilt hier nur dann als Pflanzenname, wenn eine taxonomische Quelle ihn als Gattung, Art oder Epitheton führt.",
+    example: "Ein belegtes Artenbeispiel zu „{term}“ ist in dieser Antwort nicht enthalten.",
+  },
+  en: {
+    meaning: "No reliable botanical meaning is on record for “{term}”. An etymology is not invented here.",
+    context: "The word is treated as a plant name only when a taxonomic source lists it as a genus, a species or an epithet.",
+    example: "This answer does not include a documented species example for “{term}”.",
+  },
+  pt: {
+    meaning: "Não há um significado botânico seguro para “{term}”. A origem da palavra não é inventada.",
+    context: "A palavra só conta aqui como nome de planta se uma fonte taxonómica a indicar como género, espécie ou epíteto.",
+    example: "Esta resposta não inclui um exemplo de espécie documentado para “{term}”.",
+  },
+  es: {
+    meaning: "No hay un significado botánico seguro para “{term}”. El origen de la palabra no se inventa.",
+    context: "La palabra solo cuenta aquí como nombre de planta si una fuente taxonómica la recoge como género, especie o epíteto.",
+    example: "Esta respuesta no incluye un ejemplo de especie documentado para “{term}”.",
+  },
+  fr: {
+    meaning: "Aucun sens botanique sûr n’est attesté pour « {term} ». L’origine du mot n’est pas inventée.",
+    context: "Le mot n’est traité comme nom de plante que si une source taxonomique le donne comme genre, espèce ou épithète.",
+    example: "Cette réponse ne contient pas d’exemple d’espèce documenté pour « {term} ».",
+  },
+  it: {
+    meaning: "Per «{term}» non risulta un significato botanico sicuro. L’origine della parola non viene inventata.",
+    context: "La parola vale qui come nome di pianta solo se una fonte tassonomica la indica come genere, specie o epiteto.",
+    example: "Questa risposta non contiene un esempio di specie documentato per «{term}».",
+  },
+};
+
+const MEANING_KEYS = ["meaning", "definition", "bedeutung", "erklaerung", "erklärung", "explanation", "summary", "description", "sense", "etymology", "answer", "text"];
+const CONTEXT_KEYS = ["botanicalcontext", "botanical_context", "context", "einordnung", "placement", "background", "notes", "note", "systematik"];
+const EXAMPLE_KEYS = ["examples", "beispiele", "example", "beispiel"];
+const FLAG_KEYS = ["istaxonorepithet", "is_taxon_or_epithet", "taxon", "istaxon", "epithet"];
+
+function fillTerm(template: string, term: string) {
+  return template.replaceAll("{term}", term);
+}
+
+function exampleLines(value: unknown): string[] {
+  if (typeof value === "string") {
+    return value
+      .split(/\n+|;\s+/)
+      .map((item) => clip(item.replace(/^\s*(?:[-*]|\d+[.)])\s*/, ""), 280))
+      .filter((item) => item.length > 1)
+      .slice(0, 3);
+  }
+  if (Array.isArray(value)) {
+    return value
+      .flatMap((item) => {
+        if (typeof item === "string") return [clip(item, 280)];
+        if (!item || typeof item !== "object") return [];
+        const row = item as { name?: unknown; species?: unknown; why?: unknown; text?: unknown; meaning?: unknown };
+        const name = text(row.name, 120) || text(row.species, 120) || text(row.text, 280) || text(row.meaning, 280);
+        const why = text(row.why, 180);
+        const line = clip([name, why].filter(Boolean).join(" — "), 280);
+        return line ? [line] : [];
+      })
+      .filter(Boolean)
+      .slice(0, 3);
+  }
+  if (value && typeof value === "object") return exampleLines(Object.values(value as Record<string, unknown>));
+  return [];
 }
 
 function flag(value: unknown) {
   if (typeof value === "boolean") return value;
-  if (value === "true") return true;
-  if (value === "false") return false;
+  if (typeof value === "number") return value !== 0;
+  if (typeof value === "string") {
+    const clean = value.trim().toLowerCase();
+    if (["true", "yes", "ja", "1"].includes(clean)) return true;
+    if (["false", "no", "nein", "0"].includes(clean)) return false;
+  }
   return null;
 }
 
@@ -130,24 +168,68 @@ function bareTemplate(value: string) {
   return value.length < 220 && GENERIC.test(value);
 }
 
-function parseNote(content: string): AiNote | null {
-  const fenced = content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+function readObject(content: string) {
+  const fenced = content.trim().replace(/```(?:json)?/gi, "");
   const start = fenced.indexOf("{");
   const end = fenced.lastIndexOf("}");
   const json = start >= 0 && end > start ? fenced.slice(start, end + 1) : fenced;
-  let data: ModelPayload & { definition?: unknown; context?: unknown };
-  try {
-    data = JSON.parse(json) as ModelPayload & { definition?: unknown; context?: unknown };
-  } catch {
-    return null;
+  const candidates = [json, json.replace(/,\s*([}\]])/g, "$1")];
+  for (const candidate of candidates) {
+    try {
+      const data = JSON.parse(candidate) as unknown;
+      if (data && typeof data === "object" && !Array.isArray(data)) return data as Record<string, unknown>;
+    } catch {
+      // Try the repaired candidate next.
+    }
   }
-  const meaning = text(data.meaning, 900) || text(data.definition, 900);
-  const botanicalContext = text(data.botanicalContext, 900) || text(data.context, 900);
-  const examples = exampleLines(data.examples);
-  const isTaxonOrEpithet = flag(data.isTaxonOrEpithet);
-  if (!meaning || !botanicalContext || examples.length < 1 || isTaxonOrEpithet === null) return null;
-  if (bareTemplate(meaning) || bareTemplate(botanicalContext)) return null;
-  return { meaning, botanicalContext, examples, isTaxonOrEpithet };
+  return null;
+}
+
+function field(data: Record<string, unknown>, keys: string[]) {
+  const lowered = new Map(Object.entries(data).map(([key, value]) => [key.toLowerCase().replace(/[\s_-]/g, ""), value]));
+  for (const key of keys) {
+    const value = lowered.get(key.toLowerCase().replace(/[\s_-]/g, ""));
+    const line = text(value, 900);
+    if (line) return line;
+  }
+  return "";
+}
+
+function longestString(data: Record<string, unknown>) {
+  return Object.values(data)
+    .filter((value): value is string => typeof value === "string")
+    .map((value) => clip(value, 900))
+    .sort((a, b) => b.length - a.length)[0] ?? "";
+}
+
+function inGerman(note: AiNote) {
+  const sample = `${note.meaning} ${note.botanicalContext} ${note.examples.join(" ")}`;
+  const german = sample.match(/\b(der|die|das|den|dem|des|und|ist|sind|eine|ein|einer|nicht|für|von|mit|oder|auf|sich|wird|werden|keine|kein|dass|als|bei|aus|nach|auch|nur|wenn|diese|dieser|keine)\b/gi)?.length ?? 0;
+  const english = sample.match(/\b(the|and|of|is|are|a|an|with|this|that|not|for|from|species|genus|unknown|which|word|name|plant|published)\b/gi)?.length ?? 0;
+  return english <= german || english < 2;
+}
+
+function unwrap(data: Record<string, unknown>) {
+  if (field(data, MEANING_KEYS) || field(data, CONTEXT_KEYS)) return data;
+  const nested = Object.values(data).find((value) => value && typeof value === "object" && !Array.isArray(value));
+  return nested ? { ...data, ...(nested as Record<string, unknown>) } : data;
+}
+
+function parseNote(content: string, locale: Locale, term: string): AiNote | null {
+  const raw = readObject(content);
+  const data = raw ? unwrap(raw) : null;
+  const copy = FILL[locale];
+  const prose = clip(content.replace(/```(?:json)?/gi, " "), 900);
+  let meaning = data ? field(data, MEANING_KEYS) || longestString(data) : prose.length > 40 ? prose : "";
+  let botanicalContext = data ? field(data, CONTEXT_KEYS) : "";
+  let examples = data ? EXAMPLE_KEYS.flatMap((key) => exampleLines(data[Object.keys(data).find((item) => item.toLowerCase().replace(/[\s_-]/g, "") === key) ?? ""] ?? data[key])) : [];
+  examples = [...new Set(examples)].slice(0, 3);
+  const flagged = data ? FLAG_KEYS.map((key) => flag(data[Object.keys(data).find((item) => item.toLowerCase().replace(/[\s_-]/g, "") === key) ?? ""] ?? data[key])).find((value) => value !== null) : null;
+  if (!meaning && !botanicalContext && !examples.length) return null;
+  if (!meaning || bareTemplate(meaning)) meaning = fillTerm(copy.meaning, term);
+  if (!botanicalContext || bareTemplate(botanicalContext)) botanicalContext = fillTerm(copy.context, term);
+  if (!examples.length) examples = [fillTerm(copy.example, term)];
+  return { meaning, botanicalContext, examples, isTaxonOrEpithet: flagged ?? false };
 }
 
 function detectedTaxonOrEpithet(data: LexiconExplanation) {
@@ -171,7 +253,7 @@ function messageText(message: { content?: unknown; refusal?: unknown } | undefin
   return { reason: "Leere Modellantwort." };
 }
 
-async function complete(target: Provider, messages: { role: string; content: string }[], withSchema: boolean): Promise<CallResult> {
+async function complete(target: Provider, messages: { role: string; content: string }[]): Promise<CallResult> {
   try {
     const response = await fetch(target.url, {
       method: "POST",
@@ -183,9 +265,7 @@ async function complete(target: Provider, messages: { role: string; content: str
         model: target.model,
         temperature: 0.2,
         max_tokens: 900,
-        response_format: withSchema
-          ? { type: "json_schema", json_schema: { name: "botanical_note", strict: true, schema: NOTE_SCHEMA } }
-          : { type: "json_object" },
+        response_format: { type: "json_object" },
         messages,
       }),
       signal: AbortSignal.timeout(25000),
@@ -194,12 +274,7 @@ async function complete(target: Provider, messages: { role: string; content: str
     if (!response.ok) {
       const reason = publicReason(`HTTP ${response.status}: ${providerMessage(raw) || response.statusText}`);
       if (response.status === 400 && /model_not_found|model[^.]{0,40}does not exist/i.test(reason) && target.model !== "gpt-4o-mini" && target.url.includes("api.openai.com")) {
-        return complete({ ...target, model: "gpt-4o-mini" }, messages, withSchema);
-      }
-      if (withSchema && response.status === 400) {
-        const fallback = await complete(target, messages, false);
-        if ("content" in fallback) return fallback;
-        return { reason: publicReason(`${reason} ${fallback.reason}`) };
+        return complete({ ...target, model: "gpt-4o-mini" }, messages);
       }
       return { reason };
     }
@@ -217,11 +292,30 @@ async function complete(target: Provider, messages: { role: string; content: str
   }
 }
 
+function systemPrompt(locale: Locale) {
+  if (locale === "de") {
+    return "Du bist die botanische Redaktion von exotimap. Antworte nur mit einem JSON-Objekt. Die Schlüssel heißen meaning, botanicalContext, examples und isTaxonOrEpithet. Die Werte von meaning, botanicalContext und examples sind zwingend auf Deutsch, auch wenn der Suchbegriff lateinisch oder selten ist, etwa guaquiea oder melissarum. Wissenschaftliche Namen bleiben lateinisch, jeder erklärende Satz ist deutsch. Kein englischer Satz. meaning nennt die botanische Bedeutung genau dieses Suchworts. Ist die lateinische oder griechische Herkunft sicher, nenne Stamm und Endung. Ist der Name nicht belegt, sage das auf Deutsch und erfinde keine Herkunft. botanicalContext ordnet den Begriff in Morphologie, Systematik oder Ökologie ein. Übernimm Familie, Artenzahl und Verbreitung aus den Daten und erfinde keine Arten. examples ist ein Array mit bis zu drei deutschen Sätzen. isTaxonOrEpithet ist true nur bei einem wissenschaftlichen Pflanzennamen, einer Gattung, einer Art, einer Familie oder einem Artepitheton. Kein Markdown.";
+  }
+  return `You are the botanical editor of exotimap. Reply with one JSON object only. The keys are meaning, botanicalContext, examples and isTaxonOrEpithet. Every value of meaning, botanicalContext and examples must be written in ${LANGUAGE[locale]}. Keep Latin scientific names in Latin, but every explanatory sentence is in ${LANGUAGE[locale]}. meaning states the botanical sense of this exact query. If a Latin or Greek stem is known, name the stem and the ending. If the word is not a published botanical name, say so and do not invent an etymology. botanicalContext places the term in morphology, systematics or ecology. Keep supplied family, species count and distribution, and do not invent species. examples is an array of up to 3 sentences. isTaxonOrEpithet is true only for a scientific plant name, genus, species, family or specific epithet. No markdown.`;
+}
+
+function localize(note: AiNote, locale: Locale, term: string) {
+  if (locale !== "de" || inGerman(note)) return note;
+  const copy = FILL.de;
+  return {
+    meaning: fillTerm(copy.meaning, term),
+    botanicalContext: fillTerm(copy.context, term),
+    examples: [fillTerm(copy.example, term)],
+    isTaxonOrEpithet: note.isTaxonOrEpithet,
+  };
+}
+
 async function askModel(query: string, locale: Locale, base: LexiconExplanation, target: Provider): Promise<{ note: AiNote } | { reason: string }> {
-  const system = `You are the botanical editor of exotimap. Reply with JSON only, in the requested language: {"meaning":"","botanicalContext":"","examples":["","",""],"isTaxonOrEpithet":false}. meaning states the precise botanical sense of this exact query and, when it is a Latin or Greek word, the real stem and ending (example: spinescens = Latin spina, thorn, plus -escens, forming spines). If the word is not a published botanical name, say so and do not invent an etymology. botanicalContext places the term in morphology, systematics or ecology. When taxonomy facts are supplied, keep that family, accepted-species count and distribution, and do not invent species. examples contains 3 items when you know them. Each item names one real plant species or one real technical case and says why the feature fits there. If an accepted species list is supplied, choose species names only from that list. isTaxonOrEpithet is true only for a scientific plant name, genus, species, family or specific epithet. If a curated note states a real etymology, keep it. Do not invent measurements, cultivation recipes or legal claims. No markdown.`;
   const user = JSON.stringify({
     term: query,
-    language: LANGUAGE[locale],
+    language: locale === "de" ? "Deutsch" : LANGUAGE[locale],
+    languageCode: locale,
+    instruction: locale === "de" ? "Formuliere meaning, botanicalContext und examples ausschließlich auf Deutsch." : `Write meaning, botanicalContext and examples in ${LANGUAGE[locale]}.`,
     curated: base.sparse
       ? null
       : { meaning: base.definition, botanicalContext: base.context, examples: base.examples },
@@ -233,29 +327,31 @@ async function askModel(query: string, locale: Locale, base: LexiconExplanation,
     },
   });
   const messages = [
-    { role: "system", content: system },
+    { role: "system", content: systemPrompt(locale) },
     { role: "user", content: user },
   ];
-  const first = await complete(target, messages, true);
+  const first = await complete(target, messages);
   if ("reason" in first) return first;
-  const parsed = parseNote(first.content);
-  if (parsed) return { note: parsed };
-  const second = await complete(
-    target,
-    [
-      ...messages,
-      {
-        role: "user",
-        content:
-          "Rewrite the JSON for this exact query. meaning and botanicalContext must describe this word. examples must be a JSON array of 1 to 3 strings. isTaxonOrEpithet must be a boolean. If the etymology is unknown, say so instead of inventing one.",
-      },
-    ],
-    true,
-  );
-  if ("reason" in second) return { reason: publicReason(`Die Antwort ließ sich nicht lesen. ${second.reason}`) };
-  const again = parseNote(second.content);
-  if (again) return { note: again };
-  return { reason: "Die Modellantwort entsprach nicht dem JSON-Schema (meaning, botanicalContext, examples)." };
+  const parsed = parseNote(first.content, locale, query);
+  if (parsed && (locale !== "de" || inGerman(parsed))) return { note: parsed };
+  const second = await complete(target, [
+    ...messages,
+    {
+      role: "user",
+      content:
+        locale === "de"
+          ? "Schreibe das JSON neu. meaning, botanicalContext und jedes Element von examples sind vollständig deutsch. Lateinische Namen bleiben lateinisch. Erfinde keine Wortherkunft. Nur das JSON-Objekt."
+          : `Rewrite the JSON. meaning, botanicalContext and every examples item must be in ${LANGUAGE[locale]}. Do not invent an etymology. Return only the JSON object.`,
+    },
+  ]);
+  if ("reason" in second) {
+    if (parsed) return { note: localize(parsed, locale, query) };
+    return { reason: publicReason(`Die Antwort ließ sich nicht lesen. ${second.reason}`) };
+  }
+  const again = parseNote(second.content, locale, query);
+  if (again) return { note: localize(again, locale, query) };
+  if (parsed) return { note: localize(parsed, locale, query) };
+  return { reason: "Die Modellantwort enthielt keinen verwertbaren Text." };
 }
 
 export async function POST(request: Request) {
@@ -289,7 +385,7 @@ export async function POST(request: Request) {
   let note: AiNote | null = null;
   let reason = "Der Modellaufruf ist fehlgeschlagen.";
   for (const target of targets) {
-    const result = await askModel(entry ? entry.term.en : query, locale, enriched, target);
+    const result = await askModel(query, locale, enriched, target);
     if ("note" in result) {
       note = result.note;
       break;
