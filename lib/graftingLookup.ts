@@ -225,12 +225,17 @@ export function openGrafting(id: string, kind: "method" | "term", locale: Locale
 
 export type GraftCard = { id: string; lead: string; accent: string; summary: string; image: string; fit: "cover" | "contain"; alt: string };
 
+const FEATURED_METHODS = ["approach", "chip", "cleft", "veneer", "splice", "tbud", "v-graft", "whip-tongue"];
+
 export function methodCards(locale: Locale, query: string): GraftCard[] {
   const needle = fold(query).trim();
-  return GRAFT_METHODS.filter((method) => {
-    if (!needle) return true;
-    return score(needle, [pick(method.name, locale), pick(method.lead, locale), pick(method.accent, locale), pick(method.summary, locale), pick(method.plants, locale)], method.aliases, method.keywords) >= 24;
-  }).map((method) => ({
+  return FEATURED_METHODS.map((id) => GRAFT_METHODS.find((method) => method.id === id))
+    .filter((method): method is GraftMethod => Boolean(method))
+    .filter((method) => {
+      if (!needle) return true;
+      return score(needle, [pick(method.name, locale), pick(method.lead, locale), pick(method.accent, locale), pick(method.summary, locale), pick(method.plants, locale)], method.aliases, method.keywords) >= 24;
+    })
+    .map((method) => ({
     id: method.id,
     lead: pick(method.lead, locale),
     accent: pick(method.accent, locale),

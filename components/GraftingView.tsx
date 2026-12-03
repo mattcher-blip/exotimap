@@ -107,6 +107,11 @@ export function GraftingView() {
           <p className="mt-4 text-sm text-muted">{copy.emptyMethods}</p>
         )}
 
+        <section className="mt-10 max-w-3xl">
+          <h2 className="text-2xl font-semibold tracking-tight text-ink">{copy.furtherTitle}</h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted">{copy.furtherText}</p>
+        </section>
+
         <nav aria-label={copy.jump} className="sticky top-16 z-20 -mx-4 mt-10 border-y border-line bg-cream/90 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6">
           <ol className="flex justify-center gap-1 overflow-x-auto">
             {groups.map((group) =>
@@ -199,7 +204,8 @@ function GraftingModal({
     setIndex(0);
     setChecked(new Set());
   }, [hit.id, hit.kind]);
-  const current = hit.images[index] ?? hit.images[0];
+  const gallery = hit.images.filter((image) => !image.src.includes("/grafting/phases/"));
+  const current = gallery[index] ?? gallery[0];
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
@@ -219,7 +225,7 @@ function GraftingModal({
           {current ? (
             <figure>
               <span className="block overflow-hidden rounded-3xl border border-white/10 bg-[#14211b]">
-                <GraftPhoto src={current.src} alt={current.alt} fit={current.fit} fallback={hit.images[0]?.src} className="block h-auto w-full" />
+                <GraftPhoto src={current.src} alt={current.alt} fit={current.fit} fallback={gallery[0]?.src} className="block h-auto w-full" />
               </span>
               <figcaption className="mt-2 text-xs leading-relaxed text-muted">
                 <p>{current.alt}</p>
@@ -229,17 +235,15 @@ function GraftingModal({
                   </p>
                 ) : null}
               </figcaption>
-              {hit.images.some((image) => image.credit) ? (
+              {gallery.length > 1 ? (
                 <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
-                  {hit.images.flatMap((image, imageIndex) =>
-                    imageIndex === 0 || image.credit ? (
-                      <li key={image.src} className="shrink-0">
-                        <button type="button" onClick={() => setIndex(imageIndex)} className={`h-14 w-14 overflow-hidden rounded-xl border bg-[#14211b] ${imageIndex === index ? "border-forest" : "border-line"}`} aria-label={image.alt}>
-                          <GraftPhoto src={image.src} alt="" fit="cover" fallback={hit.images[0]?.src} className="h-full w-full" />
-                        </button>
-                      </li>
-                    ) : [],
-                  )}
+                  {gallery.map((image, imageIndex) => (
+                    <li key={image.src} className="shrink-0">
+                      <button type="button" onClick={() => setIndex(imageIndex)} className={`h-14 w-14 overflow-hidden rounded-xl border bg-[#14211b] ${imageIndex === index ? "border-forest" : "border-line"}`} aria-label={image.alt}>
+                        <GraftPhoto src={image.src} alt="" fit="cover" fallback={gallery[0]?.src} className="h-full w-full" />
+                      </button>
+                    </li>
+                  ))}
                 </ul>
               ) : null}
             </figure>

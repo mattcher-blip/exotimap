@@ -13,12 +13,12 @@ export type GraftLesson = {
 export const GRAFT_LESSONS: Record<string, GraftLesson> = {
   "v-graft": {
     summary: L(
-      "Keil in die gleich starke Spitze. Kambium auf beiden Schrägen.",
-      "A wedge in an equal tip. Cambium on both slopes.",
-      "Cunha na ponta igual. Câmbio nas duas faces.",
-      "Cuña en la punta igual. Cambium en las dos caras.",
-      "Coin dans une pointe égale. Cambium sur les deux faces.",
-      "Cuneo in una punta uguale. Cambio sulle due facce.",
+      "V-Ausschnitt in der Unterlage, Keil am Reis, Kambium auf beiden Schrägen.",
+      "A V-notch in the stock, a wedge on the scion, cambium on both slopes.",
+      "Entalhe em V no porta-enxerto, cunha no garfo, câmbio nas duas faces.",
+      "Corte en V en el portainjerto, cuña en la púa, cambium en las dos caras.",
+      "Encoche en V dans le porte-greffe, coin sur le greffon, cambium sur les deux faces.",
+      "Intaglio a V nel portainnesto, cuneo sulla marza, cambio sulle due facce.",
     ),
     why: L(
       "Gut, wenn Reis und Triebspitze gleich stark sind und du viel Kontakt auf jungem Holz willst, etwa an Mango, Avocado oder Kamelie.",
@@ -55,12 +55,12 @@ export const GRAFT_LESSONS: Record<string, GraftLesson> = {
   },
   cleft: {
     summary: L(
-      "Keil an den Rand des Spalts. Die Mitte trifft kein Kambium.",
-      "Wedge at the edge of the cleft. The centre meets no cambium.",
-      "Cunha na borda da fenda. O centro não encontra câmbio.",
-      "Cuña al borde de la hendidura. El centro no encuentra cambium.",
-      "Coin au bord de la fente. Le centre ne rencontre pas de cambium.",
-      "Cuneo al bordo dello spacco. Il centro non incontra cambio.",
+      "Senkrechter Spalt, oft bei dickerer Unterlage. Das Reis sitzt im Spalt, das Kambium am Rand.",
+      "A vertical split, often on a thicker stock. The scion sits in the cleft, with cambium at the rim.",
+      "Fenda vertical, muitas vezes num porta-enxerto mais grosso. O garfo fica na fenda, o câmbio na borda.",
+      "Hendidura vertical, a menudo en un portainjerto más grueso. La púa queda en la hendidura, el cambium en el borde.",
+      "Fente verticale, souvent sur un porte-greffe plus gros. Le greffon se place dans la fente, le cambium au bord.",
+      "Spacco verticale, spesso su un portainnesto più grosso. La marza sta nello spacco, il cambio al bordo.",
     ),
     why: L(
       "Gut, um einen dickeren Stamm mit einem dünneren Reis umzuveredeln, etwa Apfel, Birne oder dickes Zitrusholz.",

@@ -61,6 +61,8 @@ export type Dictionary = {
     searchPlaceholder: string;
     searchButton: string;
     methods: string;
+    furtherTitle: string;
+    furtherText: string;
     more: string;
     glossary: string;
     jump: string;
@@ -308,6 +310,8 @@ function de(): Dictionary {
       searchPlaceholder: "Methode oder Begriff suchen …",
       searchButton: "Suchen",
       methods: "Wichtige Methoden",
+      furtherTitle: "Weitere Veredlungsarten",
+      furtherText: "Neben diesen acht Beispielen gibt es noch etliche weitere Veredlungsarten, zum Beispiel Kopulation, Geißfußpfropfung, Rindenpfropfen, Sattelschäften, Triebspitzenveredlung (Apical Graft), Brückenveredlung oder Okulation in verschiedenen Varianten.",
       more: "Mehr erfahren →",
       glossary: "Veredelungs-Lexikon von A bis Z",
       jump: "Buchstaben",
@@ -711,6 +715,8 @@ function en(): Dictionary {
       searchPlaceholder: "Search for a method or a term …",
       searchButton: "Search",
       methods: "Main methods",
+      furtherTitle: "Further kinds of grafting",
+      furtherText: "Besides these eight examples there are quite a few other kinds of grafting, for example copulation, the side-wedge graft, bark grafting, saddle grafting, apical grafting, bridge grafting, or budding in several forms.",
       more: "Learn more →",
       glossary: "Grafting lexicon from A to Z",
       jump: "Letters",
@@ -997,6 +1003,8 @@ function pt(): Dictionary {
       searchPlaceholder: "Procurar um método ou um termo …",
       searchButton: "Procurar",
       methods: "Métodos principais",
+      furtherTitle: "Outros tipos de enxertia",
+      furtherText: "Além destes oito exemplos há ainda vários outros tipos de enxertia, por exemplo a cópula, a enxertia de cunha lateral, a enxertia de casca, a enxertia de sela, a enxertia apical, a enxertia de ponte ou a borbulhia em várias formas.",
       more: "Saiba mais →",
       glossary: "Léxico de enxertia de A a Z",
       jump: "Letras",
@@ -1283,6 +1291,8 @@ function es(): Dictionary {
       searchPlaceholder: "Buscar un método o un término …",
       searchButton: "Buscar",
       methods: "Métodos principales",
+      furtherTitle: "Otros tipos de injerto",
+      furtherText: "Además de estos ocho ejemplos hay bastantes otros tipos de injerto, por ejemplo la cópula, el injerto de cuña lateral, el injerto de corteza, el injerto de silla, el injerto apical, el injerto de puente o el injerto de yema en varias formas.",
       more: "Saber más →",
       glossary: "Léxico de injerto de la A a la Z",
       jump: "Letras",
@@ -1569,6 +1579,8 @@ function fr(): Dictionary {
       searchPlaceholder: "Chercher une méthode ou un terme …",
       searchButton: "Chercher",
       methods: "Méthodes principales",
+      furtherTitle: "Autres types de greffe",
+      furtherText: "À côté de ces huit exemples, il existe encore bien d’autres types de greffe, par exemple la copulation, la greffe en incrustation, la greffe sous écorce, la greffe en selle, la greffe apicale, la greffe en pont ou l’écussonnage sous plusieurs formes.",
       more: "En savoir plus →",
       glossary: "Lexique de la greffe de A à Z",
       jump: "Lettres",
@@ -1855,6 +1867,8 @@ function it(): Dictionary {
       searchPlaceholder: "Cercare un metodo o un termine …",
       searchButton: "Cerca",
       methods: "Metodi principali",
+      furtherTitle: "Altri tipi di innesto",
+      furtherText: "Oltre a questi otto esempi esistono ancora parecchi altri tipi di innesto, per esempio la copulazione, l’innesto a spacco laterale, l’innesto a corona, l’innesto a sella, l’innesto apicale, l’innesto a ponte o l’innesto a gemma in varie forme.",
       more: "Scopri di più →",
       glossary: "Lessico dell’innesto dalla A alla Z",
       jump: "Lettere",
