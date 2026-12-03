@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
-import { commonName, italicName, resolveTaxonQuery, searchTaxa, TAXA, taxonById, type UiLang } from "@/lib/cladogramData";
+import { commonName, italicName, resolveTaxonQuery, searchTaxa, TAXA, taxonById, taxonCue, textByLang, type UiLang } from "@/lib/cladogramData";
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
   isCollapsible,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/cladogram-layout";
 import { CladogramGlobe, type GlobeHandle } from "@/components/CladogramGlobe";
 import { TaxonPanel, type PanelTab } from "@/components/TaxonPanel";
+import { PlantDetailModal, TaxonPortrait } from "@/components/PlantDetailModal";
 
 type CladogramView = "globe" | "tree";
 const VIEW_KEY = "exotimap-cladogram-view";
@@ -146,11 +147,14 @@ function viewFrame(model: CladogramModel, focusId: string, width: number, height
   const padBottom = 92;
   const worldW = Math.max(1, maxX - minX);
   const worldH = Math.max(1, maxY - minY);
-  const k = clamp(Math.min((width - padX * 2) / worldW, (height - padTop - padBottom) / worldH), MIN_K, 1.35);
+  const fitK = Math.min((width - padX * 2) / worldW, (height - padTop - padBottom) / worldH);
+  const readableK = 176 / Math.max(160, model.leafGap);
+  const k = clamp(Math.max(fitK, readableK), MIN_K, 1.35);
+  const anchor = model.nodes.find((node) => node.id === focusId);
   return {
     k,
-    x: (width - worldW * k) / 2 - minX * k,
-    y: padTop - minY * k,
+    x: width * 0.5 - (anchor?.x ?? (minX + maxX) / 2) * k,
+    y: height * 0.32 - minY * k,
   };
 }
 
@@ -321,6 +325,7 @@ export function CladogramExplorer() {
   const [ready, setReady] = useState(false);
   const [grabbing, setGrabbing] = useState(false);
   const [selected, setSelected] = useState<string | null>(START_FAMILY);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState(START_FAMILY);
   const [familyOpen, setFamilyOpen] = useState(false);
   const [searchNotice, setSearchNotice] = useState<string | null>(null);
@@ -837,6 +842,49 @@ export function CladogramExplorer() {
   const focusEdges = model.edges.filter((edge) => pathIds.has(edge.targetId));
   const streetMode = Boolean(streetId);
   const orderedNodes = [...model.nodes].sort((a, b) => Number(a.tip) - Number(b.tip));
+  const treePortraits = orderedNodes.flatMap((node) => {
+    const record = taxonById(node.id);
+    if (!record) return [];
+    const gap = model.leafGap * view.k;
+    const tipRoom = node.tip && gap >= 118;
+    const branchRoom =
+      !node.tip &&
+      visibleLabels.has(node.id) &&
+      view.k >= 0.9 &&
+      (record.rank === "family" || record.rank === "subfamily" || record.rank === "genus");
+    if (!tipRoom && !branchRoom) return [];
+    const size = node.tip ? clamp(gap * 0.36, 34, 84) : clamp(26 + view.k * 12, 28, 52);
+    const sx = node.x * view.k + view.x;
+    const sy = node.y * view.k + view.y;
+    const labeled = visibleLabels.has(node.id);
+    return [
+      {
+        id: node.id,
+        record,
+        size,
+        caption: node.tip && !labeled ? node.name : undefined,
+        label: `${t.cladogram.portrait}: ${node.name}`,
+        left: sx - size / 2,
+        top: node.tip ? sy - size - (labeled ? 48 : 16) : sy - size - 10,
+      },
+    ];
+  });
+  const traitChips = orderedNodes.flatMap((node) => {
+    const record = taxonById(node.id);
+    if (!record) return [];
+    const raw = view.k >= 1.02 ? taxonCue(record, locale) : view.k >= 0.4 ? textByLang(locale, record.markByLang, record.mark) : undefined;
+    if (!raw) return [];
+    const text = raw.length > 36 ? `${raw.slice(0, 34).trimEnd()}…` : raw;
+    const sx = node.x * view.k + view.x;
+    const sy = node.y * view.k + view.y;
+    return [{ id: node.id, text, x: sx, y: node.tip ? sy + 16 : sy - 22 }];
+  });
+  const placedChips: { x: number; y: number }[] = [];
+  const visibleChips = traitChips.filter((chip) => {
+    if (placedChips.some((spot) => Math.abs(spot.y - chip.y) < 22 && Math.abs(spot.x - chip.x) < Math.max(150, chip.text.length * 6.4))) return false;
+    placedChips.push(chip);
+    return true;
+  });
   const stroke = 1.35 / view.k;
   const focusStroke = 2.15 / view.k;
 
@@ -961,7 +1009,9 @@ export function CladogramExplorer() {
             species={t.cladogram.species}
             groups={t.cladogram.groups}
             label={t.cladogram.globeLabel}
+            portraitLabel={t.cladogram.portrait}
             onOpen={focusNode}
+            onPortrait={setDetailId}
             onToggle={toggleBranch}
             onProgress={(progress) => setMarker({ x: 0, y: 0, t: progress })}
             onDone={(id) => arrive(id, true)}
@@ -970,7 +1020,7 @@ export function CladogramExplorer() {
         {mode === "tree" ? (
         <div
           ref={frameRef}
-          className={`h-full w-full touch-none select-none ${grabbing ? "cursor-grabbing" : "cursor-grab"} ${ready ? "opacity-100" : "opacity-0"}`}
+          className={`relative h-full w-full overflow-hidden touch-none select-none ${grabbing ? "cursor-grabbing" : "cursor-grab"} ${ready ? "opacity-100" : "opacity-0"}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endPointer}
@@ -1159,6 +1209,30 @@ export function CladogramExplorer() {
               ) : null}
             </g>
           </svg>
+          {treePortraits.length > 0 || visibleChips.length > 0 ? (
+            <div className="pointer-events-none absolute inset-0 z-20">
+              {treePortraits.map((item) => (
+                <div key={item.id} className="absolute" style={{ left: item.left, top: item.top }}>
+                  <TaxonPortrait
+                    taxon={item.record}
+                    size={item.size}
+                    caption={item.caption}
+                    label={item.label}
+                    onOpen={() => setDetailId(item.id)}
+                  />
+                </div>
+              ))}
+              {visibleChips.map((chip) => (
+                <span
+                  key={`cue-${chip.id}`}
+                  className="absolute -translate-x-1/2 whitespace-nowrap rounded-full border border-line bg-cream px-2 py-0.5 text-[10px] font-semibold text-forest"
+                  style={{ left: chip.x, top: chip.y }}
+                >
+                  {chip.text}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
         ) : null}
 
@@ -1254,6 +1328,7 @@ export function CladogramExplorer() {
           />
         ) : null}
       </div>
+      {detailId ? <PlantDetailModal taxonId={detailId} onClose={() => setDetailId(null)} /> : null}
     </div>
   );
 }

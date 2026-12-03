@@ -151,6 +151,10 @@ export type Dictionary = {
     noHit: string;
     nearestHit: string;
     familyMenu: string;
+    features: string;
+    taxonomy: string;
+    portrait: string;
+    noPortrait: string;
     searchButton: string;
     graftOnly: string;
     svgLabel: string;
@@ -447,6 +451,10 @@ function de(): Dictionary {
       noHit: "Kein Treffer im Beispielkladogramm.",
       nearestHit: "Nächster Treffer: {name}",
       familyMenu: "Pflanzenfamilie",
+      features: "Botanische Besonderheiten",
+      taxonomy: "Taxonomie",
+      portrait: "Pflanzenbild",
+      noPortrait: "Keine Abbildung hinterlegt",
       searchButton: "Jetzt suchen",
       graftOnly: "Nur Arten mit Veredelungsdaten",
       svgLabel:
@@ -846,6 +854,10 @@ function en(): Dictionary {
       noHit: "No match in this sample cladogram.",
       nearestHit: "Nearest match: {name}",
       familyMenu: "Plant family",
+      features: "Botanical notes",
+      taxonomy: "Taxonomy",
+      portrait: "Plant image",
+      noPortrait: "No picture on file",
       searchButton: "Search now",
       graftOnly: "Only species with grafting notes",
       svgLabel: "Interactive cladogram. The base is at the bottom, the present at the top. Drag to pan, use the wheel or two fingers to zoom.",
@@ -1136,6 +1148,10 @@ function pt(): Dictionary {
       noHit: "Nenhuma correspondência neste cladograma de exemplo.",
       nearestHit: "Correspondência mais próxima: {name}",
       familyMenu: "Família de plantas",
+      features: "Notas botânicas",
+      taxonomy: "Taxonomia",
+      portrait: "Imagem da planta",
+      noPortrait: "Sem imagem",
       searchButton: "Procurar agora",
       graftOnly: "Só espécies com dados de enxertia",
       svgLabel: "Cladograma interativo. A base está em baixo e o presente em cima. Arraste para mover; use a roda ou dois dedos para ampliar.",
@@ -1426,6 +1442,10 @@ function es(): Dictionary {
       noHit: "Ninguna coincidencia en este cladograma de ejemplo.",
       nearestHit: "Coincidencia más próxima: {name}",
       familyMenu: "Familia de plantas",
+      features: "Notas botánicas",
+      taxonomy: "Taxonomía",
+      portrait: "Imagen de la planta",
+      noPortrait: "Sin imagen",
       searchButton: "Buscar ahora",
       graftOnly: "Solo especies con datos de injerto",
       svgLabel: "Cladograma interactivo. La base está abajo y el presente arriba. Arrastre para mover; use la rueda o dos dedos para ampliar.",
@@ -1716,6 +1736,10 @@ function fr(): Dictionary {
       noHit: "Aucun résultat dans ce cladogramme d’exemple.",
       nearestHit: "Correspondance la plus proche : {name}",
       familyMenu: "Famille de plantes",
+      features: "Notes botaniques",
+      taxonomy: "Taxonomie",
+      portrait: "Image de la plante",
+      noPortrait: "Pas d’image",
       searchButton: "Chercher",
       graftOnly: "Seulement les espèces avec des notes de greffe",
       svgLabel: "Cladogramme interactif. La base est en bas, le présent en haut. Faites glisser pour déplacer, molette ou deux doigts pour zoomer.",
@@ -2006,6 +2030,10 @@ function it(): Dictionary {
       noHit: "Nessun risultato in questo cladogramma di esempio.",
       nearestHit: "Corrispondenza più vicina: {name}",
       familyMenu: "Famiglia di piante",
+      features: "Note botaniche",
+      taxonomy: "Tassonomia",
+      portrait: "Immagine della pianta",
+      noPortrait: "Nessuna immagine",
       searchButton: "Cerca ora",
       graftOnly: "Solo specie con dati di innesto",
       svgLabel: "Cladogramma interattivo. La base è in basso, il presente in alto. Trascinate per spostare, rotella o due dita per lo zoom.",

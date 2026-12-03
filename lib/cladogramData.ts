@@ -46,6 +46,11 @@ export type TaxonNode = {
   /** Übersetzungen der Kurzbeschreibung. Ohne Eintrag gilt `summary` auf dem Datensatz. */
   descriptions?: LangText;
   graftingNotes?: string;
+  /** Lokale Bilddatei oder hinterlegte Bild-URL. Ohne Eintrag bleibt der Platzhalter. */
+  image?: string;
+  /** Kurzer Merkmals-Hinweis, nur als Verdichtung eines bereits gepflegten Textes. */
+  mark?: string;
+  markByLang?: LangText;
   dwc?: DarwinCoreTaxon;
 };
 
@@ -55,6 +60,22 @@ export function textByLang(locale: UiLang, localized: LangText | undefined, fall
 
 export function commonName(taxon: { name: string; commonNames?: LangText }, locale: UiLang) {
   return textByLang(locale, taxon.commonNames, taxon.name) ?? taxon.name;
+}
+
+export function taxonImage(taxon: { image?: string }) {
+  const src = taxon.image?.trim();
+  return src || undefined;
+}
+
+/** Kurz-Tag für den Baum. Greift nur auf bereits gepflegte Felder zurück. */
+export function taxonCue(taxon: TaxonRecord, locale: UiLang) {
+  const mark = textByLang(locale, taxon.markByLang, taxon.mark);
+  if (mark) return mark;
+  const fruit = textByLang(locale, taxon.fruitNotesByLang, taxon.fruitNotes);
+  if (fruit && fruit.length <= 52) return fruit;
+  const growth = textByLang(locale, taxon.growthHabitByLang, taxon.growthHabit);
+  if (growth && growth.length <= 46) return growth;
+  return undefined;
 }
 
 export type GraftingStatus = "proven" | "experimental" | "incompatible";
@@ -504,6 +525,15 @@ export const TAXA: TaxonRecord[] = [
     commonNames: { de: "Psiloxylon-Verwandte" },
     mya: 66,
     summary: "Kleine Unterfamilie neben den Myrtoideae, mit trockenen Kapseln statt fleischiger Beeren.",
+    mark: "trockene Kapseln",
+    markByLang: {
+      de: "trockene Kapseln",
+      en: "dry capsules",
+      pt: "cápsulas secas",
+      es: "cápsulas secas",
+      fr: "capsules sèches",
+      it: "capsule secche",
+    },
     dwc: { scientificName: "Psiloxyloideae", taxonomicStatus: "accepted", nomenclaturalCode: "ICN" },
   },
   {
@@ -570,6 +600,15 @@ export const TAXA: TaxonRecord[] = [
     commonNames: { de: "Myrtenähnliche" },
     mya: 64,
     summary: "Große Unterfamilie. Darin die holzigen Tribus Australiens und Asiens und die fleischfrüchtigen Myrteae.",
+    mark: "fleischfrüchtige Myrteae",
+    markByLang: {
+      de: "fleischfrüchtige Myrteae",
+      en: "fleshy-fruited Myrteae",
+      pt: "Myrteae de fruto carnoso",
+      es: "Myrteae de fruto carnoso",
+      fr: "Myrteae à fruits charnus",
+      it: "Myrteae a frutto carnoso",
+    },
     dwc: { scientificName: "Myrtoideae", taxonomicStatus: "accepted", nomenclaturalCode: "ICN" },
   },
   {

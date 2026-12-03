@@ -1,7 +1,8 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { commonName, italicName, taxonById, type UiLang } from "@/lib/cladogramData";
+import { commonName, italicName, taxonById, taxonCue, textByLang, type UiLang } from "@/lib/cladogramData";
+import { TaxonPortrait } from "@/components/PlantDetailModal";
 import { fill } from "@/lib/i18n";
 import {
   isCollapsible,
@@ -157,14 +158,16 @@ type GlobeProps = {
   species: string;
   groups: string;
   label: string;
+  portraitLabel: string;
   onOpen: (id: string) => void;
+  onPortrait: (id: string) => void;
   onToggle: (id: string) => void;
   onProgress: (t: number) => void;
   onDone: (id: string) => void;
 };
 
 export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function CladogramGlobe(
-  { model, locale, streetId, selected, pathIds, species, groups, label, onOpen, onToggle, onProgress, onDone },
+  { model, locale, streetId, selected, pathIds, species, groups, label, portraitLabel, onOpen, onPortrait, onToggle, onProgress, onDone },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -365,6 +368,19 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     labels.add(item.node.id);
   }
 
+  const portraits: { id: string; sx: number; sy: number; size: number }[] = [];
+  if (camera.zoom >= 1.45) {
+    const spots: { sx: number; sy: number }[] = [];
+    const ranked = [...nodes].filter((item) => item.node.tip && item.z > 0.48).sort((a, b) => b.z - a.z);
+    for (const item of ranked) {
+      const size = clamp(18 + camera.zoom * 16, 28, 68);
+      if (Math.hypot(item.sx - cx, item.sy - cy) > radius - size) continue;
+      if (spots.some((spot) => Math.hypot(spot.sx - item.sx, spot.sy - item.sy) < size + 22)) continue;
+      spots.push({ sx: item.sx, sy: item.sy });
+      portraits.push({ id: item.node.id, sx: item.sx - size / 2, sy: item.sy - size - 36, size });
+    }
+  }
+
   const markerVec = marker ? rotate(toVec(marker), camera) : null;
   const markerPoint = markerVec && markerVec.z > -0.05 ? project(markerVec) : null;
 
@@ -451,13 +467,14 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   return (
     <div
       ref={hostRef}
-      className="h-full w-full touch-none select-none"
+      className="relative h-full w-full overflow-hidden touch-none select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
       {size.w > 0 ? (
+        <>
         <svg className="h-full w-full" role="application" aria-label={label}>
           <defs>
             <radialGradient id="globe-body" cx="36%" cy="32%" r="72%">
@@ -518,6 +535,15 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                   : item.node.collapsed && item.node.hiddenTips > 0
                     ? fill(groups, { n: item.node.hiddenTips })
                     : "";
+              const rawCue =
+                taxon && labels.has(item.node.id) && !badge
+                  ? camera.zoom >= 1.9
+                    ? taxonCue(taxon, locale)
+                    : camera.zoom >= 1.55
+                      ? textByLang(locale, taxon.markByLang, taxon.mark)
+                      : undefined
+                  : undefined;
+              const cue = rawCue && rawCue.length > 32 ? `${rawCue.slice(0, 30).trimEnd()}…` : rawCue;
               const quiet = streetMode && !onPath;
               return (
                 <g key={item.node.id} opacity={quiet ? 0.22 + depth * 0.18 : 0.16 + depth * 0.84}>
@@ -555,6 +581,18 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                           {taxonCommon}
                         </text>
                       ) : null}
+                      {cue ? (
+                        <text
+                          x={item.sx}
+                          y={item.sy + dot + 14}
+                          textAnchor="middle"
+                          fill="var(--chart-muted)"
+                          fontSize={10}
+                          fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
+                        >
+                          {cue}
+                        </text>
+                      ) : null}
                       {badge ? (
                         <g>
                           <rect x={item.sx - badge.length * 3.1 - 8} y={item.sy + dot + 4} width={badge.length * 6.2 + 16} height={16} rx={8} fill="var(--chart-badge)" />
@@ -583,6 +621,25 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
             ) : null}
           </g>
         </svg>
+        {portraits.length > 0 ? (
+          <div className="pointer-events-none absolute inset-0 z-10">
+            {portraits.map((item) => {
+              const record = taxonById(item.id);
+              if (!record) return null;
+              return (
+                <div key={item.id} className="absolute" style={{ left: item.sx, top: item.sy }}>
+                  <TaxonPortrait
+                    taxon={record}
+                    size={item.size}
+                    label={`${portraitLabel}: ${record.name}`}
+                    onOpen={() => onPortrait(item.id)}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+        </>
       ) : null}
     </div>
   );
