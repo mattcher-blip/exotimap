@@ -20,7 +20,7 @@ export function SiteHeader({ search }: { search?: ReactNode } = {}) {
           <div className="flex min-w-0 justify-end [grid-area:lang]">
             <LocaleControls id="cladogram-lang" compact />
           </div>
-          <div className="w-full min-w-0 max-w-full [grid-area:search]">{search}</div>
+          <div className="w-full min-w-0 max-w-full [grid-area:search] md:w-1/2 md:justify-self-center">{search}</div>
         </div>
       </header>
     );
