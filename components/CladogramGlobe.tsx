@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { commonName, italicName, taxonById, taxonCue, textByLang, type UiLang } from "@/lib/cladogramData";
 import { TaxonPortrait } from "@/components/PlantDetailModal";
+import { familyColor } from "@/lib/familyColor";
 import { fill } from "@/lib/i18n";
 import {
   isCollapsible,
@@ -28,7 +29,7 @@ type Sphere = { lat: number; lon: number };
 
 const INITIAL: Camera = { yaw: 0, pitch: -0.48, zoom: 1 };
 const ZOOM_MIN = 0.68;
-const ZOOM_MAX = 2.55;
+const ZOOM_MAX = 7.5;
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
@@ -95,7 +96,7 @@ function animateCamera(
   setFrame(requestAnimationFrame(step));
 }
 
-type Run = { d: string; z: number; street: boolean };
+type Run = { d: string; z: number; street: boolean; color: string | null };
 
 function buildRuns(
   points: Point[],
@@ -124,7 +125,7 @@ function buildRuns(
     }
     const d = current.map((sample, index) => `${index === 0 ? "M" : "L"} ${sample.sx.toFixed(1)} ${sample.sy.toFixed(1)}`).join(" ");
     const z = current.reduce((sum, sample) => sum + sample.z, 0) / current.length;
-    runs.push({ d, z, street });
+    runs.push({ d, z, street, color: null });
     current = [];
   };
   for (const sample of samples) {
@@ -345,7 +346,12 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
 
   const streetMode = Boolean(streetId);
   const runs = size.w
-    ? model.edges.flatMap((edge) => buildRuns(edge.points, model, camera, project, pathIds.has(edge.targetId)))
+    ? model.edges.flatMap((edge) =>
+        buildRuns(edge.points, model, camera, project, pathIds.has(edge.targetId)).map((run) => ({
+          ...run,
+          color: familyColor(edge.targetId),
+        })),
+      )
     : [];
   runs.sort((a, b) => a.z - b.z);
 
@@ -531,7 +537,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                   key={`e-${index}`}
                   d={run.d}
                   fill="none"
-                  stroke={run.street ? "var(--chart-gold)" : streetMode ? "var(--chart-line-dim)" : "var(--chart-line)"}
+                  stroke={run.street ? "var(--chart-gold)" : streetMode ? "var(--chart-line-dim)" : (run.color ?? "var(--chart-line)")}
                   strokeWidth={run.street ? 2.2 : 1.15}
                   strokeOpacity={streetMode && !run.street ? 0.45 : 0.4 + run.z * 0.6}
                   strokeLinejoin="round"
@@ -545,7 +551,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
               const dot = (active ? 6.2 : 3.1 + depth * 2.4) * (0.82 + camera.zoom * 0.12);
               const taxon = taxonById(item.node.id);
               const taxonCommon = taxon ? commonName(taxon, locale) : item.node.common;
-              const showCommon = labels.has(item.node.id) && taxonCommon !== item.node.name && camera.zoom > 1.25 && item.z > 0.62;
+              const showCommon = labels.has(item.node.id) && taxonCommon !== item.node.name && camera.zoom > 2.4 && item.z > 0.62;
               const badge =
                 item.node.collapsed && item.node.hiddenSpecies > 0
                   ? fill(species, { n: item.node.hiddenSpecies })
@@ -569,7 +575,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                     cy={item.sy}
                     r={dot}
                     fill={active ? "var(--chart-gold)" : "var(--chart-paper)"}
-                    stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-line)"}
+                    stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : (familyColor(item.node.id) ?? "var(--chart-line)")}
                     strokeWidth={1.4}
                   />
                   {labels.has(item.node.id) ? (

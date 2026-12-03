@@ -1,17 +1,91 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { LeafMark } from "@/components/LeafMark";
 import { usePrefs } from "@/components/Preferences";
 import { lineageOf } from "@/lib/cladogram-layout";
+import { familyColor } from "@/lib/familyColor";
 import {
   commonName,
   italicName,
   taxonById,
   taxonImage,
   textByLang,
+  type TaxonRank,
   type TaxonRecord,
 } from "@/lib/cladogramData";
+
+type PortraitHit = { url: string; source: "Wikipedia" | "GBIF" };
+
+const portraitMemory = new Map<string, PortraitHit | null>();
+const portraitWaiters = new Map<string, Promise<PortraitHit | null>>();
+let portraitInflight = 0;
+const portraitQueue: Array<() => void> = [];
+
+function pumpPortraits() {
+  while (portraitInflight < 3 && portraitQueue.length > 0) {
+    const job = portraitQueue.shift();
+    if (job) job();
+  }
+}
+
+function loadPortrait(name: string) {
+  const key = name.toLowerCase();
+  if (portraitMemory.has(key)) return Promise.resolve(portraitMemory.get(key) ?? null);
+  const existing = portraitWaiters.get(key);
+  if (existing) return existing;
+  let resolveHit: (hit: PortraitHit | null) => void = () => {};
+  const promise = new Promise<PortraitHit | null>((resolve) => {
+    resolveHit = resolve;
+  });
+  portraitWaiters.set(key, promise);
+  portraitQueue.push(() => {
+    portraitInflight += 1;
+    fetch(`/api/taxon-portrait?name=${encodeURIComponent(name)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { url?: unknown; source?: unknown } | null) => {
+        const hit: PortraitHit | null =
+          typeof data?.url === "string" && (data.source === "Wikipedia" || data.source === "GBIF")
+            ? { url: data.url, source: data.source }
+            : null;
+        portraitMemory.set(key, hit);
+        resolveHit(hit);
+      })
+      .catch(() => {
+        portraitMemory.set(key, null);
+        resolveHit(null);
+      })
+      .finally(() => {
+        portraitInflight -= 1;
+        portraitWaiters.delete(key);
+        pumpPortraits();
+      });
+  });
+  pumpPortraits();
+  return promise;
+}
+
+const PORTRAIT_RANKS = new Set<TaxonRank>(["family", "subfamily", "genus", "species"]);
+
+function useTaxonPortrait(name: string, enabled: boolean) {
+  const key = name.toLowerCase();
+  const [hit, setHit] = useState<PortraitHit | null>(() => portraitMemory.get(key) ?? null);
+  useEffect(() => {
+    if (!enabled) return;
+    if (portraitMemory.has(key)) {
+      setHit(portraitMemory.get(key) ?? null);
+      return;
+    }
+    let cancel = false;
+    loadPortrait(name).then((next) => {
+      if (!cancel) setHit(next);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [enabled, key, name]);
+  return hit;
+}
 
 export function TaxonPortrait({
   taxon,
@@ -26,10 +100,28 @@ export function TaxonPortrait({
   label: string;
   onOpen: () => void;
 }) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
-  const src = taxonImage(taxon);
+  const accent = familyColor(taxon.id);
+  const local = taxonImage(taxon);
+  const remote = useTaxonPortrait(taxon.name, near && !local && PORTRAIT_RANKS.has(taxon.rank));
+  const src = local || (!failed ? remote?.url : undefined);
+  useEffect(() => {
+    const node = buttonRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setNear(true);
+      },
+      { rootMargin: "160px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   return (
     <button
+      ref={buttonRef}
       type="button"
       title={taxon.name}
       aria-label={label}
@@ -42,10 +134,10 @@ export function TaxonPortrait({
       style={{ width: size }}
     >
       <span
-        className="flex items-center justify-center overflow-hidden rounded-xl border border-line bg-cream text-leaf shadow-sm"
-        style={{ width: size, height: size }}
+        className="flex items-center justify-center overflow-hidden rounded-xl border-2 bg-cream text-leaf shadow-sm"
+        style={{ width: size, height: size, borderColor: accent ?? "var(--line)" }}
       >
-        {src && !failed ? (
+        {src ? (
           <img src={src} alt="" className="h-full w-full object-cover" onError={() => setFailed(true)} />
         ) : (
           <LeafMark className={size >= 48 ? "h-7 w-7" : "h-4 w-4"} />
@@ -77,6 +169,10 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
   const titleId = useId();
   const taxon = taxonById(taxonId);
   const [failed, setFailed] = useState(false);
+  const accent = taxon ? familyColor(taxon.id) : null;
+  const local = taxon ? taxonImage(taxon) : undefined;
+  const remote = useTaxonPortrait(taxon?.name ?? "", Boolean(taxon && !local && PORTRAIT_RANKS.has(taxon.rank)));
+  const src = local || (!failed ? remote?.url : undefined);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -85,7 +181,6 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
   if (!taxon) return null;
-  const src = !failed ? taxonImage(taxon) : undefined;
   const common = commonName(taxon, locale);
   const lineage = lineageOf(taxon.id)
     .map((node) => taxonById(node.id))
@@ -129,13 +224,23 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
         <div className="overflow-y-auto px-5 pt-5 pb-8">
           <figure>
             {src ? (
-              <img src={src} alt={taxon.name} className="aspect-[4/3] w-full rounded-3xl border border-line object-cover" onError={() => setFailed(true)} />
+              <img
+                src={src}
+                alt={taxon.name}
+                className="aspect-[4/3] w-full rounded-3xl border-2 object-cover"
+                style={{ borderColor: accent ?? "var(--line)" }}
+                onError={() => setFailed(true)}
+              />
             ) : (
-              <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 rounded-3xl border border-line bg-cream text-leaf">
+              <div
+                className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 rounded-3xl border-2 bg-cream text-leaf"
+                style={{ borderColor: accent ?? "var(--line)" }}
+              >
                 <LeafMark className="h-14 w-14" />
                 <figcaption className="text-sm text-muted">{t.cladogram.noPortrait}</figcaption>
               </div>
             )}
+            {src && remote?.source && !local ? <figcaption className="mt-2 text-xs text-muted">{remote.source}</figcaption> : null}
           </figure>
           <div className="mt-5 space-y-4">
             {family ? (

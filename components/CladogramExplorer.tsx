@@ -18,6 +18,7 @@ import {
 import { CladogramGlobe, type GlobeHandle } from "@/components/CladogramGlobe";
 import { TaxonPanel, type PanelTab } from "@/components/TaxonPanel";
 import { PlantDetailModal, TaxonPortrait } from "@/components/PlantDetailModal";
+import { familyColor } from "@/lib/familyColor";
 
 type CladogramView = "globe" | "tree";
 const VIEW_KEY = "exotimap-cladogram-view";
@@ -26,7 +27,7 @@ type View = { x: number; y: number; k: number };
 
 const START_FAMILY = "myrtaceae";
 const MIN_K = 0.08;
-const MAX_K = 3.6;
+const MAX_K = 12;
 const INITIAL_VIEW: View = { x: 0, y: 0, k: 0.3 };
 
 type ActiveRide = {
@@ -148,8 +149,8 @@ function viewFrame(model: CladogramModel, focusId: string, width: number, height
   const worldW = Math.max(1, maxX - minX);
   const worldH = Math.max(1, maxY - minY);
   const fitK = Math.min((width - padX * 2) / worldW, (height - padTop - padBottom) / worldH);
-  const readableK = 176 / Math.max(160, model.leafGap);
-  const k = clamp(Math.max(fitK, readableK), MIN_K, 1.35);
+  const readableK = 320 / Math.max(220, model.leafGap);
+  const k = clamp(Math.max(fitK, readableK), MIN_K, 2.4);
   const anchor = model.nodes.find((node) => node.id === focusId);
   return {
     k,
@@ -865,13 +866,13 @@ export function CladogramExplorer() {
       if (!force && !wantsLabel(node, view.k, force)) continue;
       const sx = node.x * view.k;
       const sy = node.y * view.k;
-      const clash = placed.some((item) => Math.abs(item.sy - sy) < 46 && Math.abs(item.sx - sx) < 236);
+      const clash = placed.some((item) => Math.abs(item.sy - sy) < 54 && Math.abs(item.sx - sx) < (view.k < 1.2 ? 300 : 210));
       if (clash && !force) continue;
       placed.push({ sx, sy });
       visible.add(node.id);
     }
     return visible;
-  }, [model.nodes, pathIds, view.k]);
+  }, [focusId, model.nodes, pathIds, view.k]);
 
   const selectedTaxon = selected ? taxonById(selected) : undefined;
   const shownFamilyId = loadingFamily ?? focusId;
@@ -897,14 +898,14 @@ export function CladogramExplorer() {
     const record = taxonById(node.id);
     if (!record) return [];
     const gap = model.leafGap * view.k;
-    const tipRoom = node.tip && gap >= 118;
+    const tipRoom = node.tip && gap >= 168;
     const branchRoom =
       !node.tip &&
       visibleLabels.has(node.id) &&
       view.k >= 0.9 &&
       (record.rank === "family" || record.rank === "subfamily" || record.rank === "genus");
     if (!tipRoom && !branchRoom) return [];
-    const size = node.tip ? clamp(gap * 0.36, 34, 84) : clamp(26 + view.k * 12, 28, 52);
+    const size = node.tip ? clamp(gap * 0.3, 40, 136) : clamp(26 + view.k * 14, 28, 72);
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
     const labeled = visibleLabels.has(node.id);
@@ -1113,7 +1114,7 @@ export function CladogramExplorer() {
                   key={edge.id}
                   d={edge.d}
                   fill="none"
-                  stroke={streetMode ? "var(--chart-line-dim)" : "var(--chart-line)"}
+                  stroke={streetMode ? "var(--chart-line-dim)" : (familyColor(edge.targetId) ?? "var(--chart-line)")}
                   strokeWidth={stroke}
                   strokeLinejoin="round"
                 />
@@ -1136,7 +1137,7 @@ export function CladogramExplorer() {
                 const show = visibleLabels.has(node.id);
                 const record = taxonById(node.id);
                 const common = record ? commonName(record, locale) : node.common;
-                const showCommon = common !== node.name;
+                const showCommon = common !== node.name && view.k >= 1.45;
                 const italic = italicName(node.rank);
                 const hit = Math.min(18, Math.max(8, model.leafGap * view.k * 0.42)) / view.k;
                 const dot = (active ? 6.5 : 4.6) / view.k;
@@ -1190,7 +1191,7 @@ export function CladogramExplorer() {
                       cy={node.y}
                       r={dot}
                       fill={active ? "var(--chart-gold)" : "var(--chart-paper)"}
-                      stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-line)"}
+                      stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : (familyColor(node.id) ?? "var(--chart-line)")}
                       strokeWidth={1.4 / view.k}
                     />
                     {show ? (
@@ -1368,8 +1369,12 @@ export function CladogramExplorer() {
                       selectFamily(family.id);
                     }}
                     className={`block w-full rounded-xl px-3 py-2 text-left text-sm ${
-                      family.id === shownFamilyId ? "bg-forest font-semibold text-paper" : "text-forest hover:bg-sage"
+                      family.id === shownFamilyId ? "font-semibold text-paper" : "text-ink"
                     }`}
+                    style={{
+                      background: `color-mix(in srgb, ${familyColor(family.id) ?? "var(--leaf)"} ${family.id === shownFamilyId ? "46%" : "24%"}, ${family.id === shownFamilyId ? "#10211a" : "transparent"})`,
+                      boxShadow: family.id === shownFamilyId ? `inset 4px 0 0 ${familyColor(family.id) ?? "var(--leaf)"}` : undefined,
+                    }}
                   >
                     {family.name}
                   </button>
@@ -1383,6 +1388,10 @@ export function CladogramExplorer() {
               aria-label={t.cladogram.familyMenu}
               onClick={() => setFamilyOpen((open) => !open)}
               className="surface flex h-11 w-full items-center justify-between rounded-full px-4 text-sm font-semibold text-forest"
+              style={{
+                boxShadow: `inset 4px 0 0 ${familyColor(shownFamilyId) ?? "var(--leaf)"}`,
+                background: `color-mix(in srgb, ${familyColor(shownFamilyId) ?? "var(--leaf)"} 24%, var(--paper))`,
+              }}
             >
               <span>{shownFamilyName}</span>
               <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${familyOpen ? "rotate-180" : ""}`} aria-hidden="true">
