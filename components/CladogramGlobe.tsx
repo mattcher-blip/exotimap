@@ -525,7 +525,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   return (
     <div
       ref={hostRef}
-      className="relative h-full w-full min-w-0 max-w-full touch-none overflow-x-clip overflow-y-hidden select-none"
+      className="contain-inline relative h-full w-full min-w-0 max-w-full touch-none overflow-hidden select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

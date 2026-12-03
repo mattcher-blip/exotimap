@@ -233,14 +233,14 @@ function ViewSwitch({
     { id: "tree" as const, text: labels.tree },
   ];
   return (
-    <div className="surface inline-flex shrink-0 overflow-hidden rounded-full" role="group" aria-label={labels.viewMode}>
+    <div className="surface inline-flex max-w-full min-w-0 overflow-hidden rounded-full" role="group" aria-label={labels.viewMode}>
       {items.map((item) => (
         <button
           key={item.id}
           type="button"
           aria-pressed={mode === item.id}
           onClick={() => onChange(item.id)}
-          className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3 text-sm font-semibold ${
+          className={`inline-flex min-h-10 items-center gap-1 whitespace-nowrap px-2 text-xs font-semibold sm:min-h-11 sm:gap-1.5 sm:px-3 sm:text-sm ${
             mode === item.id ? "bg-forest text-paper" : "text-forest"
           }`}
         >
@@ -971,7 +971,7 @@ export function CladogramExplorer() {
   const focusStroke = 2.15 / view.k;
 
   return (
-    <div className="flex h-dvh max-h-dvh w-full min-w-0 max-w-full flex-col overflow-x-clip overflow-y-hidden bg-cream text-ink">
+    <div className="contain-inline flex h-dvh max-h-dvh w-full min-w-0 max-w-full flex-col overflow-hidden bg-cream text-ink">
       <SiteHeader
         search={
           <div className="w-full min-w-0 max-w-full">
@@ -1066,8 +1066,8 @@ export function CladogramExplorer() {
         }
       />
 
-      <div className="relative min-h-0 w-full min-w-0 max-w-full flex-1 overflow-x-clip">
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex w-full min-w-0 max-w-full items-start justify-between gap-2 overflow-x-clip p-2 sm:p-3">
+      <div className="contain-inline relative min-h-0 w-full min-w-0 max-w-full flex-1 overflow-hidden">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex w-full min-w-0 max-w-full items-start justify-between gap-1.5 overflow-hidden p-2 sm:gap-2 sm:p-3">
           <div className="pointer-events-auto min-w-0">
             <ViewSwitch mode={mode} onChange={changeMode} labels={t.cladogram} />
           </div>
@@ -1102,7 +1102,7 @@ export function CladogramExplorer() {
         {mode === "tree" ? (
         <div
           ref={frameRef}
-          className={`relative h-full w-full min-w-0 max-w-full touch-none overflow-x-clip overflow-y-hidden select-none ${grabbing ? "cursor-grabbing" : "cursor-grab"} ${ready ? "opacity-100" : "opacity-0"}`}
+          className={`contain-inline relative h-full w-full min-w-0 max-w-full touch-none overflow-hidden select-none ${grabbing ? "cursor-grabbing" : "cursor-grab"} ${ready ? "opacity-100" : "opacity-0"}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endPointer}
@@ -1391,7 +1391,7 @@ export function CladogramExplorer() {
           </div>
         ) : null}
 
-        <div className={`pointer-events-auto absolute inset-x-0 bottom-3 z-30 flex w-full min-w-0 max-w-full justify-center overflow-x-clip px-3 ${selectedTaxon ? "sm:pr-[24rem]" : ""}`}>
+        <div className={`pointer-events-auto absolute inset-x-0 bottom-3 z-30 flex w-full min-w-0 max-w-full justify-center overflow-x-hidden px-3 ${selectedTaxon ? "sm:pr-[24rem]" : ""}`}>
           <div ref={familyListRef} className="w-full max-w-xs">
             {familyOpen ? (
               <div
