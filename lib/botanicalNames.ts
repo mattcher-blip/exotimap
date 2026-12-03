@@ -1778,15 +1778,8 @@ export function explainBotanicalName(query: string, locale: Locale): BotanicalNa
     const genusLower = genus.toLowerCase();
     if (EPITHETS[epithet]) return fromEpithet(epithet, locale, genus);
     if (GENERA[genusLower] || looksLikeStrongGenus(genusLower) || looksLikeGenusCandidate(genusLower) || looksLikeEpithet(epithet)) {
-      const base = GENERA[genusLower] || looksLikeStrongGenus(genusLower) || looksLikeGenusCandidate(genusLower) ? fromGenus(genus, locale) : fromUnknownEpithet(epithet, locale);
       const shown = `${capitalize(genusLower)} ${epithet}`;
-      return {
-        ...base,
-        term: shown,
-        imageQueries: [shown],
-        italic: true,
-        sparse: base.sparse,
-      };
+      return { ...unnamedName(shown), imageQueries: [shown] };
     }
   }
 
@@ -1795,7 +1788,7 @@ export function explainBotanicalName(query: string, locale: Locale): BotanicalNa
   const lower = epithetKey(word);
   if (EPITHETS[lower]) return fromEpithet(lower, locale);
   if (GENERA[lower] || looksLikeStrongGenus(lower)) return fromGenus(word, locale);
-  if (word === word.toLowerCase() && looksLikeEpithet(lower)) return fromUnknownEpithet(lower, locale);
+  if (word === word.toLowerCase()) return fromUnknownEpithet(lower, locale);
   if (looksLikeGenusCandidate(lower)) return fromGenus(word, locale);
   if (looksLikeEpithet(lower)) return fromUnknownEpithet(lower, locale);
   return null;

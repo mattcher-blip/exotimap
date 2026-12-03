@@ -1,6 +1,6 @@
 import { explainBotanicalName } from "@/lib/botanicalNames";
 import type { Locale } from "@/lib/i18n";
-import type { LexiconEntry, LexiconExplanation, LexiconImage, LexiconProfile } from "@/lib/lexiconCatalog";
+import type { LexiconEntry, LexiconExplanation, LexiconImage, LexiconPlacement, LexiconProfile, LexiconRecord } from "@/lib/lexiconCatalog";
 
 const UA = "exotimap/0.1 (https://www.exotimap.com; botanical lexicon)";
 const GBIF_BACKBONE = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c";
@@ -19,6 +19,7 @@ type TaxonFacts = {
   genus?: string;
   order?: string;
   genusKey?: number;
+  usageKey?: number;
   species: string[];
   source: "POWO" | "GBIF";
 };
@@ -53,6 +54,10 @@ type Copy = {
   example: string;
   epithetUse: string;
   epithetFound: string;
+  epithetPlace: string;
+  epithetContext: string;
+  basionym: string;
+  vernacular: string;
   inFamily: string;
   inGenus: string;
   inOrder: string;
@@ -71,6 +76,10 @@ const COPY: Record<Locale, Copy> = {
     example: "{name} ist ein akzeptierter Artname.",
     epithetUse: "{name} ist ein akzeptierter Artname mit diesem Epitheton.",
     epithetFound: "In akzeptierten Pflanzennamen kommt es vor bei: {names}.",
+    epithetPlace: "{name} ist eine akzeptierte Art{genus}{family}.",
+    epithetContext: "Das Suchwort ist das Artepitheton dieser akzeptierten Artnamen. Die Einordnung folgt diesen Arten, nicht einer allgemeinen Beschreibung der Gattung.",
+    basionym: "Das Basionym ist {name}.",
+    vernacular: "Belegte Trivialnamen sind {names}.",
     inFamily: " in der Familie {family}",
     inGenus: " in der Gattung {genus}",
     inOrder: " in der Ordnung {order}",
@@ -87,6 +96,10 @@ const COPY: Record<Locale, Copy> = {
     example: "{name} is an accepted species name.",
     epithetUse: "{name} is an accepted species name that carries this epithet.",
     epithetFound: "Among accepted plant names it occurs in: {names}.",
+    epithetPlace: "{name} is an accepted species{genus}{family}.",
+    epithetContext: "The query is the specific epithet of these accepted species names. The note follows those species, not a general account of the genus.",
+    basionym: "The basionym is {name}.",
+    vernacular: "Recorded vernacular names include {names}.",
     inFamily: " in the family {family}",
     inGenus: " in the genus {genus}",
     inOrder: " in the order {order}",
@@ -103,6 +116,10 @@ const COPY: Record<Locale, Copy> = {
     example: "{name} é um nome de espécie aceite.",
     epithetUse: "{name} é um nome de espécie aceite com este epíteto.",
     epithetFound: "Em nomes de plantas aceites ocorre em: {names}.",
+    epithetPlace: "{name} é uma espécie aceite{genus}{family}.",
+    epithetContext: "A busca é o epíteto específico destes nomes de espécie aceites. A nota segue essas espécies, não uma descrição geral do género.",
+    basionym: "O basiônimo é {name}.",
+    vernacular: "Nomes vernáculos registados: {names}.",
     inFamily: " na família {family}",
     inGenus: " no género {genus}",
     inOrder: " na ordem {order}",
@@ -119,6 +136,10 @@ const COPY: Record<Locale, Copy> = {
     example: "{name} es un nombre de especie aceptado.",
     epithetUse: "{name} es un nombre de especie aceptado con este epíteto.",
     epithetFound: "En nombres de plantas aceptados aparece en: {names}.",
+    epithetPlace: "{name} es una especie aceptada{genus}{family}.",
+    epithetContext: "La búsqueda es el epíteto específico de estos nombres de especie aceptados. La nota sigue esas especies, no una descripción general del género.",
+    basionym: "El basiónimo es {name}.",
+    vernacular: "Nombres vernáculos registrados: {names}.",
     inFamily: " en la familia {family}",
     inGenus: " en el género {genus}",
     inOrder: " en el orden {order}",
@@ -135,6 +156,10 @@ const COPY: Record<Locale, Copy> = {
     example: "{name} est un nom d’espèce accepté.",
     epithetUse: "{name} est un nom d’espèce accepté qui porte cette épithète.",
     epithetFound: "Parmi les noms de plantes acceptés, il figure dans : {names}.",
+    epithetPlace: "{name} est une espèce acceptée{genus}{family}.",
+    epithetContext: "La recherche est l’épithète spécifique de ces noms d’espèce acceptés. La note suit ces espèces, pas un portrait général du genre.",
+    basionym: "Le basionyme est {name}.",
+    vernacular: "Noms vernaculaires attestés : {names}.",
     inFamily: " dans la famille des {family}",
     inGenus: " dans le genre {genus}",
     inOrder: " dans l’ordre des {order}",
@@ -151,6 +176,10 @@ const COPY: Record<Locale, Copy> = {
     example: "{name} è un nome di specie accettato.",
     epithetUse: "{name} è un nome di specie accettato che porta questo epiteto.",
     epithetFound: "Nei nomi di piante accettati compare in: {names}.",
+    epithetPlace: "{name} è una specie accettata{genus}{family}.",
+    epithetContext: "La ricerca è l’epiteto specifico di questi nomi di specie accettati. La nota segue queste specie, non un ritratto generale del genere.",
+    basionym: "Il basionimo è {name}.",
+    vernacular: "Nomi vernacolari attestati: {names}.",
     inFamily: " nella famiglia {family}",
     inGenus: " nel genere {genus}",
     inOrder: " nell’ordine {order}",
@@ -323,6 +352,7 @@ function asPlantTaxon(data: GbifTaxon, expected: string): TaxonFacts | null {
     genus: data.genus || (rank === "GENUS" ? data.canonicalName : undefined),
     order: data.order,
     genusKey: rank === "GENUS" ? usage : data.genusKey,
+    usageKey: usage,
     species: [],
     source: "GBIF",
   };
@@ -340,22 +370,24 @@ async function gbifSearch(name: string, rank: Rank): Promise<TaxonFacts | null> 
   return null;
 }
 
-async function gbifEpithetUses(epithet: string): Promise<string[]> {
-  const key = `gbif-epithet:${epithet.toLowerCase()}`;
+async function gbifEpithetUses(epithet: string): Promise<LexiconPlacement[]> {
+  const key = `gbif-epithet2:${epithet.toLowerCase()}`;
   return (
     (await cached(key, async () => {
       const data = await getJson<{ results?: GbifTaxon[] }>(
         `https://api.gbif.org/v1/species/search?datasetKey=${GBIF_BACKBONE}&q=${encodeURIComponent(epithet)}&rank=SPECIES&status=ACCEPTED&kingdomKey=6&limit=20`,
         5000,
       );
-      const names = new Set<string>();
+      const byName = new Map<string, LexiconPlacement>();
       for (const row of data?.results ?? []) {
         const scientific = row.canonicalName ?? "";
         const status = row.taxonomicStatus ?? row.status;
-        if (!plantKingdom(row) || status !== "ACCEPTED") continue;
-        if (scientific.toLowerCase().endsWith(` ${epithet.toLowerCase()}`)) names.add(scientific);
+        if (!plantKingdom(row) || status !== "ACCEPTED" || byName.has(scientific)) continue;
+        if (scientific.toLowerCase().endsWith(` ${epithet.toLowerCase()}`)) {
+          byName.set(scientific, { name: scientific, genus: row.genus, family: row.family });
+        }
       }
-      return [...names].sort((a, b) => a.localeCompare(b, "en")).slice(0, 4);
+      return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, "en")).slice(0, 4);
     })) ?? []
   );
 }
@@ -377,7 +409,7 @@ async function wikiSearchTitle(name: string, language: string, hint: string): Pr
 }
 
 async function gbifMatch(name: string): Promise<TaxonFacts | null> {
-  const key = `gbif3:${name.toLowerCase()}`;
+  const key = `gbif4:${name.toLowerCase()}`;
   return cached(key, async () => {
     const matched = await getJson<GbifTaxon>(
       `https://api.gbif.org/v1/species/match?name=${encodeURIComponent(name)}&kingdom=Plantae&kingdomKey=6&verbose=false`,
@@ -421,6 +453,118 @@ async function gbifSpecies(genusKey: number, genus: string): Promise<string[] | 
       if (data?.endOfRecords) break;
     }
     return [...names].sort((a, b) => a.localeCompare(b, "en"));
+  });
+}
+
+type SpeciesPayload = GbifTaxon & {
+  basionym?: string;
+  vernacularNames?: { vernacularName?: string }[];
+  threatStatuses?: string[];
+};
+
+type VernacularRow = { vernacularName?: string };
+
+type DistributionRow = { locality?: string; remarks?: string };
+
+type SpeciesBrief = {
+  basionym: string;
+  vernacular: string[];
+  distribution: string;
+  threat: string;
+  endemic: boolean;
+};
+
+function distributionLine(rows: DistributionRow[]) {
+  const detailed: string[] = [];
+  const broad: string[] = [];
+  const domains: string[] = [];
+  let endemic = false;
+  for (const row of rows) {
+    const locality = row.locality?.trim();
+    if (locality && !/^global$/i.test(locality)) {
+      (locality.includes("(") ? detailed : broad).push(locality);
+    }
+    if (!row.remarks) continue;
+    try {
+      const remarks = JSON.parse(row.remarks) as { phytogeographicDomain?: unknown; endemism?: unknown };
+      if (Array.isArray(remarks.phytogeographicDomain)) {
+        for (const item of remarks.phytogeographicDomain) {
+          if (typeof item === "string" && item.trim()) domains.push(item.trim());
+        }
+      }
+      if (typeof remarks.endemism === "string" && /endem/i.test(remarks.endemism)) endemic = true;
+    } catch {
+      // Some sources store remarks as free text.
+    }
+  }
+  const places = detailed.length ? detailed : broad;
+  return { distribution: [...new Set([...places, ...domains])].slice(0, 4).join("; "), endemic };
+}
+
+async function speciesBrief(usageKey: number): Promise<SpeciesBrief | null> {
+  return cached(`gbif-brief2:${usageKey}`, async () => {
+    const [species, distributions, names] = await Promise.all([
+      getJson<SpeciesPayload>(`https://api.gbif.org/v1/species/${usageKey}`, 5000),
+      getJson<{ results?: DistributionRow[] }>(`https://api.gbif.org/v1/species/${usageKey}/distributions?limit=30`, 5000),
+      getJson<{ results?: VernacularRow[] }>(`https://api.gbif.org/v1/species/${usageKey}/vernacularNames?limit=20`, 5000),
+    ]);
+    if (!species && !distributions && !names) return null;
+    const range = distributionLine(distributions?.results ?? []);
+    const listed = names?.results?.length ? { vernacularNames: names.results } : species;
+    const seen = new Set<string>();
+    const vernacular: string[] = [];
+    for (const item of listed?.vernacularNames ?? []) {
+      const name = item.vernacularName?.replace(/\s+/g, " ").trim();
+      const key = name?.toLowerCase();
+      if (!name || !key || seen.has(key)) continue;
+      seen.add(key);
+      vernacular.push(name);
+      if (vernacular.length >= 4) break;
+    }
+    return {
+      basionym: species?.basionym ? clip(species.basionym.replace(/\.+$/, ""), 140) : "",
+      vernacular,
+      distribution: range.distribution,
+      threat: species?.threatStatuses?.[0] ?? "",
+      endemic: range.endemic,
+    };
+  });
+}
+
+const ENDEMIC: Record<Locale, string> = {
+  de: "endemisch",
+  en: "endemic",
+  pt: "endêmica",
+  es: "endémica",
+  fr: "endémique",
+  it: "endemica",
+};
+
+function speciesAccount(locale: Locale, record: LexiconRecord) {
+  const copy = COPY[locale];
+  const lead = fill(copy.species, {
+    name: record.name,
+    genus: record.genus ? fill(copy.inGenus, { genus: record.genus }) : "",
+    family: record.family ? fill(copy.inFamily, { family: record.family }) : "",
+  });
+  const facts = [
+    record.distribution ? fill(copy.area, { area: record.distribution }) : "",
+    record.basionym ? fill(copy.basionym, { name: record.basionym }) : "",
+    record.vernacular?.length ? fill(copy.vernacular, { names: record.vernacular.join(", ") }) : "",
+  ].filter(Boolean);
+  return {
+    definition: lead,
+    context: clip(facts.join(" "), 900) || lead,
+    examples: facts.slice(0, 3).length ? facts.slice(0, 3) : [lead],
+  };
+}
+
+function placeLine(locale: Locale, item: LexiconPlacement) {
+  const copy = COPY[locale];
+  return fill(copy.epithetPlace, {
+    name: item.name,
+    genus: item.genus ? fill(copy.inGenus, { genus: item.genus }) : "",
+    family: item.family ? fill(copy.inFamily, { family: item.family }) : "",
   });
 }
 
@@ -513,7 +657,7 @@ function prose(locale: Locale, taxon: TaxonFacts, extract: string) {
 }
 
 export async function enrichLexicon(query: string, locale: Locale, base: LexiconExplanation, entry: LexiconEntry | null): Promise<LexiconExplanation> {
-  const cacheKey = `dossier7:${locale}:${query.trim().toLowerCase()}`;
+  const cacheKey = `dossier9:${locale}:${query.trim().toLowerCase()}`;
   const stored = memory.get(cacheKey);
   if (stored && Date.now() - stored.at < stored.ttl) return stored.value as LexiconExplanation;
 
@@ -527,18 +671,25 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
   ].filter(Boolean);
   if (scientific || epithet) {
     const focus = scientific ?? query.trim();
-    const jobs: [string, string][] =
-      locale === "en"
+    const speciesHint: [string, string][] = focus.includes(" ")
+      ? locale === "en"
+        ? [["en", "species"]]
+        : [[locale, locale === "de" ? "Art" : "species"], ["en", "species"]]
+      : [];
+    const jobs: [string, string][] = [
+      ...speciesHint,
+      ...(locale === "en"
         ? [
-            ["en", "genus"],
-            ["en", "plant"],
+            ["en", "genus"] as [string, string],
+            ["en", "plant"] as [string, string],
           ]
         : [
-            [locale, locale === "de" ? "Gattung" : locale === "fr" ? "genre" : locale === "it" ? "genere" : "género"],
-            [locale, locale === "de" ? "Pflanze" : locale === "fr" ? "plante" : "planta"],
-            ["en", "genus"],
-            ["en", "plant"],
-          ];
+            [locale, locale === "de" ? "Gattung" : locale === "fr" ? "genre" : locale === "it" ? "genere" : "género"] as [string, string],
+            [locale, locale === "de" ? "Pflanze" : locale === "fr" ? "plante" : "planta"] as [string, string],
+            ["en", "genus"] as [string, string],
+            ["en", "plant"] as [string, string],
+          ]),
+    ];
     const found = await Promise.all(jobs.map(([language, hint]) => wikiSearchTitle(focus, language, hint)));
     titles.push(...found.filter((title): title is string => Boolean(title)));
   }
@@ -558,7 +709,7 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
   const taxon = gbif ? { ...gbif, family: powo?.family || gbif.family } : powo;
   let species: string[] = [];
   const genusName = taxon?.rank === "GENUS" ? taxon.name : taxon?.genus;
-  if (taxon?.genusKey && genusName && (taxon.rank === "GENUS" || taxon.rank === "SPECIES")) {
+  if (taxon?.genusKey && genusName && taxon.rank === "GENUS") {
     species = (await gbifSpecies(taxon.genusKey, genusName)) ?? [];
   }
 
@@ -586,7 +737,7 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
   const profile: LexiconProfile = {};
   if (aligned && page?.description && page.language === locale) profile.summary = clip(page.description, 180);
   if (taxon?.family) profile.family = taxon.family;
-  if ((taxon?.rank === "GENUS" || taxon?.rank === "SPECIES") && species.length) profile.acceptedSpecies = species.length;
+  if (taxon?.rank === "GENUS" && species.length) profile.acceptedSpecies = species.length;
   const area = regionsOf(`${localeExtract} ${anyExtract}`, locale);
   const size = sizeOf(`${localeExtract} ${anyExtract}`, locale);
   if (area) profile.distribution = area;
@@ -603,7 +754,43 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
     sources: sources.length ? sources : undefined,
   };
 
-  if (taxon && base.sparse) {
+  if (taxon?.rank === "SPECIES") {
+    const brief = taxon.usageKey ? await speciesBrief(taxon.usageKey) : null;
+    const samePage = Boolean(page && page.title.toLowerCase() === taxon.name.toLowerCase());
+    const englishPage = Boolean(english && english.title.toLowerCase() === taxon.name.toLowerCase());
+    const extract = clip((samePage && page?.language === locale ? page.extract : "") || (englishPage && english ? english.extract : ""), 700);
+    const distribution = [brief?.distribution ?? "", brief?.endemic ? ENDEMIC[locale] : "", !brief?.distribution && area ? area : ""].filter(Boolean).join("; ");
+    const record: LexiconRecord = {
+      focus: "species",
+      name: taxon.name,
+      genus: taxon.genus,
+      family: taxon.family,
+      basionym: brief?.basionym || undefined,
+      vernacular: brief?.vernacular?.length ? brief.vernacular : undefined,
+      distribution: distribution || undefined,
+      threat: brief?.threat || undefined,
+      extract: extract || undefined,
+    };
+    const account = speciesAccount(locale, record);
+    const speciesProfile: LexiconProfile = {};
+    if (taxon.family) speciesProfile.family = taxon.family;
+    if (distribution) speciesProfile.distribution = clip(distribution, 220);
+    if (extract && size) speciesProfile.size = size;
+    next = {
+      ...next,
+      term: taxon.name,
+      definition: account.definition,
+      context: account.context,
+      examples: account.examples,
+      profile: Object.keys(speciesProfile).length ? speciesProfile : undefined,
+      species: undefined,
+      record,
+      topic: "name",
+      italic: true,
+      sparse: false,
+      sources: [...new Set([...(next.sources ?? []), "GBIF"])],
+    };
+  } else if (taxon && base.sparse) {
     const spoken = prose(locale, taxon, localeExtract || anyExtract);
     const sourced = clip((localeExtract || (aligned && english ? english.extract : "")).split(/(?<=[.!?])\s+/).slice(0, 2).join(" "), 500);
     const samePage = Boolean(page && taxon && page.title.toLowerCase() === taxon.name.toLowerCase());
@@ -626,13 +813,46 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
 
   if (epithet) {
     const word = (explainBotanicalName(query, locale)?.term.split(" ")[0] || query).toLowerCase();
-    const uses = await gbifEpithetUses(word);
-    if (uses.length) {
+    const placements = await gbifEpithetUses(word);
+    if (placements.length) {
+      const families = [...new Set(placements.map((item) => item.family).filter((item): item is string => Boolean(item)))];
+      const only = placements.length === 1 ? placements[0] : null;
+      const hit = only ? await gbifMatch(only.name) : null;
+      const brief = hit?.usageKey ? await speciesBrief(hit.usageKey) : null;
+      const localPage = only && locale !== "en" ? await wikiSummary(only.name, locale) : null;
+      const englishPage = only ? await wikiSummary(only.name, "en") : null;
+      const sameLocal = Boolean(only && localPage && localPage.title.toLowerCase() === only.name.toLowerCase());
+      const sameEnglish = Boolean(only && englishPage && englishPage.title.toLowerCase() === only.name.toLowerCase());
+      const extract = clip((sameLocal && localPage ? localPage.extract : "") || (sameEnglish && englishPage ? englishPage.extract : ""), 700);
+      const distribution = [brief?.distribution ?? "", brief?.endemic ? ENDEMIC[locale] : ""].filter(Boolean).join("; ");
+      const record: LexiconRecord = {
+        focus: "epithet",
+        name: word,
+        genus: only?.genus,
+        family: families.length === 1 ? families[0] : undefined,
+        basionym: brief?.basionym || undefined,
+        vernacular: brief?.vernacular?.length ? brief.vernacular : undefined,
+        distribution: distribution || undefined,
+        threat: brief?.threat || undefined,
+        extract: extract || undefined,
+        placements,
+      };
+      const account = only ? speciesAccount(locale, { ...record, name: only.name }) : null;
+      const profile: LexiconProfile = {};
+      if (families.length === 1) profile.family = families[0];
+      if (distribution) profile.distribution = clip(distribution, 220);
       next = {
         ...next,
-        examples: uses.slice(0, 3).map((name) => fill(COPY[locale].epithetUse, { name })),
-        context: clip(`${next.context} ${fill(COPY[locale].epithetFound, { names: uses.slice(0, 3).join(", ") })}`, 1200),
+        definition: account?.definition || fill(COPY[locale].epithetFound, { names: placements.map((item) => item.name).join(", ") }),
+        context: clip(`${COPY[locale].epithetContext} ${account?.context ?? ""}`.trim(), 1200),
+        examples: account?.examples.length ? account.examples : placements.slice(0, 3).map((item) => placeLine(locale, item)),
+        record,
+        species: undefined,
+        profile: Object.keys(profile).length ? profile : undefined,
         sources: [...new Set([...(next.sources ?? []), "GBIF"])],
+        topic: "name",
+        italic: true,
+        sparse: false,
       };
     }
   }

@@ -14,6 +14,25 @@ export type LexiconProfile = {
   size?: string;
 };
 
+export type LexiconPlacement = {
+  name: string;
+  genus?: string;
+  family?: string;
+};
+
+export type LexiconRecord = {
+  focus: "species" | "epithet";
+  name: string;
+  genus?: string;
+  family?: string;
+  basionym?: string;
+  vernacular?: string[];
+  distribution?: string;
+  threat?: string;
+  extract?: string;
+  placements?: LexiconPlacement[];
+};
+
 export type LexiconExplanation = {
   term: string;
   definition: string;
@@ -25,6 +44,7 @@ export type LexiconExplanation = {
   images?: LexiconImage[];
   profile?: LexiconProfile;
   species?: string[];
+  record?: LexiconRecord;
   sources?: string[];
   source: "model" | "lexicon";
   topic: "term" | "name";
