@@ -56,14 +56,23 @@ export function LexiconView() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: clean, locale, id }),
       });
-      const payload = (await response.json().catch(() => null)) as (LexiconExplanation & { error?: string }) | null;
+      const payload = (await response.json().catch(() => null)) as (LexiconExplanation & { error?: string; detail?: string }) | null;
       if (ticket !== requestRef.current) return;
       if (!response.ok || !payload || payload.error || !payload.definition) {
+        const detail = typeof payload?.detail === "string" ? payload.detail.trim() : "";
+        const notice =
+          payload?.error === "no-key"
+            ? t.lexicon.noKey
+            : detail
+              ? `${t.lexicon.error} ${detail}`
+              : !response.ok
+                ? `${t.lexicon.error} HTTP ${response.status}.`
+                : t.lexicon.error;
         setModal({
           open: true,
           status: "ready",
           title: clean,
-          notice: payload?.error === "no-key" ? t.lexicon.noKey : t.lexicon.error,
+          notice,
           data: null,
         });
         return;
