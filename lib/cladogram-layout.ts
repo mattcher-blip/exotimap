@@ -457,6 +457,14 @@ export function labelPriority(node: CladeNode, highlighted = false) {
   return 12;
 }
 
+/** Weiches Einblenden zwischen zwei Schwellen, 0 darunter und 1 darüber. */
+export function fadeIn(value: number, start: number, end: number) {
+  if (value <= start) return 0;
+  if (value >= end) return 1;
+  const t = (value - start) / (end - start);
+  return t * t * (3 - 2 * t);
+}
+
 export function wantsLabel(node: CladeNode, scale: number, highlighted = false) {
   const priority = labelPriority(node, highlighted);
   if (priority >= 84) return true;

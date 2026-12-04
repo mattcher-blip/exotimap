@@ -28,6 +28,7 @@ import { binomialPrefix } from "@/lib/taxonResolve";
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
   descendantIds,
+  fadeIn,
   isCollapsible,
   labelPriority,
   layoutTree,
@@ -51,6 +52,9 @@ type View = { x: number; y: number; k: number };
 const START_FAMILY = "myrtaceae";
 const MIN_K = 0.05;
 const MAX_K = 48;
+/** Zähler-Kreise bleiben im weiten Baumausschnitt aus und blenden erst beim Heranzoomen ein. */
+const COUNTER_SCALE_IN = 1.15;
+const COUNTER_SCALE_FULL = 1.65;
 const INITIAL_VIEW: View = { x: 0, y: 0, k: 0.3 };
 
 type ActiveRide = {
@@ -1250,6 +1254,7 @@ export function CladogramExplorer() {
       },
     ];
   });
+  const counterFade = fadeIn(view.k, COUNTER_SCALE_IN, COUNTER_SCALE_FULL);
   const stroke = 1.35 / view.k;
   const focusStroke = 2.15 / view.k;
 
@@ -1510,6 +1515,7 @@ export function CladogramExplorer() {
                 const accent = pointColor(node.id, onPath, streetMode);
                 const labelFill = streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-label)";
                 const dim = streetMode && !onPath && !onwardIds.has(node.id);
+                const counterHidden = Boolean(node.remainder) && counterFade < 0.35;
                 const badge =
                   node.collapsed && node.hiddenSpecies > 0
                     ? fill(t.cladogram.species, { n: node.hiddenSpecies })
@@ -1519,10 +1525,17 @@ export function CladogramExplorer() {
                 return (
                   <g
                     key={node.id}
-                    data-node={node.id}
+                    data-node={counterHidden ? undefined : node.id}
                     role="button"
-                    tabIndex={0}
-                    opacity={dim ? 0.62 : 1}
+                    tabIndex={counterHidden ? -1 : 0}
+                    aria-hidden={counterHidden ? true : undefined}
+                    pointerEvents={counterHidden ? "none" : undefined}
+                    opacity={node.remainder ? undefined : dim ? 0.62 : 1}
+                    style={
+                      node.remainder
+                        ? { opacity: (dim ? 0.62 : 1) * counterFade, transition: "opacity 240ms ease" }
+                        : undefined
+                    }
                     aria-pressed={active}
                     aria-label={
                       node.remainder

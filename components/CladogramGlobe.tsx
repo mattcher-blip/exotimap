@@ -9,6 +9,7 @@ import {
   CROWN_STEP,
   descendantIds,
   isCollapsible,
+  fadeIn,
   labelPriority,
   pointAlong,
   streetRoute,
@@ -32,6 +33,9 @@ type Sphere = { lat: number; lon: number };
 const INITIAL: Camera = { yaw: 0, pitch: -0.2, zoom: 1 };
 const ZOOM_MIN = 0.72;
 const ZOOM_MAX = 22;
+/** Zähler-Kreise bleiben im weiten Ausschnitt aus und blenden erst beim Heranzoomen ein. */
+const COUNTER_ZOOM_IN = 4.8;
+const COUNTER_ZOOM_FULL = 6.4;
 const LON_SPAN = 2.5;
 
 function clamp(value: number, min: number, max: number) {
@@ -481,6 +485,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   }
 
   const markerPoint = marker ? place(marker) : null;
+  const counterFade = fadeIn(camera.zoom, COUNTER_ZOOM_IN, COUNTER_ZOOM_FULL);
 
   function hitTest(clientX: number, clientY: number) {
     const rect = hostRef.current?.getBoundingClientRect();
@@ -490,6 +495,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     let best: { id: string; z: number; dist: number } | undefined;
     for (const item of nodes) {
       if (item.z < 0.02) continue;
+      if (item.node.remainder && counterFade < 0.35) continue;
       const dist = Math.hypot(item.sx - sx, item.sy - sy);
       const reach = item.node.remainder ? 24 : 16;
       if (dist > reach) continue;
@@ -654,8 +660,13 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
               if (item.node.remainder) {
                 const count = String(item.node.remainder);
                 const radius = Math.max(14, 8 + count.length * 3.4);
+                const shown = counterFade >= 0.35;
                 return (
-                  <g key={item.node.id} opacity={quiet ? 0.55 : 1}>
+                  <g
+                    key={item.node.id}
+                    pointerEvents={shown ? "auto" : "none"}
+                    style={{ opacity: (quiet ? 0.55 : 1) * counterFade, transition: "opacity 240ms ease" }}
+                  >
                     <circle cx={item.sx} cy={item.sy} r={radius} fill="var(--chart-street)" stroke="var(--chart-paper)" strokeWidth={1.8} />
                     <text
                       x={item.sx}
