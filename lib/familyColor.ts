@@ -113,6 +113,13 @@ export function markColor(id: string) {
   return genusColor(id) ?? familyColor(id);
 }
 
+/** Dieselbe Farbe für Punkt, Bildrahmen und die Verbindung dazwischen. Eine aktive Suche oder Auswahl gewinnt. */
+export function pointColor(id: string, highlighted: boolean, street: boolean) {
+  if (street && highlighted) return "var(--chart-street)";
+  if (highlighted) return "var(--chart-gold)";
+  return markColor(id) ?? "var(--chart-line)";
+}
+
 /** Linien: Gattungsfarbe erst oberhalb der Gattung, die Gattung selbst bleibt in der Familienfarbe angebunden. */
 export function lineColor(targetId: string) {
   const genus = genusKeyOf(targetId);

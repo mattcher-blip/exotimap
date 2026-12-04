@@ -52,6 +52,8 @@ const RECENT_MYA = 80;
 const DEEP_FRACTION = 0.36;
 /** Feste Stufe innerhalb einer Familie, deutlich kürzer als der geologische Abstand. */
 const CROWN_STEP = 54;
+/** Bildschirmabstand zweier Blattspitzen in der Startansicht. Vierfaches des bisherigen Abstands. */
+export const TIP_SCREEN_GAP = 19840;
 
 function leafGapFor(leafCount: number) {
   const base = 6720;

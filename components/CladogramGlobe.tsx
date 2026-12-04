@@ -3,7 +3,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { commonName, italicName, taxonById, taxonCue, type UiLang } from "@/lib/cladogramData";
 import { TaxonPortrait } from "@/components/PlantDetailModal";
-import { lineColor, markColor } from "@/lib/familyColor";
+import { lineColor, pointColor } from "@/lib/familyColor";
 import { fill } from "@/lib/i18n";
 import {
   descendantIds,
@@ -39,11 +39,19 @@ function sphereOf(x: number, y: number, model: CladogramModel): Sphere {
   const ySpan = Math.max(1, model.maxY - model.minY);
   const xSpan = Math.max(1, model.maxX - model.minX);
   const north = 1 - (y - model.minY) / ySpan;
-  const lonSpan = Math.PI * 0.9;
+  const lonSpan = Math.PI * 1.98;
   return {
     lat: -Math.PI / 2 + north * (Math.PI / 2 + 0.72),
     lon: ((x - model.minX) / xSpan - 0.5) * lonSpan,
   };
+}
+
+/** Zoom, bei dem benachbarte Blattspitzen auf dem Globus weit auseinanderliegen. */
+function framingZoom(model: CladogramModel, px: number) {
+  const tips = Math.max(2, model.nodes.filter((node) => node.tip).length);
+  const angle = (Math.PI * 1.98) / (tips - 1);
+  const gapAtOne = Math.max(80, px) * 0.42 * angle;
+  return clamp(200 / Math.max(1, gapAtOne), 1.8, 16);
 }
 
 function toVec(sphere: Sphere): Vec3 {
@@ -65,7 +73,8 @@ function rotate(vec: Vec3, camera: Camera): Vec3 {
 }
 
 function cameraFor(sphere: Sphere, zoom: number): Camera {
-  return { yaw: -sphere.lon, pitch: clamp(sphere.lat + 0.46, -1.15, 1.02), zoom };
+  const nudge = 0.46 / Math.max(1, zoom / 1.6);
+  return { yaw: -sphere.lon, pitch: clamp(sphere.lat + nudge, -1.15, 1.02), zoom };
 }
 
 function lerpAngle(from: number, to: number, t: number) {
@@ -242,14 +251,14 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     const node = model.nodes.find((item) => item.id === selected);
     if (!node) return;
     const from = cameraRef.current;
-    const target = cameraFor(sphereOf(node.x, node.y, model), Math.max(from.zoom, 1.55));
+    const target = cameraFor(sphereOf(node.x, node.y, model), Math.max(from.zoom, framingZoom(model, Math.min(size.w, size.h) || 390)));
     stopMotion();
     animateCamera(from, target, 420, applyCamera, (id) => {
       motionRef.current = id;
     });
     // The globe aims at the active family whenever that family or its layout changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, selected]);
+  }, [model, selected, size.w, size.h]);
 
   useImperativeHandle(ref, () => ({
     zoomBy(factor: number) {
@@ -261,7 +270,11 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       if (rideRef.current) rideRef.current.follow = false;
       stopMotion();
       const from = cameraRef.current;
-      animateCamera(from, INITIAL, 340, applyCamera, (id) => {
+      const px = hostRef.current ? Math.min(hostRef.current.clientWidth, hostRef.current.clientHeight) : 390;
+      const node = modelRef.current.nodes.find((item) => item.id === selected) ?? modelRef.current.nodes.find((item) => item.tip);
+      const zoom = framingZoom(modelRef.current, px);
+      const next = node ? cameraFor(sphereOf(node.x, node.y, modelRef.current), zoom) : { ...INITIAL, zoom };
+      animateCamera(from, next, 340, applyCamera, (id) => {
         motionRef.current = id;
       });
     },
@@ -270,7 +283,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       if (!node) return;
       stopMotion();
       const from = cameraRef.current;
-      const target = cameraFor(sphereOf(node.x, node.y, modelRef.current), Math.max(from.zoom, 1.55));
+      const target = cameraFor(sphereOf(node.x, node.y, modelRef.current), Math.max(from.zoom, framingZoom(modelRef.current, hostRef.current ? Math.min(hostRef.current.clientWidth, hostRef.current.clientHeight) : 390)));
       animateCamera(from, target, 420, applyCamera, (idFrame) => {
         motionRef.current = idFrame;
       });
@@ -399,7 +412,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
         (camera.zoom >= 1.2 && priority >= 46 && item.z > 0.55) ||
         (camera.zoom >= 1.4 && item.z > 0.32));
     if (!visible) continue;
-    if (placed.some((spot) => Math.hypot(spot.sx - item.sx, spot.sy - item.sy) < 42)) continue;
+    if (placed.some((spot) => Math.hypot(spot.sx - item.sx, spot.sy - item.sy) < 120)) continue;
     placed.push({ sx: item.sx, sy: item.sy });
     labels.add(item.node.id);
   }
@@ -409,7 +422,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     const spots: { sx: number; sy: number }[] = [];
     const ranked = [...nodes].filter((item) => item.node.tip && item.z > 0.48).sort((a, b) => b.z - a.z);
     for (const item of ranked) {
-      const size = clamp(22 + camera.zoom * 14, 28, 240);
+      const size = clamp(30 + camera.zoom * 1.2, 30, 56);
       if (Math.hypot(item.sx - cx, item.sy - cy) > radius - size) continue;
       if (spots.some((spot) => Math.hypot(spot.sx - item.sx, spot.sy - item.sy) < size + 22)) continue;
       spots.push({ sx: item.sx, sy: item.sy });
@@ -607,14 +620,15 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                   : undefined;
               const cue = rawCue && rawCue.length > 28 ? `${rawCue.slice(0, 26).trimEnd()}…` : rawCue;
               const quiet = streetMode && !onPath && !onwardIds.has(item.node.id);
+              const accent = pointColor(item.node.id, onPath, streetMode);
               return (
                 <g key={item.node.id} opacity={quiet ? 0.22 + depth * 0.18 : 0.16 + depth * 0.84}>
                   <circle
                     cx={item.sx}
                     cy={item.sy}
                     r={dot}
-                    fill={active ? "var(--chart-gold)" : "var(--chart-paper)"}
-                    stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : (markColor(item.node.id) ?? "var(--chart-line)")}
+                    fill={accent}
+                    stroke={accent}
                     strokeWidth={1.4}
                   />
                   {labels.has(item.node.id) ? (
@@ -693,6 +707,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                   <TaxonPortrait
                     taxon={record}
                     size={item.size}
+                    stem={56}
+                    accent={pointColor(item.id, pathIds.has(item.id), streetMode)}
                     label={`${portraitLabel}: ${record.name}`}
                     onOpen={() => onPortrait(item.id)}
                   />

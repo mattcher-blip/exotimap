@@ -11,6 +11,7 @@ import {
   labelPriority,
   layoutTree,
   lineageOf,
+  TIP_SCREEN_GAP,
   pointAlong,
   streetRoute,
   wantsLabel,
@@ -19,7 +20,7 @@ import {
 import { CladogramGlobe, type GlobeHandle } from "@/components/CladogramGlobe";
 import { TaxonPanel, type PanelTab } from "@/components/TaxonPanel";
 import { PlantDetailModal, TaxonPortrait } from "@/components/PlantDetailModal";
-import { familyColor, lineColor, markColor } from "@/lib/familyColor";
+import { familyColor, lineColor, pointColor } from "@/lib/familyColor";
 
 type CladogramView = "globe" | "tree";
 const VIEW_KEY = "exotimap-cladogram-view";
@@ -150,8 +151,8 @@ function viewFrame(model: CladogramModel, focusId: string, width: number, height
   const worldW = Math.max(1, maxX - minX);
   const worldH = Math.max(1, maxY - minY);
   const fitK = Math.min((width - padX * 2) / worldW, (height - padTop - padBottom) / worldH);
-  const readableK = 4960 / Math.max(220, model.leafGap);
-  const k = clamp(Math.max(fitK, readableK), MIN_K, 2.4);
+  const readableK = TIP_SCREEN_GAP / Math.max(220, model.leafGap);
+  const k = clamp(Math.max(fitK, readableK), MIN_K, 4);
   const anchor = model.nodes.find((node) => node.id === focusId);
   const anchorY = Math.max(140, height - 86);
   return {
@@ -945,19 +946,23 @@ export function CladogramExplorer() {
     if (!tipRoom && !branchRoom) return [];
     const common = commonName(record, locale);
     const extraLine = node.tip && common !== record.name && gap >= 380;
-    const size = node.tip ? clamp(gap * 0.018, 48, 640) : clamp(26 + view.k * 14, 28, 72);
+    const size = node.tip ? clamp(34 + view.k * 1.5, 34, 56) : clamp(18 + view.k * 2, 18, 28);
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
     const labeled = visibleLabels.has(node.id);
+    const stem = node.tip ? (labeled ? (extraLine ? 68 : 42) : 12) : 10;
+    const accent = pointColor(node.id, pathIds.has(node.id), streetMode);
     return [
       {
         id: node.id,
         record,
         size,
+        stem,
+        accent,
         caption: node.tip && !labeled ? node.name : undefined,
         label: `${t.cladogram.portrait}: ${node.name}`,
         left: sx - size / 2,
-        top: node.tip ? sy - size - (labeled ? (extraLine ? 68 : 42) : 12) : sy - size - 10,
+        top: sy - size - stem,
       },
     ];
   });
@@ -1193,6 +1198,7 @@ export function CladogramExplorer() {
                 const italic = italicName(node.rank);
                 const hit = 18 / view.k;
                 const dot = (active ? 6.5 : 4.6) / view.k;
+                const accent = pointColor(node.id, onPath, streetMode);
                 const labelFill = streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-label)";
                 const dim = streetMode && !onPath && !onwardIds.has(node.id);
                 const badge =
@@ -1243,8 +1249,8 @@ export function CladogramExplorer() {
                       cx={node.x}
                       cy={node.y}
                       r={dot}
-                      fill={active ? "var(--chart-gold)" : "var(--chart-paper)"}
-                      stroke={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : (markColor(node.id) ?? "var(--chart-line)")}
+                      fill={accent}
+                      stroke={accent}
                       strokeWidth={1.4 / view.k}
                       pointerEvents="none"
                     />
@@ -1322,6 +1328,8 @@ export function CladogramExplorer() {
                   <TaxonPortrait
                     taxon={item.record}
                     size={item.size}
+                    stem={item.stem}
+                    accent={item.accent}
                     caption={item.caption}
                     label={item.label}
                     onOpen={() => setDetailId(item.id)}

@@ -95,17 +95,22 @@ export function TaxonPortrait({
   caption,
   label,
   onOpen,
+  accent,
+  stem = 0,
 }: {
   taxon: TaxonRecord;
   size: number;
   caption?: string;
   label: string;
   onOpen: () => void;
+  accent?: string | null;
+  stem?: number;
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
-  const accent = markColor(taxon.id);
+  const [shown, setShown] = useState(false);
+  const color = accent ?? markColor(taxon.id) ?? "var(--line)";
   const local = taxonImage(taxon);
   const remote = useTaxonPortrait(taxon.name, near && !local && PORTRAIT_RANKS.has(taxon.rank));
   const src = local || (!failed ? remote?.url : undefined);
@@ -125,9 +130,10 @@ export function TaxonPortrait({
     <button
       ref={buttonRef}
       type="button"
-      title={taxon.name}
-      aria-label={label}
-      data-portrait={taxon.id}
+      title={shown ? taxon.name : undefined}
+      aria-label={shown ? label : undefined}
+      aria-hidden={shown ? undefined : true}
+      data-portrait={shown ? taxon.id : undefined}
       onPointerDown={(event) => {
         const startX = event.clientX;
         const startY = event.clientY;
@@ -151,20 +157,38 @@ export function TaxonPortrait({
         }
         if (event.detail === 0) onOpen();
       }}
-      className="pointer-events-auto flex flex-col items-center"
+      className={shown ? "pointer-events-auto relative flex flex-col items-center" : "pointer-events-none block opacity-0"}
       style={{ width: size }}
     >
-      <span
-        className="flex items-center justify-center overflow-hidden rounded-xl border-2 bg-cream text-leaf shadow-sm"
-        style={{ width: size, height: size, borderColor: accent ?? "var(--line)" }}
-      >
+      <span className="relative block" style={{ width: size, height: size }}>
         {src ? (
-          <img src={src} alt="" className="h-full w-full object-cover" onError={() => setFailed(true)} />
+          <span
+            className={shown ? "flex items-center justify-center overflow-hidden rounded-xl border-2 bg-cream shadow-sm" : "block"}
+            style={{ width: size, height: size, borderColor: shown ? color : "transparent" }}
+          >
+            <img
+              src={src}
+              alt=""
+              className="h-full w-full object-cover"
+              onLoad={() => setShown(true)}
+              onError={() => {
+                setFailed(true);
+                setShown(false);
+              }}
+            />
+          </span>
         ) : (
-          <LeafMark className={size >= 48 ? "h-7 w-7" : "h-4 w-4"} />
+          <span className="block" style={{ width: size, height: size }} />
         )}
+        {shown && stem > 0 ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-full w-px -translate-x-1/2"
+            style={{ height: stem, background: color }}
+          />
+        ) : null}
       </span>
-      {caption ? (
+      {shown && caption ? (
         <span
           className="mt-0.5 w-full truncate text-center text-[10px] font-semibold leading-tight text-forest"
           style={{ fontStyle: italicName(taxon.rank) ? "italic" : "normal" }}
