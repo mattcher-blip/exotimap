@@ -306,6 +306,7 @@ export function CladogramExplorer() {
   const treeAdjusted = useRef(false);
   const frameState = useRef({ model: null as CladogramModel | null, focusId: START_FAMILY });
   const globeRef = useRef<GlobeHandle>(null);
+  const [globeTarget, setGlobeTarget] = useState<string | null>(null);
   const modeRef = useRef<CladogramView>("globe");
   const globeRiding = useRef(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -404,14 +405,16 @@ export function CladogramExplorer() {
   function focusNode(id: string, nextTab: PanelTab = "overview") {
     pendingRide.current = null;
     cancelRide();
-    setSelected(id);
+    setSelected(null);
+    setDetailId(id);
+    setStreetId(id);
     setTab(nextTab);
     setQuery("");
     setSearchOpen(false);
     setActiveHit(0);
     if (openAncestors(id, "focus")) return;
     if (modeRef.current === "globe") {
-      globeRef.current?.lookAt(id);
+      globeRef.current?.lookAt(id, "near");
       return;
     }
     frameNode(id);
@@ -426,8 +429,8 @@ export function CladogramExplorer() {
       else next.delete(id);
       return next;
     });
-    if (closing && selected && selected !== id && lineageOf(selected).some((node) => node.id === id)) {
-      setSelected(id);
+    if (closing && streetId && streetId !== id && lineageOf(streetId).some((node) => node.id === id)) {
+      setStreetId(id);
     }
     pendingFocus.current = id;
   }
@@ -554,7 +557,7 @@ export function CladogramExplorer() {
     stopRideLoop();
     setMarker(null);
     setStreetId(id);
-    setSelected(id);
+    setSelected(null);
     setTab("overview");
     if (!follow || modeRef.current === "globe") return;
     frameNode(id);
@@ -613,7 +616,10 @@ export function CladogramExplorer() {
 
   function changeMode(next: CladogramView) {
     if (next === modeRef.current) return;
+    const target = streetId;
     cancelRide();
+    if (target) setStreetId(target);
+    setGlobeTarget(next === "globe" ? target ?? focusId : null);
     setMode(next);
   }
 
@@ -624,6 +630,7 @@ export function CladogramExplorer() {
     setMarker(null);
     setSearchOpen(false);
     setSelected(null);
+    setDetailId(null);
     setTab("overview");
     if (openAncestors(id, "ride")) return;
     if (modeRef.current === "globe") launchGlobeRide(id);
@@ -640,13 +647,14 @@ export function CladogramExplorer() {
     setStreetId(null);
     setSelected(null);
     if (id === focusId && !loadingFamily) {
-      if (modeRef.current === "globe") globeRef.current?.lookAt(id);
+      if (modeRef.current === "globe") globeRef.current?.lookAt(id, "near");
       else {
         const { w, h } = sizeRef.current;
         if (w > 0 && h > 0) animateTo(viewFrame(model, id, w, h));
       }
       return;
     }
+    if (modeRef.current === "globe") setGlobeTarget(id);
     setLoadStep(0);
     setLoadingFamily(id);
   }
@@ -810,7 +818,7 @@ export function CladogramExplorer() {
     const id = pendingFocus.current;
     if (!id || !modelIndex.has(id)) return;
     pendingFocus.current = null;
-    if (modeRef.current === "globe") globeRef.current?.lookAt(id);
+    if (modeRef.current === "globe") globeRef.current?.lookAt(id, "near");
     else frameNode(id);
     // frameNode and launchRide close over the layout from this render. The effect should run once, after that layout commits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -818,10 +826,7 @@ export function CladogramExplorer() {
 
   useEffect(() => {
     if (pendingRide.current) return;
-    if (mode === "globe") {
-      globeRef.current?.lookAt(focusId);
-      return;
-    }
+    if (mode === "globe") return;
     treeAdjusted.current = false;
     const { w, h } = sizeRef.current;
     if (w === 0 || h === 0) return;
@@ -1105,6 +1110,7 @@ export function CladogramExplorer() {
             model={model}
             locale={locale}
             streetId={streetId}
+            focusTarget={globeTarget}
             selected={selected ?? (loadingFamily ? null : focusId)}
             pathIds={pathIds}
             species={t.cladogram.species}

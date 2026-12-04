@@ -163,9 +163,9 @@ export function TaxonPanel({
   );
 
   return (
-    <aside className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-end p-0 sm:p-3">
+    <aside className="pointer-events-none absolute inset-x-0 top-14 bottom-0 z-20 flex items-end justify-end sm:top-16 sm:items-stretch sm:p-3">
       <div
-        className="surface pointer-events-auto flex max-h-[min(48vh,28rem)] w-full flex-col overflow-hidden rounded-t-3xl sm:max-h-[calc(100%-0.5rem)] sm:w-[23.5rem] sm:rounded-3xl"
+        className="surface pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-t-3xl sm:w-[23.5rem] sm:rounded-3xl"
         style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
       >
         <div
@@ -238,7 +238,10 @@ export function TaxonPanel({
           {tab === "overview" ? (
             <>
               <p className="text-xs leading-relaxed text-muted">
-                {lineage.map((node, index) => (
+                {(lineage.findIndex((node) => node.rank === "family") >= 0
+                  ? lineage.slice(lineage.findIndex((node) => node.rank === "family"))
+                  : lineage
+                ).map((node, index) => (
                   <span key={node.id}>
                     {index > 0 ? " › " : null}
                     {node.id === taxon.id ? (

@@ -8,7 +8,7 @@ const SKIP = /map|locator|distribution|icon|logo|flag|skeleton|diagram|chart|gra
 
 type Source = "Wikipedia" | "GBIF";
 
-const cache = new Map<string, { url: string; source: Source } | null>();
+const cache = new Map<string, { url: string; source: Source; images: { url: string; source: Source }[] } | null>();
 
 function httpsUrl(value: unknown) {
   if (typeof value !== "string") return null;
@@ -44,22 +44,25 @@ async function wikiThumb(name: string) {
   return httpsUrl(page.thumbnail?.source);
 }
 
-async function gbifThumb(name: string) {
+async function gbifImages(name: string) {
   const matched = await readJson(
     `https://api.gbif.org/v1/species/match?name=${encodeURIComponent(name)}&kingdom=Plantae&kingdomKey=6&verbose=false`,
   );
-  if (!matched || typeof matched !== "object") return null;
+  if (!matched || typeof matched !== "object") return [];
   const hit = matched as { usageKey?: number; matchType?: string; kingdom?: string };
-  if (hit.matchType !== "EXACT" || hit.kingdom !== "Plantae" || !hit.usageKey) return null;
-  const media = await readJson(`https://api.gbif.org/v1/species/${hit.usageKey}/media?limit=8`);
-  if (!media || typeof media !== "object") return null;
+  if (hit.matchType !== "EXACT" || hit.kingdom !== "Plantae" || !hit.usageKey) return [];
+  const media = await readJson(`https://api.gbif.org/v1/species/${hit.usageKey}/media?limit=12`);
+  if (!media || typeof media !== "object") return [];
   const results = (media as { results?: { type?: string; identifier?: string }[] }).results ?? [];
+  const urls: string[] = [];
   for (const item of results) {
     if (item.type && item.type !== "StillImage") continue;
     const url = httpsUrl(item.identifier);
-    if (url) return url;
+    if (!url || urls.includes(url)) continue;
+    urls.push(url);
+    if (urls.length >= 4) break;
   }
-  return null;
+  return urls;
 }
 
 export async function GET(request: Request) {
@@ -74,10 +77,15 @@ export async function GET(request: Request) {
       headers: { "Cache-Control": "public, max-age=86400" },
     });
   }
-  const wiki = await wikiThumb(name);
-  const found = wiki ? { url: wiki, source: "Wikipedia" as const } : null;
-  const gbif = found ? null : await gbifThumb(name);
-  const portrait = found ?? (gbif ? { url: gbif, source: "GBIF" as const } : null);
+  const [wiki, extras] = await Promise.all([wikiThumb(name), gbifImages(name)]);
+  const images: { url: string; source: Source }[] = [];
+  if (wiki) images.push({ url: wiki, source: "Wikipedia" });
+  for (const url of extras) {
+    if (images.some((image) => image.url === url)) continue;
+    images.push({ url, source: "GBIF" });
+    if (images.length >= 4) break;
+  }
+  const portrait = images[0] ? { url: images[0].url, source: images[0].source, images } : null;
   cache.set(key, portrait);
   return Response.json(portrait ?? { url: null, source: null }, {
     headers: { "Cache-Control": "public, max-age=86400" },

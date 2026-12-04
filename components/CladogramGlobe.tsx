@@ -22,7 +22,7 @@ export type GlobeHandle = {
   play: (id: string) => void;
   finish: () => void;
   stop: () => void;
-  lookAt: (id: string) => void;
+  lookAt: (id: string, placement?: "overview" | "near") => void;
 };
 
 type Camera = { yaw: number; pitch: number; zoom: number };
@@ -59,8 +59,14 @@ function overviewCamera(sphere: Sphere): Camera {
   return cameraFor(sphere, 1, 0.52);
 }
 
-function detailZoom(width: number, height: number) {
-  return clamp(Math.min(width, height) / 380, 1.65, 3.1);
+function nearCamera(sphere: Sphere, width: number, height: number): Camera {
+  const zoom = clamp(Math.min(width, height) / 210, 2.6, 4.2);
+  const reserve = Math.min(88, height * 0.12);
+  const availH = Math.max(1, height - reserve);
+  const radius = Math.min(width, availH) * 0.4 * zoom;
+  const cy = availH * 0.56;
+  const sine = clamp((availH * 0.34 - cy) / Math.max(1, radius), -0.85, 0.85);
+  return cameraFor(sphere, zoom, Math.asin(sine));
 }
 
 function lerpAngle(from: number, to: number, t: number) {
@@ -136,6 +142,7 @@ type GlobeProps = {
   model: CladogramModel;
   locale: UiLang;
   streetId: string | null;
+  focusTarget: string | null;
   selected: string | null;
   pathIds: ReadonlySet<string>;
   species: string;
@@ -150,7 +157,7 @@ type GlobeProps = {
 };
 
 export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function CladogramGlobe(
-  { model, locale, streetId, selected, pathIds, species, groups, label, portraitLabel, onOpen, onPortrait, onToggle, onProgress, onDone },
+  { model, locale, streetId, focusTarget, selected, pathIds, species, groups, label, portraitLabel, onOpen, onPortrait, onToggle, onProgress, onDone },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -159,7 +166,6 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   const [marker, setMarker] = useState<Sphere | null>(null);
   const cameraRef = useRef(camera);
   const adjustedRef = useRef(false);
-  const framedKey = useRef("");
   const modelRef = useRef(model);
   const callbacks = useRef({ onOpen, onToggle, onProgress, onDone, onPortrait });
   const motionRef = useRef(0);
@@ -224,11 +230,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     if (!selected || rideRef.current || size.w < 2 || size.h < 2) return;
     const node = model.nodes.find((item) => item.id === selected);
     if (!node) return;
-    const key = `${selected}:${Math.round(size.w)}x${Math.round(size.h)}`;
-    if (adjustedRef.current && framedKey.current.startsWith(`${selected}:`)) return;
-    if (node.rank !== "family" && adjustedRef.current) return;
-    framedKey.current = key;
-    adjustedRef.current = false;
+    if (adjustedRef.current) return;
+    if (node.rank !== "family") return;
     const from = cameraRef.current;
     const target = overviewCamera(sphereOf(node.x, node.y, model));
     stopMotion();
@@ -238,6 +241,21 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     // The globe fits the chosen family into the current container.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, selected, size.w, size.h]);
+
+  useEffect(() => {
+    if (!focusTarget || size.w < 2 || size.h < 2 || adjustedRef.current) return;
+    const node = model.nodes.find((item) => item.id === focusTarget);
+    if (!node) return;
+    adjustedRef.current = true;
+    const box = hostRef.current?.getBoundingClientRect();
+    const target = nearCamera(sphereOf(node.x, node.y, model), box?.width || size.w, box?.height || size.h);
+    stopMotion();
+    animateCamera(cameraRef.current, target, 420, applyCamera, (id) => {
+      motionRef.current = id;
+    });
+    // A view switch focuses the current target in the upper part of the globe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusTarget, size.w, size.h]);
 
   useImperativeHandle(ref, () => ({
     zoomBy(factor: number) {
@@ -255,23 +273,21 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
         modelRef.current.nodes.find((item) => item.rank === "family") ??
         modelRef.current.nodes.find((item) => item.id === selected);
       const next = node ? overviewCamera(sphereOf(node.x, node.y, modelRef.current)) : INITIAL;
-      framedKey.current = "";
       animateCamera(from, next, 340, applyCamera, (id) => {
         motionRef.current = id;
       });
     },
-    lookAt(id: string) {
+    lookAt(id: string, placement: "overview" | "near" = "near") {
       const node = modelRef.current.nodes.find((item) => item.id === id);
       if (!node) return;
       stopMotion();
       const from = cameraRef.current;
       const box = hostRef.current?.getBoundingClientRect();
-      const overview = node.rank === "family";
+      const overview = placement === "overview";
       const target = overview
         ? overviewCamera(sphereOf(node.x, node.y, modelRef.current))
-        : cameraFor(sphereOf(node.x, node.y, modelRef.current), detailZoom(box?.width ?? 390, box?.height ?? 640), 0.3);
+        : nearCamera(sphereOf(node.x, node.y, modelRef.current), box?.width ?? 390, box?.height ?? 640);
       adjustedRef.current = !overview;
-      if (overview) framedKey.current = "";
       animateCamera(from, target, 420, applyCamera, (idFrame) => {
         motionRef.current = idFrame;
       });
@@ -283,7 +299,10 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced || route.points.length < 2) {
         const node = currentModel.nodes.find((item) => item.id === id);
-        if (node) applyCamera(cameraFor(sphereOf(node.x, node.y, currentModel), Math.max(cameraRef.current.zoom, 1.35), 0.24));
+        if (node) {
+          const box = hostRef.current?.getBoundingClientRect();
+          applyCamera(nearCamera(sphereOf(node.x, node.y, currentModel), box?.width ?? 390, box?.height ?? 640));
+        }
         setMarker(null);
         callbacks.current.onDone(id);
         return;
@@ -301,8 +320,13 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
         setMarker(sphere);
         callbacks.current.onProgress(t);
         if (ride.follow) {
-          const endZoom = clamp(Math.max(ride.startZoom, 1.4), ZOOM_MIN, ZOOM_MAX);
-          applyCamera(cameraFor(sphere, ride.startZoom + (endZoom - ride.startZoom) * t, 0.24));
+          const box = hostRef.current?.getBoundingClientRect();
+          const end = nearCamera(sphere, box?.width ?? 390, box?.height ?? 640);
+          applyCamera({
+            yaw: end.yaw,
+            pitch: sphere.lat + (end.pitch - sphere.lat) * t,
+            zoom: ride.startZoom + (end.zoom - ride.startZoom) * t,
+          });
         }
         if (raw < 1) motionRef.current = requestAnimationFrame(step);
         else {
@@ -320,7 +344,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       stopMotion();
       const pos = pointAlong(ride.points, 1);
       const sphere = sphereOf(pos.x, pos.y, modelRef.current);
-      applyCamera(cameraFor(sphere, clamp(Math.max(ride.startZoom, 1.4), ZOOM_MIN, ZOOM_MAX), 0.24));
+      const box = hostRef.current?.getBoundingClientRect();
+      applyCamera(nearCamera(sphere, box?.width ?? 390, box?.height ?? 640));
       setMarker(null);
       callbacks.current.onProgress(1);
       callbacks.current.onDone(ride.id);
@@ -396,10 +421,22 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   }
 
   const portraits: { id: string; sx: number; sy: number; size: number }[] = [];
-  if (camera.zoom >= 0.92) {
+  if (camera.zoom >= 0.92 || streetId) {
     const spots: { sx: number; sy: number }[] = [];
     const ranked = [...nodes].filter((item) => item.node.tip);
+    const pinned = streetId ? model.nodes.find((node) => node.id === streetId && node.tip) : undefined;
+    if (pinned) {
+      const at = place(sphereOf(pinned.x, pinned.y, model));
+      if (at.z > 0.02) {
+        const tile = clamp(30 + camera.zoom * 6, 30, 56);
+        const left = Math.min(Math.max(8, at.sx - tile / 2), Math.max(8, size.w - tile - 8));
+        const top = Math.min(Math.max(8, at.sy - tile - 28), Math.max(8, size.h - tile - 12));
+        portraits.push({ id: pinned.id, sx: left, sy: top, size: tile });
+        spots.push({ sx: at.sx, sy: at.sy });
+      }
+    }
     for (const item of ranked) {
+      if (portraits.some((itemPortrait) => itemPortrait.id === item.node.id)) continue;
       const tile = clamp(22 + camera.zoom * 8, 22, 56);
       const top = item.sy - tile - 78;
       if (item.sx < 4 || item.sx > size.w - 4 || top < 4 || item.sy > size.h - 8) continue;

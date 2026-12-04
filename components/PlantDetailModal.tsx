@@ -15,7 +15,8 @@ import {
   type TaxonRecord,
 } from "@/lib/cladogramData";
 
-type PortraitHit = { url: string; source: "Wikipedia" | "GBIF" };
+type PortraitImage = { url: string; source: "Wikipedia" | "GBIF" };
+type PortraitHit = { url: string; source: "Wikipedia" | "GBIF"; images: PortraitImage[] };
 type DossierSectionId =
   | "morphology"
   | "leaves"
@@ -45,8 +46,12 @@ function pumpPortraits() {
   }
 }
 
+function portraitKey(name: string) {
+  return `v2:${name.toLowerCase()}`;
+}
+
 function loadPortrait(name: string) {
-  const key = name.toLowerCase();
+  const key = portraitKey(name);
   if (portraitMemory.has(key)) return Promise.resolve(portraitMemory.get(key) ?? null);
   const existing = portraitWaiters.get(key);
   if (existing) return existing;
@@ -59,10 +64,20 @@ function loadPortrait(name: string) {
     portraitInflight += 1;
     fetch(`/api/taxon-portrait?name=${encodeURIComponent(name)}`)
       .then((response) => (response.ok ? response.json() : null))
-      .then((data: { url?: unknown; source?: unknown } | null) => {
+      .then((data: { url?: unknown; source?: unknown; images?: unknown } | null) => {
+        const source = data?.source === "Wikipedia" || data?.source === "GBIF" ? data.source : null;
+        const images: PortraitImage[] = Array.isArray(data?.images)
+          ? data.images.flatMap((item) => {
+              if (!item || typeof item !== "object") return [];
+              const image = item as { url?: unknown; source?: unknown };
+              if (typeof image.url !== "string") return [];
+              if (image.source !== "Wikipedia" && image.source !== "GBIF") return [];
+              return [{ url: image.url, source: image.source }];
+            })
+          : [];
         const hit: PortraitHit | null =
-          typeof data?.url === "string" && (data.source === "Wikipedia" || data.source === "GBIF")
-            ? { url: data.url, source: data.source }
+          typeof data?.url === "string" && source
+            ? { url: data.url, source, images: images.length > 0 ? images : [{ url: data.url, source }] }
             : null;
         portraitMemory.set(key, hit);
         resolveHit(hit);
@@ -84,7 +99,7 @@ function loadPortrait(name: string) {
 const PORTRAIT_RANKS = new Set<TaxonRank>(["clade", "family", "subfamily", "genus", "species"]);
 
 function useTaxonPortrait(name: string, enabled: boolean) {
-  const key = name.toLowerCase();
+  const key = portraitKey(name);
   const [hit, setHit] = useState<PortraitHit | null>(() => portraitMemory.get(key) ?? null);
   useEffect(() => {
     if (!enabled) return;
@@ -256,6 +271,15 @@ function useTaxonDossier(name: string, lang: string) {
   return sections;
 }
 
+function brief(text: string | undefined, max = 160) {
+  if (!text) return undefined;
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return undefined;
+  if (clean.length <= max) return clean;
+  const end = clean.lastIndexOf(" ", max);
+  return `${clean.slice(0, end > 60 ? end : max).trim()}…`;
+}
+
 function Section({ title, children }: { title: string; children: string }) {
   return (
     <section>
@@ -270,11 +294,15 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
   const titleId = useId();
   const taxon = taxonById(taxonId);
   const [failed, setFailed] = useState(false);
+  const [shot, setShot] = useState(0);
   const accent = taxon ? markColor(taxon.id) : null;
   const local = taxon ? taxonImage(taxon) : undefined;
   const remote = useTaxonPortrait(taxon?.name ?? "", Boolean(taxon && !local && PORTRAIT_RANKS.has(taxon.rank)));
   const dossier = useTaxonDossier(taxon?.name ?? "", locale);
-  const src = local || (!failed ? remote?.url : undefined);
+  useEffect(() => {
+    setFailed(false);
+    setShot(0);
+  }, [taxonId]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -331,18 +359,39 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
     { id: "care", title: sectionTitle.care, text: wiki.get("care") },
     { id: "use", title: sectionTitle.use, text: wiki.get("use") },
   ];
-  const shownFields = fields.filter((field) => field.text && field.text.trim().length > 0);
+  const familyIndex = lineage.findIndex((item) => item.rank === "family");
+  const path = familyIndex >= 0 ? lineage.slice(familyIndex) : lineage;
+  const distribution = brief(wiki.get("distribution") ?? taxon.origin);
+  const habit = brief(growth);
+  const cards = [
+    family ? { label: t.lexicon.dossier.family, value: family.name } : null,
+    distribution ? { label: t.lexicon.dossier.distribution, value: distribution } : null,
+    habit ? { label: t.lexicon.dossier.size, value: habit } : null,
+  ].filter((card): card is { label: string; value: string } => Boolean(card));
+  const shots = local
+    ? [{ url: local, source: undefined as "Wikipedia" | "GBIF" | undefined }]
+    : failed
+      ? []
+      : remote?.images?.length
+        ? remote.images
+        : remote
+          ? [{ url: remote.url, source: remote.source }]
+          : [];
+  const current = shots[Math.min(shot, Math.max(0, shots.length - 1))];
+  const shownFields = fields.filter(
+    (field) => field.text && field.text.trim().length > 0 && !(field.id === "growth" && field.text === description),
+  );
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-6"
+      className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/55 px-3 pt-16 pb-4 sm:px-6 sm:pt-20"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="surface flex max-h-[min(92dvh,46rem)] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl"
+        className="surface mt-1 flex max-h-[calc(100dvh-6.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-line shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
@@ -368,9 +417,9 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
         </div>
         <div className="overflow-y-auto px-5 pt-5 pb-8">
           <figure>
-            {src ? (
+            {current ? (
               <img
-                src={src}
+                src={current.url}
                 alt={taxon.name}
                 className="aspect-[4/3] w-full rounded-3xl border-2 object-cover"
                 style={{ borderColor: accent ?? "var(--line)" }}
@@ -385,27 +434,50 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
                 <figcaption className="text-sm text-muted">{t.cladogram.noPortrait}</figcaption>
               </div>
             )}
-            {src && remote?.source && !local ? <figcaption className="mt-2 text-xs text-muted">{remote.source}</figcaption> : null}
+            {current?.source && !local ? <figcaption className="mt-2 text-xs text-muted">{current.source}</figcaption> : null}
+            {shots.length > 1 ? (
+              <div className="mt-3">
+                <p className="text-xs font-semibold tracking-[0.12em] text-leaf uppercase">{t.lexicon.dossier.gallery}</p>
+                <div className="mt-2 flex gap-2 overflow-x-auto">
+                  {shots.map((image, index) => (
+                    <button
+                      key={image.url}
+                      type="button"
+                      onClick={() => setShot(index)}
+                      className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${index === Math.min(shot, shots.length - 1) ? "border-forest" : "border-line"}`}
+                    >
+                      <img src={image.url} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </figure>
           <div className="mt-5 space-y-4">
-            {family ? (
-              <p className="text-sm text-ink">
-                <span className="text-muted">{t.ranks.family}: </span>
-                {family.name}
-              </p>
-            ) : null}
-            {lineage.length > 1 ? (
+            {path.length > 1 ? (
               <section>
                 <h3 className="text-xs font-semibold tracking-[0.12em] text-leaf uppercase">{t.cladogram.taxonomy}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-ink">
-                  {lineage.map((item, index) => (
+                  {path.map((item, index) => (
                     <span key={item.id}>
                       {index > 0 ? <span className="text-muted"> › </span> : null}
-                      <span className="text-muted">{t.ranks[item.rank] ?? item.rank} </span>
                       <span className={italicName(item.rank) ? "italic" : ""}>{item.name}</span>
                     </span>
                   ))}
                 </p>
+              </section>
+            ) : null}
+            {cards.length > 0 ? (
+              <section>
+                <h3 className="text-xs font-semibold tracking-[0.12em] text-leaf uppercase">{t.lexicon.dossier.profile}</h3>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {cards.map((card) => (
+                    <div key={card.label} className="rounded-2xl border border-line bg-cream px-3 py-2.5">
+                      <p className="text-xs font-semibold text-muted">{card.label}</p>
+                      <p className="mt-1 text-sm leading-relaxed text-ink">{card.value}</p>
+                    </div>
+                  ))}
+                </div>
               </section>
             ) : null}
             {taxon.dwc?.taxonomicStatus ? (
@@ -434,6 +506,7 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
             ) : (
               <p className="border-t border-line pt-4 text-sm text-muted">{t.panel.empty}</p>
             )}
+            {taxon.graftingNotes ? <Section title={t.panel.graft}>{taxon.graftingNotes}</Section> : null}
             <p className="text-xs leading-relaxed text-muted">{t.panel.disclaimer}</p>
           </div>
         </div>
