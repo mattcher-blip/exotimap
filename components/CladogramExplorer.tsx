@@ -30,6 +30,7 @@ import {
   descendantIds,
   fadeIn,
   isCollapsible,
+  openingRide,
   labelPriority,
   layoutTree,
   lineageOf,
@@ -102,6 +103,7 @@ function animateView(
   target: View,
   commitFrame: (next: View) => void,
   setFrameId: (id: number) => void,
+  ms = 340,
 ) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     commitFrame(target);
@@ -109,7 +111,7 @@ function animateView(
   }
   const start = performance.now();
   const step = (now: number) => {
-    const t = Math.min(1, (now - start) / 340);
+    const t = Math.min(1, (now - start) / ms);
     const eased = 1 - (1 - t) ** 3;
     commitFrame({
       x: from.x + (target.x - from.x) * eased,
@@ -353,6 +355,9 @@ export function CladogramExplorer() {
   const pendingFocus = useRef<string | null>(null);
   const keepSearchFrame = useRef(false);
   const rideOnTree = useRef(false);
+  const enteredTree = useRef(false);
+  const introRunning = useRef(false);
+  const streetIdRef = useRef<string | null>(null);
   const shelfFromSearch = useRef(false);
   const crownRef = useRef<Promise<CrownNode[]>>(Promise.resolve([]));
 
@@ -379,6 +384,7 @@ export function CladogramExplorer() {
   const [activeHit, setActiveHit] = useState(0);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [streetId, setStreetId] = useState<string | null>(null);
+  streetIdRef.current = streetId;
   const [mode, setMode] = useState<CladogramView>("globe");
   const [modeReady, setModeReady] = useState(false);
   modeRef.current = mode;
@@ -387,7 +393,10 @@ export function CladogramExplorer() {
 
   useEffect(() => {
     const stored = window.localStorage.getItem(VIEW_KEY);
-    if (stored === "tree" || stored === "globe") setMode(stored);
+    if (stored === "tree") {
+      enteredTree.current = true;
+      setMode("tree");
+    } else if (stored === "globe") setMode("globe");
     setModeReady(true);
   }, []);
 
@@ -457,17 +466,60 @@ export function CladogramExplorer() {
   }
 
   function cancelAnim() {
+    introRunning.current = false;
     if (animRef.current) {
       cancelAnimationFrame(animRef.current);
       animRef.current = 0;
     }
   }
 
-  function animateTo(target: View) {
+  function animateTo(target: View, ms = 340) {
     cancelAnim();
     animateView(viewRef.current, target, commit, (id) => {
       animRef.current = id;
-    });
+    }, ms);
+  }
+
+  function playOpening(layout: CladogramModel, familyId: string, w: number, h: number) {
+    const end = viewFrame(layout, familyId, w, h);
+    const points = openingRide(layout, familyId);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (points.length < 2 || reduced) {
+      introRunning.current = false;
+      treeAdjusted.current = false;
+      commit(end);
+      return;
+    }
+    cancelAnim();
+    introRunning.current = true;
+    treeAdjusted.current = true;
+    const tip = points[0];
+    const startK = clamp(Math.max(end.k * 2.2, 1.15), 1.05, 1.7);
+    const started = performance.now();
+    const step = (now: number) => {
+      if (!introRunning.current) return;
+      const raw = Math.min(1, (now - started) / 2100);
+      const t = raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) ** 2) / 2;
+      const pos = pointAlong(points, t);
+      const k = startK + (end.k - startK) * t;
+      const follow = { k, x: w * 0.58 - pos.x * k, y: h * 0.22 - pos.y * k };
+      const blend = t < 0.55 ? 0 : (t - 0.55) / 0.45;
+      const settle = blend * blend * (3 - 2 * blend);
+      commit({
+        k: follow.k + (end.k - follow.k) * settle,
+        x: follow.x + (end.x - follow.x) * settle,
+        y: follow.y + (end.y - follow.y) * settle,
+      });
+      if (raw < 1) animRef.current = requestAnimationFrame(step);
+      else {
+        introRunning.current = false;
+        treeAdjusted.current = false;
+        animRef.current = 0;
+        commit(end);
+      }
+    };
+    commit({ k: startK, x: w * 0.58 - tip.x * startK, y: h * 0.22 - tip.y * startK });
+    animRef.current = requestAnimationFrame(step);
   }
 
   function localPoint(clientX: number, clientY: number) {
@@ -530,7 +582,12 @@ export function CladogramExplorer() {
       if (!active) return;
       didInit.current = true;
       setReady(true);
-      if (treeAdjusted.current || rideRef.current) return;
+      if (treeAdjusted.current || rideRef.current || introRunning.current) return;
+      if (enteredTree.current && !streetIdRef.current && !pendingRide.current) {
+        enteredTree.current = false;
+        playOpening(current.model, current.focusId, rect.width, rect.height);
+        return;
+      }
       commit(viewFrame(current.model, current.focusId, rect.width, rect.height));
     };
 
@@ -571,6 +628,7 @@ export function CladogramExplorer() {
     const { w, h } = sizeRef.current;
     if (w === 0 || h === 0) return;
     if (rideRef.current) rideRef.current.follow = false;
+    treeAdjusted.current = true;
     const current = viewRef.current;
     animateTo(zoomAt(w / 2, h / 2, current.k * factor, current));
   }
@@ -710,7 +768,7 @@ export function CladogramExplorer() {
     }
     treeAdjusted.current = false;
     const { w, h } = sizeRef.current;
-    if (w > 0 && h > 0) animateTo(viewFrame(model, focusId, w, h));
+    if (w > 0 && h > 0) animateTo(viewFrame(model, focusId, w, h), 900);
   }
 
   function changeMode(next: CladogramView) {
@@ -726,6 +784,7 @@ export function CladogramExplorer() {
       setMode(next);
       return;
     }
+    if (next === "tree") enteredTree.current = true;
     if (target) setStreetId(target);
     setGlobeTarget(next === "globe" ? target ?? focusId : null);
     setMode(next);
@@ -920,9 +979,10 @@ export function CladogramExplorer() {
   function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
     if (!pointers.current.has(event.pointerId)) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    cancelAnim();
 
     if (pointers.current.size >= 2) {
+      cancelAnim();
+      treeAdjusted.current = true;
       const points = [...pointers.current.values()];
       const cx = (points[0].x + points[1].x) / 2;
       const cy = (points[0].y + points[1].y) / 2;
@@ -954,9 +1014,12 @@ export function CladogramExplorer() {
     drag.dist += Math.hypot(dx, dy);
     const slop = drag.pointerType === "mouse" ? 6 : 14;
     if (drag.dist > slop) drag.moved = true;
-    if (drag.moved) treeAdjusted.current = true;
+    if (drag.moved) {
+      cancelAnim();
+      treeAdjusted.current = true;
+    }
     if (drag.moved && rideRef.current) rideRef.current.follow = false;
-    if (!drag.moved && (drag.nodeId || drag.portraitId)) return;
+    if (!drag.moved) return;
     const pan = 1 / Math.max(1, viewRef.current.k);
     commit({
       ...viewRef.current,
@@ -1047,7 +1110,7 @@ export function CladogramExplorer() {
       return;
     }
     if (pendingRide.current || keepSearchFrame.current || rideRef.current) return;
-    if (mode === "globe") return;
+    if (mode === "globe" || introRunning.current || enteredTree.current) return;
     treeAdjusted.current = false;
     const { w, h } = sizeRef.current;
     if (w === 0 || h === 0) return;

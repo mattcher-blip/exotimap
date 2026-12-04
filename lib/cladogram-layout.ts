@@ -367,6 +367,32 @@ export function descendantIds(nodes: { id: string; parentId: string | null }[], 
   return ids;
 }
 
+/** Weg von einem oberen Bild entlang der Linie hinunter zur Familie, ohne Suchmarkierung. */
+export function openingRide(model: CladogramModel, focusId: string): Point[] {
+  const family = model.nodes.find((node) => node.id === focusId) ?? model.nodes.find((node) => node.rank === "family");
+  if (!family) return [];
+  const tips = model.nodes.filter((node) => node.tip && !node.remainder && node.y < family.y - 80);
+  if (tips.length === 0) return [];
+  tips.sort((a, b) => a.y - b.y || Math.abs(a.x - family.x) - Math.abs(b.x - family.x));
+  const tip = tips[0];
+  const route = streetRoute(model, tip.id);
+  let start = 0;
+  let best = Number.POSITIVE_INFINITY;
+  route.points.forEach((point, index) => {
+    const distance = Math.hypot(point.x - family.x, point.y - family.y);
+    if (distance < best) {
+      best = distance;
+      start = index;
+    }
+  });
+  const points = route.points.slice(start).reverse();
+  if (points.length >= 2) return points;
+  return [
+    { x: tip.x, y: tip.y },
+    { x: family.x, y: family.y },
+  ];
+}
+
 export function streetRoute(model: CladogramModel, targetId: string) {
   const byId = new Map(model.nodes.map((node) => [node.id, node]));
   const lineage = lineageOf(targetId);

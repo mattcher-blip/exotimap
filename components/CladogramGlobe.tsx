@@ -11,6 +11,7 @@ import {
   isCollapsible,
   fadeIn,
   labelPriority,
+  openingRide,
   pointAlong,
   streetRoute,
   type CladogramModel,
@@ -175,6 +176,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   const modelRef = useRef(model);
   const callbacks = useRef({ onOpen, onToggle, onProgress, onDone, onPortrait });
   const motionRef = useRef(0);
+  const introRef = useRef(0);
+  const introPlayed = useRef(false);
   const rideRef = useRef<{ id: string; points: Point[]; follow: boolean; startZoom: number } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ dist: number } | null>(null);
@@ -210,6 +213,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       event.preventDefault();
       if (rideRef.current) rideRef.current.follow = false;
       adjustedRef.current = true;
+      stopMotion();
       const dy = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
       const factor = Math.exp(-dy * 0.0014);
       setCamera((current) => ({ ...current, zoom: clamp(current.zoom * factor, ZOOM_MIN, ZOOM_MAX) }));
@@ -223,6 +227,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   }, []);
 
   function stopMotion() {
+    introRef.current += 1;
     if (motionRef.current) cancelAnimationFrame(motionRef.current);
     motionRef.current = 0;
   }
@@ -233,23 +238,55 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   }
 
   useEffect(() => {
-    if (rideRef.current || size.w < 2 || size.h < 2 || adjustedRef.current) return;
+    if (rideRef.current || streetId || introRef.current !== 0 || size.w < 2 || size.h < 2 || adjustedRef.current) return;
     const node = model.nodes.find((item) => item.rank === "family");
     if (!node) return;
-    const from = cameraRef.current;
     const target = openingCamera(sphereOf(node.x, node.y, model), size.w, size.h);
-    const settled =
-      Math.abs(from.zoom - target.zoom) < 0.02 &&
-      Math.abs(from.yaw - target.yaw) < 0.02 &&
-      Math.abs(from.pitch - target.pitch) < 0.02;
-    if (settled) return;
+    if (introPlayed.current) {
+      const from = cameraRef.current;
+      const settled =
+        Math.abs(from.zoom - target.zoom) < 0.02 &&
+        Math.abs(from.yaw - target.yaw) < 0.02 &&
+        Math.abs(from.pitch - target.pitch) < 0.02;
+      if (settled) return;
+      stopMotion();
+      animateCamera(from, target, 700, applyCamera, (id) => {
+        motionRef.current = id;
+      });
+      return;
+    }
+    introPlayed.current = true;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const points = openingRide(model, node.id);
+    if (reduced || points.length < 2) {
+      stopMotion();
+      applyCamera(target);
+      return;
+    }
     stopMotion();
-    animateCamera(from, target, 420, applyCamera, (id) => {
-      motionRef.current = id;
-    });
-    // The globe opens on the chosen family, low and to the left, with the crown filling the disk.
+    const token = introRef.current;
+    const startZoom = clamp(Math.min(size.w, size.h) / 160, 4.2, 5.4);
+    const startedAt = performance.now();
+    const step = (now: number) => {
+      if (introRef.current !== token) return;
+      const raw = Math.min(1, (now - startedAt) / 2100);
+      const t = raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) ** 2) / 2;
+      const pos = pointAlong(points, t);
+      const look = cameraFor(sphereOf(pos.x, pos.y, model), startZoom + (target.zoom - startZoom) * t, 0.08);
+      const blend = t < 0.62 ? 0 : (t - 0.62) / 0.38;
+      const settle = blend * blend * (3 - 2 * blend);
+      applyCamera({
+        yaw: lerpAngle(look.yaw, target.yaw, settle),
+        pitch: look.pitch + (target.pitch - look.pitch) * settle,
+        zoom: look.zoom,
+      });
+      if (raw < 1) motionRef.current = requestAnimationFrame(step);
+      else introRef.current = 0;
+    };
+    motionRef.current = requestAnimationFrame(step);
+    // The globe opens on a picture at the top of a branch, then eases back to the family crop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, size.w, size.h]);
+  }, [model, size.w, size.h, streetId]);
 
   useEffect(() => {
     if (!focusTarget || size.w < 2 || size.h < 2 || adjustedRef.current) return;
@@ -260,6 +297,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     const height = box?.height || size.h;
     const sphere = sphereOf(node.x, node.y, model);
     const framingFamily = node.rank === "family";
+    if (framingFamily && introRef.current !== 0) return;
     if (!framingFamily) adjustedRef.current = true;
     const target = framingFamily ? openingCamera(sphere, width, height) : nearCamera(sphere, width, height);
     stopMotion();
@@ -289,7 +327,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       const next = node
         ? openingCamera(sphereOf(node.x, node.y, modelRef.current), box?.width ?? 390, box?.height ?? 640)
         : INITIAL;
-      animateCamera(from, next, 340, applyCamera, (id) => {
+      animateCamera(from, next, 800, applyCamera, (id) => {
         motionRef.current = id;
       });
     },
@@ -526,8 +564,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
     if (!pointers.current.has(event.pointerId)) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    stopMotion();
     if (pointers.current.size >= 2) {
+      stopMotion();
       const points = [...pointers.current.values()];
       const dist = Math.max(1, Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y));
       if (pinchRef.current) {
@@ -550,6 +588,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     const slop = drag.pointerType === "mouse" ? 6 : 14;
     if (drag.dist > slop) drag.moved = true;
     if (!drag.moved) return;
+    stopMotion();
     if (rideRef.current) rideRef.current.follow = false;
     adjustedRef.current = true;
     setCamera((current) => {
