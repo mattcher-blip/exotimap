@@ -1,4 +1,4 @@
-import { TAXON_INDEX } from "@/lib/cladogramData";
+import { taxonById } from "@/lib/cladogramData";
 
 /** Feste Palette. Dieselbe Familie trifft immer denselben Ton. */
 const PALETTE = [
@@ -27,12 +27,12 @@ const PALETTE = [
 ];
 
 export function familyKeyOf(id: string) {
-  let current = TAXON_INDEX.get(id);
+  let current = taxonById(id);
   const seen = new Set<string>();
   while (current && !seen.has(current.id)) {
     if (current.rank === "family") return current.id;
     seen.add(current.id);
-    current = current.parentId ? TAXON_INDEX.get(current.parentId) : undefined;
+    current = current.parentId ? taxonById(current.parentId) : undefined;
   }
   return null;
 }
@@ -87,12 +87,12 @@ const GENUS_PALETTE = [
 ];
 
 export function genusKeyOf(id: string) {
-  let current = TAXON_INDEX.get(id);
+  let current = taxonById(id);
   const seen = new Set<string>();
   while (current && !seen.has(current.id)) {
     if (current.rank === "genus") return current.id;
     seen.add(current.id);
-    current = current.parentId ? TAXON_INDEX.get(current.parentId) : undefined;
+    current = current.parentId ? taxonById(current.parentId) : undefined;
   }
   return null;
 }

@@ -1,4 +1,4 @@
-import { TAXA, TAXON_INDEX, type TaxonRank, type TaxonRecord } from "@/lib/cladogramData";
+import { taxaCatalog, taxonById, type TaxonRank, type TaxonRecord } from "@/lib/cladogramData";
 
 export type CladeNode = {
   id: string;
@@ -123,7 +123,7 @@ function roundedBranch(x1: number, y1: number, elbow: number, x2: number, y2: nu
 }
 
 function childrenOf(parentId: string | null) {
-  return TAXA.filter((taxon) => taxon.parentId === parentId);
+  return taxaCatalog().filter((taxon) => taxon.parentId === parentId);
 }
 
 const DESCENDANT_SPECIES = new Map<string, number>();
@@ -166,12 +166,12 @@ type Built = { id: string; x: number; y: number };
 const EMPTY_COLLAPSED = new Set<string>();
 
 function retainedIds(focusId: string) {
-  if (!TAXON_INDEX.has(focusId)) return null;
+  if (!taxonById(focusId)) return null;
   const keep = new Set<string>();
-  let current = TAXON_INDEX.get(focusId);
+  let current = taxonById(focusId);
   while (current) {
     keep.add(current.id);
-    current = current.parentId ? TAXON_INDEX.get(current.parentId) : undefined;
+    current = current.parentId ? taxonById(current.parentId) : undefined;
   }
   const stack = [focusId];
   while (stack.length > 0) {
@@ -278,7 +278,7 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, foc
   };
 }
 
-const rootTaxon = TAXA.find((taxon) => taxon.parentId === null);
+const rootTaxon = taxaCatalog().find((taxon) => taxon.parentId === null);
 if (rootTaxon) tallySpecies(rootTaxon);
 
 export function descendantSpecies(id: string) {
@@ -380,11 +380,28 @@ export function streetRoute(model: CladogramModel, targetId: string) {
 export function lineageOf(id: string) {
   const chain: CladeNode[] = [];
   const seen = new Set<string>();
-  let current = CLADOGRAM_INDEX.get(id);
-  while (current && !seen.has(current.id)) {
-    seen.add(current.id);
-    chain.push(current);
-    current = current.parentId ? CLADOGRAM_INDEX.get(current.parentId) : undefined;
+  let record = taxonById(id);
+  while (record && !seen.has(record.id)) {
+    seen.add(record.id);
+    const laid = CLADOGRAM_INDEX.get(record.id);
+    chain.push(
+      laid ?? {
+        id: record.id,
+        parentId: record.parentId,
+        name: record.name,
+        common: record.commonNames?.de ?? record.name,
+        rank: record.rank,
+        mya: record.mya,
+        summary: record.summary,
+        x: 0,
+        y: 0,
+        tip: record.rank === "species",
+        collapsed: false,
+        hiddenSpecies: 0,
+        hiddenTips: 0,
+      },
+    );
+    record = record.parentId ? taxonById(record.parentId) : undefined;
   }
   return chain.reverse();
 }
@@ -417,7 +434,7 @@ export function wantsLabel(node: CladeNode, scale: number, highlighted = false) 
 }
 
 export function taxonOf(id: string) {
-  const taxon = TAXON_INDEX.get(id);
+  const taxon = taxonById(id);
   if (!taxon) throw new Error(`Unbekanntes Taxon: ${id}`);
   return taxon;
 }

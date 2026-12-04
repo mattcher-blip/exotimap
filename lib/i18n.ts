@@ -151,6 +151,8 @@ export type Dictionary = {
     searchPlaceholder: string;
     noHit: string;
     nearestHit: string;
+    resolving: string;
+    missingFamily: string;
     familyMenu: string;
     familyFilter: string;
     familyEmpty: string;
@@ -472,6 +474,8 @@ function de(): Dictionary {
       searchPlaceholder: "Familie, Gattung oder Artname suchen …",
       noHit: "Kein Treffer im Beispielkladogramm.",
       nearestHit: "Nächster Treffer: {name}",
+      resolving: "Taxonomie wird gesucht …",
+      missingFamily: "Die Familie {name} kommt in diesem Kladogramm nicht vor.",
       familyMenu: "Pflanzenfamilie",
       familyFilter: "Familie filtern / suchen …",
       familyEmpty: "Keine Familie gefunden.",
@@ -896,6 +900,8 @@ function en(): Dictionary {
       searchPlaceholder: "Search for a family, genus or species …",
       noHit: "No match in this sample cladogram.",
       nearestHit: "Nearest match: {name}",
+      resolving: "Looking up the taxonomy …",
+      missingFamily: "The family {name} is not in this cladogram.",
       familyMenu: "Plant family",
       familyFilter: "Filter / search families …",
       familyEmpty: "No family found.",
@@ -1211,6 +1217,8 @@ function pt(): Dictionary {
       searchPlaceholder: "Procurar família, género ou espécie …",
       noHit: "Nenhuma correspondência neste cladograma de exemplo.",
       nearestHit: "Correspondência mais próxima: {name}",
+      resolving: "A procurar a taxonomia …",
+      missingFamily: "A família {name} não faz parte deste cladograma.",
       familyMenu: "Família de plantas",
       familyFilter: "Filtrar / procurar famílias …",
       familyEmpty: "Nenhuma família encontrada.",
@@ -1526,6 +1534,8 @@ function es(): Dictionary {
       searchPlaceholder: "Buscar familia, género o especie …",
       noHit: "Ninguna coincidencia en este cladograma de ejemplo.",
       nearestHit: "Coincidencia más próxima: {name}",
+      resolving: "Buscando la taxonomía …",
+      missingFamily: "La familia {name} no está en este cladograma.",
       familyMenu: "Familia de plantas",
       familyFilter: "Filtrar / buscar familias …",
       familyEmpty: "Ninguna familia encontrada.",
@@ -1841,6 +1851,8 @@ function fr(): Dictionary {
       searchPlaceholder: "Chercher une famille, un genre ou une espèce …",
       noHit: "Aucun résultat dans ce cladogramme d’exemple.",
       nearestHit: "Correspondance la plus proche : {name}",
+      resolving: "Recherche de la taxonomie …",
+      missingFamily: "La famille {name} ne figure pas dans ce cladogramme.",
       familyMenu: "Famille de plantes",
       familyFilter: "Filtrer / chercher une famille …",
       familyEmpty: "Aucune famille trouvée.",
@@ -2156,6 +2168,8 @@ function it(): Dictionary {
       searchPlaceholder: "Cerca famiglia, genere o specie …",
       noHit: "Nessun risultato in questo cladogramma di esempio.",
       nearestHit: "Corrispondenza più vicina: {name}",
+      resolving: "Ricerca della tassonomia …",
+      missingFamily: "La famiglia {name} non è presente in questo cladogramma.",
       familyMenu: "Famiglia di piante",
       familyFilter: "Filtra / cerca famiglie …",
       familyEmpty: "Nessuna famiglia trovata.",

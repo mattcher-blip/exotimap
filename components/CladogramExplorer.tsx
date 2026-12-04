@@ -3,7 +3,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
-import { commonName, italicName, resolveTaxonQuery, searchTaxa, TAXA, taxonById, taxonCue, type UiLang } from "@/lib/cladogramData";
+import {
+  attachResolvedSpecies,
+  commonName,
+  italicName,
+  resolveTaxonQuery,
+  searchTaxa,
+  TAXA,
+  taxonById,
+  taxonCue,
+  type ResolvedSpecies,
+  type UiLang,
+} from "@/lib/cladogramData";
+import { binomialPrefix } from "@/lib/taxonResolve";
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
   descendantIds,
@@ -325,6 +337,7 @@ export function CladogramExplorer() {
   } | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const pendingFocus = useRef<string | null>(null);
+  const keepSearchFrame = useRef(false);
 
   const [view, setView] = useState<View>(INITIAL_VIEW);
   const [ready, setReady] = useState(false);
@@ -341,6 +354,9 @@ export function CladogramExplorer() {
   const familyListRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<PanelTab>("overview");
   const [query, setQuery] = useState("");
+  const [liveHits, setLiveHits] = useState<ResolvedSpecies[]>([]);
+  const [liveQuery, setLiveQuery] = useState("");
+  const [catalogVersion, setCatalogVersion] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeHit, setActiveHit] = useState(0);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
@@ -362,7 +378,7 @@ export function CladogramExplorer() {
     window.localStorage.setItem(VIEW_KEY, mode);
   }, [mode, modeReady]);
 
-  const model = useMemo(() => layoutTree(collapsed, focusId), [collapsed, focusId]);
+  const model = useMemo(() => layoutTree(collapsed, focusId), [collapsed, focusId, catalogVersion]);
   const families = useMemo(
     () => TAXA.filter((taxon) => taxon.rank === "family").sort((left, right) => left.name.localeCompare(right.name, "en")),
     [],
@@ -375,7 +391,44 @@ export function CladogramExplorer() {
   const modelIndex = useMemo(() => new Map(model.nodes.map((node) => [node.id, node])), [model]);
   frameState.current = { model, focusId };
 
-  const results = useMemo(() => searchTaxa(query), [query]);
+  const results = useMemo(() => searchTaxa(query), [query, catalogVersion]);
+  const lookup = binomialPrefix(query);
+  const liveVisible = useMemo(() => {
+    if (!lookup) return [];
+    const known = new Set(results.map((taxon) => taxon.name.toLowerCase()));
+    return liveHits.filter(
+      (hit) => hit.name.toLowerCase().startsWith(lookup.prefix.toLowerCase()) && !known.has(hit.name.toLowerCase()),
+    );
+  }, [liveHits, lookup, results]);
+  const waitingLookup = Boolean(lookup) && !resolveTaxonQuery(query).exact && liveQuery !== lookup?.prefix;
+
+  useEffect(() => {
+    const prefix = binomialPrefix(query);
+    if (!prefix || resolveTaxonQuery(query).exact) {
+      setLiveHits([]);
+      setLiveQuery(prefix?.prefix ?? "");
+      return;
+    }
+    const wanted = prefix.prefix;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/taxon-resolve?q=${encodeURIComponent(wanted)}`, { signal: controller.signal });
+        const data = (await response.json()) as { hits?: ResolvedSpecies[] };
+        if (controller.signal.aborted) return;
+        setLiveHits(data.hits ?? []);
+        setLiveQuery(wanted);
+      } catch {
+        if (controller.signal.aborted) return;
+        setLiveHits([]);
+        setLiveQuery(wanted);
+      }
+    }, 280);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [query]);
 
   function commit(next: View) {
     viewRef.current = next;
@@ -539,6 +592,7 @@ export function CladogramExplorer() {
   }
 
   function cancelRide() {
+    keepSearchFrame.current = false;
     rideRef.current = null;
     pendingRide.current = null;
     globeRiding.current = false;
@@ -550,6 +604,7 @@ export function CladogramExplorer() {
   }
 
   function arrive(id: string, follow: boolean) {
+    keepSearchFrame.current = false;
     rideRef.current = null;
     globeRiding.current = false;
     stopRideLoop();
@@ -636,6 +691,7 @@ export function CladogramExplorer() {
   }
 
   function selectFamily(id: string) {
+    keepSearchFrame.current = false;
     cancelRide();
     setFamilyOpen(false);
     setSearchNotice(null);
@@ -663,6 +719,7 @@ export function CladogramExplorer() {
     const nextFocus = familyAncestor(id);
     if (nextFocus !== focusId) {
       setCollapsed(new Set());
+      keepSearchFrame.current = true;
       pendingRide.current = id;
       setFocusId(nextFocus);
       return;
@@ -670,15 +727,89 @@ export function CladogramExplorer() {
     startRide(id);
   }
 
-  function runSearch() {
-    if (!query.trim()) return;
-    const match = resolveTaxonQuery(query);
-    if (!match.taxon) {
-      setSearchNotice(t.cladogram.noHit);
+  function revealResolved(id: string) {
+    const next = new Set(collapsed);
+    let opened = false;
+    for (const node of lineageOf(id)) {
+      if (node.id !== id && next.delete(node.id)) opened = true;
+    }
+    keepSearchFrame.current = true;
+    pendingRide.current = id;
+    setCatalogVersion((version) => version + 1);
+    setSearchNotice(null);
+    setSearchOpen(false);
+    setSelected(null);
+    setDetailId(null);
+    if (opened) setCollapsed(next);
+    const nextFocus = familyAncestor(id);
+    if (nextFocus !== focusId) {
+      setCollapsed(next);
+      setFocusId(nextFocus);
+    }
+  }
+
+  function commitResolved(hit: ResolvedSpecies) {
+    const placed = attachResolvedSpecies(hit);
+    if ("missingFamily" in placed) {
+      setSearchNotice(fill(t.cladogram.missingFamily, { name: placed.missingFamily }));
       setSearchOpen(true);
       return;
     }
-    chooseHit(match.taxon.id, match.exact ? null : fill(t.cladogram.nearestHit, { name: match.taxon.name }));
+    setQuery(hit.name);
+    revealResolved(placed.id);
+  }
+
+  async function loadResolved(name: string) {
+    const ready = liveHits.find((hit) => hit.name.toLowerCase() === name.toLowerCase() && hit.parents);
+    if (ready) return ready;
+    const response = await fetch(`/api/taxon-resolve?q=${encodeURIComponent(name)}&detail=1`);
+    if (!response.ok) return null;
+    const data = (await response.json()) as { hits?: ResolvedSpecies[] };
+    return data.hits?.find((hit) => hit.name.toLowerCase() === name.toLowerCase()) ?? null;
+  }
+
+  async function commitLive(hit: ResolvedSpecies) {
+    setSearchOpen(false);
+    try {
+      const full = hit.parents ? hit : await loadResolved(hit.name);
+      if (!full) {
+        setSearchNotice(t.cladogram.noHit);
+        setSearchOpen(true);
+        return;
+      }
+      commitResolved(full);
+    } catch {
+      setSearchNotice(t.cladogram.noHit);
+      setSearchOpen(true);
+    }
+  }
+
+  async function runSearch() {
+    const clean = query.trim();
+    if (!clean) return;
+    const match = resolveTaxonQuery(clean);
+    if (match.exact && match.taxon) {
+      chooseHit(match.taxon.id);
+      return;
+    }
+    const prefix = binomialPrefix(clean);
+    if (prefix) {
+      try {
+        const hit = await loadResolved(prefix.prefix);
+        if (hit) {
+          commitResolved(hit);
+          return;
+        }
+      } catch {
+        // Der lokale Treffer oder der leere Hinweis folgt darunter.
+      }
+    }
+    if (match.taxon) {
+      chooseHit(match.taxon.id, fill(t.cladogram.nearestHit, { name: match.taxon.name }));
+      return;
+    }
+    setSearchNotice(t.cladogram.noHit);
+    setSearchOpen(true);
   }
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
@@ -786,7 +917,7 @@ export function CladogramExplorer() {
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setSearchOpen(true);
-      setActiveHit((index) => Math.min(results.length - 1, index + 1));
+      setActiveHit((index) => Math.min(results.length + liveVisible.length - 1, index + 1));
       return;
     }
     if (event.key === "ArrowUp") {
@@ -800,7 +931,12 @@ export function CladogramExplorer() {
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      runSearch();
+      const picked = liveVisible[activeHit - results.length];
+      if (searchOpen && picked) {
+        void commitLive(picked);
+        return;
+      }
+      void runSearch();
     }
   }
 
@@ -823,7 +959,7 @@ export function CladogramExplorer() {
   }, [modelIndex]);
 
   useEffect(() => {
-    if (pendingRide.current) return;
+    if (pendingRide.current || keepSearchFrame.current) return;
     if (mode === "globe") return;
     treeAdjusted.current = false;
     const { w, h } = sizeRef.current;
@@ -1005,7 +1141,7 @@ export function CladogramExplorer() {
                 <input
                   id="taxon-search"
                   role="combobox"
-                  aria-expanded={searchOpen && results.length > 0}
+                  aria-expanded={searchOpen && (results.length > 0 || liveVisible.length > 0)}
                   aria-controls="taxon-search-list"
                   aria-autocomplete="list"
                   value={query}
@@ -1027,7 +1163,7 @@ export function CladogramExplorer() {
                 />
                 <button
                   type="button"
-                  onClick={runSearch}
+                  onClick={() => void runSearch()}
                   disabled={!query.trim()}
                   aria-label={t.cladogram.searchButton}
                   className="mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest text-paper transition-colors hover:bg-forest-mid disabled:cursor-not-allowed disabled:opacity-45"
@@ -1044,7 +1180,7 @@ export function CladogramExplorer() {
                   </svg>
                 </button>
               </div>
-              {searchOpen && query.trim() && results.length > 0 ? (
+              {searchOpen && query.trim() && (results.length > 0 || liveVisible.length > 0) ? (
                 <ul
                   id="taxon-search-list"
                   role="listbox"
@@ -1072,15 +1208,38 @@ export function CladogramExplorer() {
                       </button>
                     </li>
                   ))}
+                  {liveVisible.map((hit, index) => {
+                    const option = results.length + index;
+                    return (
+                      <li key={hit.usageKey} role="presentation">
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={option === activeHit}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onMouseEnter={() => setActiveHit(option)}
+                          onClick={() => void commitLive(hit)}
+                          className={`flex w-full flex-col rounded-xl px-3 py-2 text-left ${
+                            option === activeHit ? "bg-sage" : "hover:bg-sage/70"
+                          }`}
+                        >
+                          <span className="text-sm text-forest italic">{hit.name}</span>
+                          <span className="text-xs text-muted">
+                            {hit.family} · {hit.genus}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : null}
               {searchNotice ? (
                 <p className="surface absolute top-[calc(100%+0.4rem)] z-40 w-full rounded-2xl px-4 py-3 text-sm text-ink">
                   {searchNotice}
                 </p>
-              ) : searchOpen && query.trim() && results.length === 0 ? (
+              ) : searchOpen && query.trim() && results.length === 0 && liveVisible.length === 0 ? (
                 <p className="surface absolute top-[calc(100%+0.4rem)] z-40 w-full rounded-2xl px-4 py-3 text-sm text-muted">
-                  {t.cladogram.noHit}
+                  {waitingLookup ? t.cladogram.resolving : t.cladogram.noHit}
                 </p>
               ) : null}
             </div>

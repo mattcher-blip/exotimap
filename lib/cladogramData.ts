@@ -2198,8 +2198,185 @@ export const GRAFTING: GraftingRelation[] = [
 
 export const TAXON_INDEX = new Map(TAXA.map((taxon) => [taxon.id, taxon]));
 
+/** Arten, die eine Suche nachlädt. Sie hängen am bestehenden Baum und bleiben für diese Sitzung. */
+const DYNAMIC = new Map<string, TaxonRecord>();
+
+export function dynamicTaxa() {
+  return [...DYNAMIC.values()];
+}
+
+export function taxaCatalog(): TaxonRecord[] {
+  return DYNAMIC.size ? [...TAXA, ...DYNAMIC.values()] : TAXA;
+}
+
 export function taxonById(id: string) {
-  return TAXON_INDEX.get(id);
+  return DYNAMIC.get(id) ?? TAXON_INDEX.get(id);
+}
+
+export type ResolvedSpecies = {
+  name: string;
+  authorship?: string;
+  family: string;
+  genus: string;
+  usageKey: number;
+  parents?: { name: string; rank: string }[];
+  vernaculars?: { lang: string; name: string }[];
+};
+
+const VERNACULAR_LANG: Record<string, UiLang> = {
+  de: "de",
+  deu: "de",
+  ger: "de",
+  german: "de",
+  en: "en",
+  eng: "en",
+  english: "en",
+  pt: "pt",
+  por: "pt",
+  portuguese: "pt",
+  es: "es",
+  spa: "es",
+  spanish: "es",
+  fr: "fr",
+  fra: "fr",
+  fre: "fr",
+  french: "fr",
+  it: "it",
+  ita: "it",
+  italian: "it",
+};
+
+function slug(name: string) {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function uniqueId(base: string) {
+  const stem = base || "taxon";
+  if (!taxonById(stem)) return stem;
+  let index = 2;
+  while (taxonById(`${stem}-${index}`)) index += 1;
+  return `${stem}-${index}`;
+}
+
+function familyOf(id: string) {
+  let current = taxonById(id);
+  const seen = new Set<string>();
+  while (current && !seen.has(current.id)) {
+    if (current.rank === "family") return current.id;
+    seen.add(current.id);
+    current = current.parentId ? taxonById(current.parentId) : undefined;
+  }
+  return undefined;
+}
+
+function nameLabels(raw: string, genus: string) {
+  const lower = raw.trim().toLowerCase();
+  const withoutGenus = lower.replace(new RegExp(`^${genus.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+`), "");
+  const bare = withoutGenus.replace(/^(subgenus|subg\.?|section|sect\.?|subsection|subsect\.?|clade|group|gruppe)\s+/g, "").trim();
+  return new Set([lower, withoutGenus.trim(), bare].filter(Boolean));
+}
+
+function matchesTaxon(taxon: TaxonRecord, labels: Set<string>) {
+  const name = taxon.name.toLowerCase();
+  const bare = name.replace(/^(subg\.?|sect\.?)\s+/, "").trim();
+  return labels.has(name) || labels.has(bare);
+}
+
+function descendantsOf(id: string) {
+  const found: TaxonRecord[] = [];
+  const stack = taxaCatalog().filter((taxon) => taxon.parentId === id);
+  const seen = new Set<string>();
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (!node || seen.has(node.id)) continue;
+    seen.add(node.id);
+    found.push(node);
+    for (const child of taxaCatalog().filter((taxon) => taxon.parentId === node.id)) stack.push(child);
+  }
+  return found;
+}
+
+function matchingDescendant(rootId: string, genus: string, parents: { name: string }[]) {
+  const kids = descendantsOf(rootId);
+  for (let index = parents.length - 1; index >= 0; index -= 1) {
+    const labels = nameLabels(parents[index]?.name ?? "", genus);
+    if (labels.has(genus.toLowerCase())) continue;
+    const hit = kids.find((node) => matchesTaxon(node, labels));
+    if (hit) return hit.id;
+  }
+  return undefined;
+}
+
+function childMya(parentId: string) {
+  const parent = taxonById(parentId);
+  if (!parent) return 0;
+  return Math.min(0, parent.mya);
+}
+
+function vernacularNames(rows: ResolvedSpecies["vernaculars"]) {
+  const names: LangText = {};
+  for (const row of rows ?? []) {
+    const lang = VERNACULAR_LANG[row.lang.trim().toLowerCase()];
+    const value = row.name.trim();
+    if (!lang || !value || names[lang]) continue;
+    names[lang] = value;
+  }
+  return Object.keys(names).length ? names : undefined;
+}
+
+/** Hängt eine belegte Art an Familie, Gattung oder die feinste vorhandene Gruppe. */
+export function attachResolvedSpecies(hit: ResolvedSpecies): { id: string } | { missingFamily: string } {
+  const known = taxaCatalog().find((taxon) => taxon.name.toLowerCase() === hit.name.toLowerCase());
+  if (known) return { id: known.id };
+  const family = taxaCatalog().find((taxon) => taxon.rank === "family" && taxon.name.toLowerCase() === hit.family.toLowerCase());
+  if (!family) return { missingFamily: hit.family };
+  const genusName = hit.genus.trim();
+  const existingGenus = taxaCatalog().find(
+    (taxon) => taxon.rank === "genus" && taxon.name.toLowerCase() === genusName.toLowerCase() && familyOf(taxon.id) === family.id,
+  );
+  let genusId = existingGenus?.id;
+  if (!genusId) {
+    const parents = hit.parents ?? [];
+    const anchor = matchingDescendant(family.id, genusName, parents) ?? family.id;
+    genusId = uniqueId(slug(genusName));
+    DYNAMIC.set(genusId, {
+      id: genusId,
+      name: genusName,
+      rank: "genus",
+      parentId: anchor,
+      mya: childMya(anchor),
+      summary: "",
+      dwc: {
+        scientificName: genusName,
+        taxonomicStatus: "accepted",
+        nomenclaturalCode: "ICN",
+      },
+    });
+  }
+  const parentId = matchingDescendant(genusId, genusName, hit.parents ?? []) ?? genusId;
+  const id = uniqueId(slug(hit.name));
+  DYNAMIC.set(id, {
+    id,
+    name: hit.name,
+    rank: "species",
+    parentId,
+    mya: childMya(parentId),
+    summary: "",
+    commonNames: vernacularNames(hit.vernaculars),
+    dwc: {
+      scientificName: hit.authorship ? `${hit.name} ${hit.authorship}` : hit.name,
+      scientificNameAuthorship: hit.authorship,
+      taxonomicStatus: "accepted",
+      nomenclaturalCode: "ICN",
+      taxonID: `GBIF:${hit.usageKey}`,
+    },
+  });
+  return { id };
 }
 
 function editDistance(left: string, right: string) {
@@ -2230,7 +2407,7 @@ export function resolveTaxonQuery(query: string): { taxon: TaxonRecord | null; e
   }
   let best: { taxon: TaxonRecord; dist: number } | null = null;
   const limit = needle.length <= 4 ? 1 : 2;
-  for (const taxon of TAXA) {
+  for (const taxon of taxaCatalog()) {
     const labels = [taxon.name, ...Object.values(taxon.commonNames ?? {})];
     for (const label of labels) {
       const value = label.toLowerCase();
@@ -2245,7 +2422,7 @@ export function resolveTaxonQuery(query: string): { taxon: TaxonRecord | null; e
 export function searchTaxa(query: string, limit = 8) {
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
-  return TAXA
+  return taxaCatalog()
     .map((taxon) => {
       const fields = [
         taxon.name,

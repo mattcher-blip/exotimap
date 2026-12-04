@@ -306,6 +306,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     play(id: string) {
       const currentModel = modelRef.current;
       const route = streetRoute(currentModel, id);
+      adjustedRef.current = true;
       stopMotion();
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced || route.points.length < 2) {
