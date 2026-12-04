@@ -28,6 +28,7 @@ import { binomialPrefix } from "@/lib/taxonResolve";
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
   descendantIds,
+  displayName,
   fadeIn,
   isCollapsible,
   openingRide,
@@ -104,9 +105,11 @@ function animateView(
   commitFrame: (next: View) => void,
   setFrameId: (id: number) => void,
   ms = 340,
+  onDone?: () => void,
 ) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     commitFrame(target);
+    onDone?.();
     return;
   }
   const start = performance.now();
@@ -119,6 +122,7 @@ function animateView(
       k: from.k + (target.k - from.k) * eased,
     });
     if (t < 1) setFrameId(requestAnimationFrame(step));
+    else onDone?.();
   };
   setFrameId(requestAnimationFrame(step));
 }
@@ -473,11 +477,11 @@ export function CladogramExplorer() {
     }
   }
 
-  function animateTo(target: View, ms = 340) {
+  function animateTo(target: View, ms = 340, onDone?: () => void) {
     cancelAnim();
     animateView(viewRef.current, target, commit, (id) => {
       animRef.current = id;
-    }, ms);
+    }, ms, onDone);
   }
 
   function playOpening(layout: CladogramModel, familyId: string, w: number, h: number) {
@@ -766,9 +770,19 @@ export function CladogramExplorer() {
       globeRef.current?.reset();
       return;
     }
-    treeAdjusted.current = false;
     const { w, h } = sizeRef.current;
-    if (w > 0 && h > 0) animateTo(viewFrame(model, focusId, w, h), 900);
+    if (w <= 0 || h <= 0) return;
+    treeAdjusted.current = true;
+    animateTo(viewFrame(model, focusId, w, h), 900, () => {
+      treeAdjusted.current = false;
+    });
+  }
+
+  function clearSearch() {
+    setQuery("");
+    setLiveHits([]);
+    setActiveHit(0);
+    restoreOpeningView();
   }
 
   function changeMode(next: CladogramView) {
@@ -1251,7 +1265,7 @@ export function CladogramExplorer() {
       if (!force && !wantsLabel(node, view.k, force)) continue;
       const sx = node.x * view.k;
       const sy = node.y * view.k;
-      const span = 18 + node.name.length * 7.2;
+      const span = 18 + displayName(node.name).length * 7.2;
       const screenTop = sy + view.y + 14;
       if (screenTop + span > chartBottom) continue;
       const pin = node.id === streetId;
@@ -1311,7 +1325,7 @@ export function CladogramExplorer() {
         size,
         stem,
         accent,
-        label: `${t.cladogram.portrait}: ${node.name}`,
+        label: `${t.cladogram.portrait}: ${displayName(node.name)}`,
         left: sx - size / 2,
         top: sy - size - stem,
       },
@@ -1346,12 +1360,8 @@ export function CladogramExplorer() {
                     setSearchNotice(null);
                     setActiveHit(0);
                     if (!value.trim()) {
-                      setSearchOpen(false);
-                      if (streetId) restoreOpeningView();
-                      else if (shelfFromSearch.current) {
-                        shelfFromSearch.current = false;
-                        setShelfGenus(null);
-                      }
+                      setLiveHits([]);
+                      restoreOpeningView();
                       return;
                     }
                     setSearchOpen(true);
@@ -1364,6 +1374,17 @@ export function CladogramExplorer() {
                   onKeyDown={onSearchKey}
                   className="h-full min-w-0 flex-1 bg-transparent px-4 text-sm text-ink outline-none placeholder:text-muted/80 focus:outline-none focus:ring-0"
                 />
+                {query.trim() || streetId ? (
+                  <button
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={clearSearch}
+                    aria-label={t.panel.close}
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-semibold leading-none text-forest hover:bg-forest/10"
+                  >
+                    X
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => void runSearch()}
@@ -1603,7 +1624,7 @@ export function CladogramExplorer() {
                     aria-label={
                       node.remainder
                         ? fill(t.cladogram.moreSpecies, { n: node.remainder })
-                        : `${node.name}${badge ? `. ${badge}` : ""}`
+                        : `${displayName(node.name)}${badge ? `. ${badge}` : ""}`
                     }
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
@@ -1694,7 +1715,13 @@ export function CladogramExplorer() {
                           strokeWidth={3}
                           paintOrder="stroke"
                         >
-                          {node.name}
+                          {displayName(node.name)
+                            .split(" ")
+                            .map((part, index) => (
+                              <tspan key={`${part}-${index}`} dx={index === 0 ? 0 : 4}>
+                                {part}
+                              </tspan>
+                            ))}
                         </text>
                         {badge ? (
                           <g>

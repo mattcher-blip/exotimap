@@ -149,6 +149,7 @@ export function TaxonPortrait({
   direct?: boolean;
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const watchRef = useRef<IntersectionObserver | null>(null);
   const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
   const [shown, setShown] = useState(false);
@@ -164,9 +165,12 @@ export function TaxonPortrait({
     if (shown) setShown(false);
     if (failed) setFailed(false);
   }
-  const loading = (!local && eligible && near && !lookup.settled) || (Boolean(src) && !shown && !failed);
-  useEffect(() => {
-    const node = buttonRef.current;
+  const pending = !local && eligible && near && !lookup.settled && !failed;
+  const visible = !failed && (Boolean(local) || Boolean(src) || pending);
+  const loading = pending || (Boolean(src) && !shown && !failed);
+  function watch(node: HTMLElement | null) {
+    watchRef.current?.disconnect();
+    watchRef.current = null;
     if (!node) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -175,11 +179,19 @@ export function TaxonPortrait({
       { rootMargin: "160px" },
     );
     observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+    watchRef.current = observer;
+  }
+  useEffect(() => () => watchRef.current?.disconnect(), []);
+  if (!visible) {
+    if (!eligible || local || failed || lookup.settled) return null;
+    return <span ref={watch} className="pointer-events-none absolute h-px w-px overflow-hidden" aria-hidden="true" />;
+  }
   return (
     <button
-      ref={buttonRef}
+      ref={(node) => {
+        buttonRef.current = node;
+        watch(node);
+      }}
       type="button"
       title={taxon.name}
       aria-label={label}

@@ -483,6 +483,13 @@ export function labelPriority(node: CladeNode, highlighted = false) {
   return 12;
 }
 
+const NAME_SEPARATOR = /[\u00B7\u2022\u2027\u2219\u30FB\uFF65\u00A0\u202F\u2007\u2009\u200A]+/g;
+
+/** Wissenschaftlicher Name mit normalem Leerzeichen, ohne Mittelpunkt oder Sonderabstand. */
+export function displayName(name: string) {
+  return name.replace(NAME_SEPARATOR, " ").replace(/\s+/g, " ").trim();
+}
+
 /** Weiches Einblenden zwischen zwei Schwellen, 0 darunter und 1 darüber. */
 export function fadeIn(value: number, start: number, end: number) {
   if (value <= start) return 0;

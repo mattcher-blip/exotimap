@@ -9,6 +9,7 @@ import {
   CROWN_STEP,
   descendantIds,
   isCollapsible,
+  displayName,
   fadeIn,
   labelPriority,
   openingRide,
@@ -87,9 +88,11 @@ function animateCamera(
   ms: number,
   apply: (camera: Camera) => void,
   setFrame: (id: number) => void,
+  onDone?: () => void,
 ) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || ms <= 0) {
     apply(to);
+    onDone?.();
     return;
   }
   const start = performance.now();
@@ -102,6 +105,7 @@ function animateCamera(
       zoom: from.zoom + (to.zoom - from.zoom) * t,
     });
     if (raw < 1) setFrame(requestAnimationFrame(step));
+    else onDone?.();
   };
   setFrame(requestAnimationFrame(step));
 }
@@ -317,8 +321,10 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     },
     reset() {
       if (rideRef.current) rideRef.current.follow = false;
-      adjustedRef.current = false;
+      rideRef.current = null;
+      adjustedRef.current = true;
       stopMotion();
+      setMarker(null);
       const from = cameraRef.current;
       const node =
         modelRef.current.nodes.find((item) => item.rank === "family") ??
@@ -329,6 +335,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
         : INITIAL;
       animateCamera(from, next, 800, applyCamera, (id) => {
         motionRef.current = id;
+      }, () => {
+        adjustedRef.current = false;
       });
     },
     lookAt(id: string, placement: "overview" | "near" = "near") {
@@ -484,7 +492,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     const onPath = pathIds.has(item.node.id);
     const visible = onPath || item.node.id === selected || priority >= 46 || camera.zoom >= 1.2;
     if (!visible) continue;
-    const span = 18 + item.node.name.length * 7.2;
+    const span = 18 + displayName(item.node.name).length * 7.2;
     if (item.sy + 14 + span > size.h - 76) continue;
     const pin = item.node.id === streetId;
     const clash = placed.some(
@@ -761,7 +769,13 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                         strokeWidth={3}
                         paintOrder="stroke"
                       >
-                        {item.node.name}
+                        {displayName(item.node.name)
+                          .split(" ")
+                          .map((part, index) => (
+                            <tspan key={`${part}-${index}`} dx={index === 0 ? 0 : 4}>
+                              {part}
+                            </tspan>
+                          ))}
                       </text>
                       {badge ? (
                         <g>
@@ -803,7 +817,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                     stem={item.stem}
                     accent={pointColor(item.id, pathIds.has(item.id), streetMode)}
                     pulse={item.id === streetId}
-                    label={`${portraitLabel}: ${record.name}`}
+                    label={`${portraitLabel}: ${displayName(record.name)}`}
                     onOpen={() => onPortrait(item.id)}
                   />
                 </div>

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { usePrefs } from "@/components/Preferences";
 import { TaxonPortrait } from "@/components/PlantDetailModal";
 import { markColor } from "@/lib/familyColor";
+import { displayName } from "@/lib/cladogram-layout";
 import { fill } from "@/lib/i18n";
 import {
   attachGenusSpecies,
@@ -226,10 +227,13 @@ export function GenusShelf({
                   <button
                     type="button"
                     onClick={() => onOpen(taxon.id)}
-                    className="mt-1 max-w-full text-[13px] leading-none text-ink italic"
-                    style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", transformOrigin: "center" }}
+                    aria-label={displayName(taxon.name)}
+                    className="relative mt-1 block w-full"
+                    style={{ height: Math.max(88, Math.ceil(displayName(taxon.name).length * 7.6)) }}
                   >
-                    {taxon.name}
+                    <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 text-[13px] leading-none whitespace-nowrap text-ink italic">
+                      {displayName(taxon.name)}
+                    </span>
                   </button>
                 </div>
               ))}
