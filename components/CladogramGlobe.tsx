@@ -6,6 +6,7 @@ import { TaxonPortrait } from "@/components/PlantDetailModal";
 import { lineColor, pointColor } from "@/lib/familyColor";
 import { fill } from "@/lib/i18n";
 import {
+  CROWN_STEP,
   descendantIds,
   isCollapsible,
   labelPriority,
@@ -25,7 +26,6 @@ export type GlobeHandle = {
 };
 
 type Camera = { yaw: number; pitch: number; zoom: number };
-type Vec3 = { x: number; y: number; z: number };
 type Sphere = { lat: number; lon: number };
 
 const INITIAL: Camera = { yaw: 0, pitch: -0.48, zoom: 1 };
@@ -36,12 +36,12 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function sphereOf(x: number, y: number, model: CladogramModel): Sphere {
-  const ySpan = Math.max(1, model.maxY - model.minY);
   const xSpan = Math.max(1, model.maxX - model.minX);
-  const north = 1 - (y - model.minY) / ySpan;
   const lonSpan = Math.PI * 1.98;
+  const base = model.crownBaseY;
+  const lat = y >= base ? -0.2 - Math.min(1, (y - base) / Math.max(1, model.maxY - base)) * 0.9 : -0.2 + ((base - y) / CROWN_STEP) * 0.048;
   return {
-    lat: -Math.PI / 2 + north * (Math.PI / 2 + 0.72),
+    lat,
     lon: ((x - model.minX) / xSpan - 0.5) * lonSpan,
   };
 }
@@ -54,27 +54,8 @@ function framingZoom(model: CladogramModel, px: number) {
   return clamp(200 / Math.max(1, gapAtOne), 1.8, 16);
 }
 
-function toVec(sphere: Sphere): Vec3 {
-  return {
-    x: Math.cos(sphere.lat) * Math.sin(sphere.lon),
-    y: Math.sin(sphere.lat),
-    z: Math.cos(sphere.lat) * Math.cos(sphere.lon),
-  };
-}
-
-function rotate(vec: Vec3, camera: Camera): Vec3 {
-  const cy = Math.cos(camera.yaw);
-  const sy = Math.sin(camera.yaw);
-  const x1 = vec.x * cy + vec.z * sy;
-  const z1 = -vec.x * sy + vec.z * cy;
-  const cp = Math.cos(camera.pitch);
-  const sp = Math.sin(camera.pitch);
-  return { x: x1, y: vec.y * cp - z1 * sp, z: vec.y * sp + z1 * cp };
-}
-
 function cameraFor(sphere: Sphere, zoom: number): Camera {
-  const nudge = 0.46 / Math.max(1, zoom / 1.6);
-  return { yaw: -sphere.lon, pitch: clamp(sphere.lat + nudge, -1.15, 1.02), zoom };
+  return { yaw: -sphere.lon, pitch: sphere.lat, zoom };
 }
 
 function lerpAngle(from: number, to: number, t: number) {
@@ -112,53 +93,26 @@ type Run = { d: string; z: number; street: boolean; onward: boolean; color: stri
 function buildRuns(
   points: Point[],
   model: CladogramModel,
-  camera: Camera,
-  project: (vec: Vec3) => { sx: number; sy: number; z: number },
+  project: (sphere: Sphere) => { sx: number; sy: number; z: number },
   street: boolean,
 ): Run[] {
   const samples: { sx: number; sy: number; z: number }[] = [];
-  let previous: Vec3 | null = null;
+  let previous: Sphere | null = null;
   for (const point of points) {
-    const next = toVec(sphereOf(point.x, point.y, model));
-    const steps = previous ? 7 : 1;
+    const next = sphereOf(point.x, point.y, model);
+    const steps = previous ? 6 : 1;
     for (let step = previous ? 1 : 0; step <= steps; step += 1) {
-      const vec = previous ? slerp(previous, next, step / steps) : next;
-      samples.push(project(rotate(vec, camera)));
+      const t = previous ? step / steps : 0;
+      const sphere = previous
+        ? { lat: previous.lat + (next.lat - previous.lat) * t, lon: lerpAngle(previous.lon, next.lon, t) }
+        : next;
+      samples.push(project(sphere));
     }
     previous = next;
   }
-  const runs: Run[] = [];
-  let current: { sx: number; sy: number; z: number }[] = [];
-  const flush = () => {
-    if (current.length < 2) {
-      current = [];
-      return;
-    }
-    const d = current.map((sample, index) => `${index === 0 ? "M" : "L"} ${sample.sx.toFixed(1)} ${sample.sy.toFixed(1)}`).join(" ");
-    const z = current.reduce((sum, sample) => sum + sample.z, 0) / current.length;
-    runs.push({ d, z, street, onward: false, color: null });
-    current = [];
-  };
-  for (const sample of samples) {
-    const front = sample.z > -0.08;
-    if (!front) {
-      flush();
-      continue;
-    }
-    current.push(sample);
-  }
-  flush();
-  return runs;
-}
-
-function slerp(a: Vec3, b: Vec3, t: number): Vec3 {
-  const dot = clamp(a.x * b.x + a.y * b.y + a.z * b.z, -1, 1);
-  const omega = Math.acos(dot);
-  if (omega < 1e-4) return a;
-  const scale = Math.sin(omega);
-  const p = Math.sin((1 - t) * omega) / scale;
-  const q = Math.sin(t * omega) / scale;
-  return { x: a.x * p + b.x * q, y: a.y * p + b.y * q, z: a.z * p + b.z * q };
+  if (samples.length < 2) return [];
+  const d = samples.map((sample, index) => `${index === 0 ? "M" : "L"} ${sample.sx.toFixed(1)} ${sample.sy.toFixed(1)}`).join(" ");
+  return [{ d, z: 1, street, onward: false, color: null }];
 }
 
 type GlobeProps = {
@@ -348,31 +302,21 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   const cx = size.w / 2;
   const cy = size.h / 2;
 
-  function project(vec: Vec3) {
-    return { sx: cx + vec.x * radius, sy: cy - vec.y * radius, z: vec.z };
+  function place(sphere: Sphere) {
+    const lon = Math.atan2(Math.sin(sphere.lon + camera.yaw), Math.cos(sphere.lon + camera.yaw));
+    const drop = Math.min(size.h * 0.38, 280);
+    return {
+      sx: cx + lon * radius,
+      sy: cy - (sphere.lat - camera.pitch) * radius + drop,
+      z: 1,
+    };
   }
-
-  const graticule = useMemo(() => {
-    const lines: Sphere[][] = [];
-    for (let lat = -1.15; lat <= 0.85; lat += 0.38) {
-      const line: Sphere[] = [];
-      for (let step = 0; step <= 48; step += 1) line.push({ lat, lon: -Math.PI + (step / 48) * Math.PI * 2 });
-      lines.push(line);
-    }
-    for (let step = 0; step < 8; step += 1) {
-      const lon = -Math.PI + (step / 8) * Math.PI * 2;
-      const line: Sphere[] = [];
-      for (let latStep = 0; latStep <= 24; latStep += 1) line.push({ lat: -1.45 + (latStep / 24) * 2.35, lon });
-      lines.push(line);
-    }
-    return lines;
-  }, []);
 
   const streetMode = Boolean(streetId);
   const onwardIds = useMemo(() => descendantIds(model.nodes, streetId), [model.nodes, streetId]);
   const runs = size.w
     ? model.edges.flatMap((edge) =>
-        buildRuns(edge.points, model, camera, project, pathIds.has(edge.targetId)).map((run) => ({
+        buildRuns(edge.points, model, place, pathIds.has(edge.targetId)).map((run) => ({
           ...run,
           color: lineColor(edge.targetId),
           onward: onwardIds.has(edge.targetId),
@@ -383,11 +327,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
 
   const nodes = size.w
     ? model.nodes
-        .map((node) => {
-          const vec = rotate(toVec(sphereOf(node.x, node.y, model)), camera);
-          return { node, ...project(vec) };
-        })
-        .filter((item) => item.z > -0.42)
+        .map((node) => ({ node, ...place(sphereOf(node.x, node.y, model)) }))
+        .filter((item) => item.sx > -280 && item.sx < size.w + 280 && item.sy > -280 && item.sy < size.h + 280)
         .sort((a, b) => a.z - b.z)
     : [];
 
@@ -403,16 +344,9 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   for (const item of labelCandidates) {
     const priority = labelPriority(item.node, pathIds.has(item.node.id));
     const onPath = pathIds.has(item.node.id);
-    const visible =
-      item.z > 0.28 &&
-      (onPath ||
-        item.node.id === selected ||
-        priority >= 84 ||
-        (camera.zoom >= 0.95 && priority >= 62 && item.z > 0.45) ||
-        (camera.zoom >= 1.2 && priority >= 46 && item.z > 0.55) ||
-        (camera.zoom >= 1.4 && item.z > 0.32));
+    const visible = onPath || item.node.id === selected || priority >= 46 || camera.zoom >= 1.2;
     if (!visible) continue;
-    if (placed.some((spot) => Math.hypot(spot.sx - item.sx, spot.sy - item.sy) < 120)) continue;
+    if (placed.some((spot) => Math.abs(spot.sx - item.sx) < 176 && Math.abs(spot.sy - item.sy) < 104)) continue;
     placed.push({ sx: item.sx, sy: item.sy });
     labels.add(item.node.id);
   }
@@ -420,18 +354,18 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   const portraits: { id: string; sx: number; sy: number; size: number }[] = [];
   if (camera.zoom >= 1.45) {
     const spots: { sx: number; sy: number }[] = [];
-    const ranked = [...nodes].filter((item) => item.node.tip && item.z > 0.48).sort((a, b) => b.z - a.z);
+    const ranked = [...nodes].filter((item) => item.node.tip);
     for (const item of ranked) {
-      const size = clamp(30 + camera.zoom * 1.2, 30, 56);
-      if (Math.hypot(item.sx - cx, item.sy - cy) > radius - size) continue;
-      if (spots.some((spot) => Math.hypot(spot.sx - item.sx, spot.sy - item.sy) < size + 22)) continue;
+      const tile = clamp(30 + camera.zoom * 1.2, 30, 56);
+      const top = item.sy - tile - 78;
+      if (item.sx < 4 || item.sx > size.w - 4 || top < 4 || item.sy > size.h - 8) continue;
+      if (spots.some((spot) => Math.hypot(spot.sx - item.sx, spot.sy - item.sy) < tile + 36)) continue;
       spots.push({ sx: item.sx, sy: item.sy });
-      portraits.push({ id: item.node.id, sx: item.sx - size / 2, sy: item.sy - size - 56, size });
+      portraits.push({ id: item.node.id, sx: item.sx - tile / 2, sy: top, size: tile });
     }
   }
 
-  const markerVec = marker ? rotate(toVec(marker), camera) : null;
-  const markerPoint = markerVec && markerVec.z > -0.05 ? project(markerVec) : null;
+  const markerPoint = marker ? place(marker) : null;
 
   function hitTest(clientX: number, clientY: number) {
     const rect = hostRef.current?.getBoundingClientRect();
@@ -546,34 +480,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     >
       {size.w > 0 ? (
         <>
-        <svg className="h-full w-full" role="application" aria-label={label}>
-          <defs>
-            <radialGradient id="globe-body" cx="36%" cy="32%" r="72%">
-              <stop offset="0%" stopColor="var(--chart-paper)" />
-              <stop offset="78%" stopColor="var(--paper)" />
-              <stop offset="100%" stopColor="var(--cream)" />
-            </radialGradient>
-            <clipPath id="globe-clip">
-              <circle cx={cx} cy={cy} r={Math.max(0, radius - 1)} />
-            </clipPath>
-          </defs>
-          <circle cx={cx} cy={cy} r={radius + 12} fill="none" stroke="var(--chart-street)" strokeOpacity={0.28} strokeWidth={14} />
-          <circle cx={cx} cy={cy} r={radius} fill="url(#globe-body)" stroke="var(--line)" strokeWidth={1.4} />
-          <g clipPath="url(#globe-clip)">
-            {graticule.map((line, index) => {
-              let path = "";
-              let open = false;
-              for (const sphere of line) {
-                const placed = project(rotate(toVec(sphere), camera));
-                if (placed.z < 0.02) {
-                  open = false;
-                  continue;
-                }
-                path += `${open ? "L" : "M"} ${placed.sx.toFixed(1)} ${placed.sy.toFixed(1)} `;
-                open = true;
-              }
-              return <path key={index} d={path} fill="none" stroke="var(--chart-mark)" strokeWidth={1} />;
-            })}
+        <svg className="block h-full w-full" role="application" aria-label={label}>
+          <rect width={size.w} height={size.h} fill="var(--cream)" />
             {runs.map((run, index) =>
               run.street && streetMode ? (
                 <g key={`s-${index}`}>
@@ -635,7 +543,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                     <g>
                       <text
                         x={item.sx}
-                        y={item.sy - dot - (showCommon ? 28 : 8)}
+                        y={item.sy - dot - (showCommon ? 44 : 20)}
                         textAnchor="middle"
                         fill={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-label)"}
                         fontSize={item.z > 0.72 ? 13 : 11}
@@ -648,7 +556,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                       {showCommon ? (
                         <text
                           x={item.sx}
-                          y={item.sy - dot - 10}
+                          y={item.sy - dot - 16}
                           textAnchor="middle"
                           fill="var(--chart-muted)"
                           fontSize={11}
@@ -660,7 +568,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                       {cue ? (
                         <text
                           x={item.sx}
-                          y={item.sy + dot + 18}
+                          y={item.sy + dot + 30}
                           textAnchor="middle"
                           fill="var(--chart-muted)"
                           fontSize={10}
@@ -695,7 +603,6 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                 <circle cx={markerPoint.sx} cy={markerPoint.sy} r={5.2} fill="var(--chart-street)" stroke="var(--chart-paper)" strokeWidth={1.7} />
               </g>
             ) : null}
-          </g>
         </svg>
         {portraits.length > 0 ? (
           <div className="pointer-events-none absolute inset-0 z-10">
@@ -707,7 +614,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                   <TaxonPortrait
                     taxon={record}
                     size={item.size}
-                    stem={56}
+                    stem={78}
                     accent={pointColor(item.id, pathIds.has(item.id), streetMode)}
                     label={`${portraitLabel}: ${record.name}`}
                     onOpen={() => onPortrait(item.id)}

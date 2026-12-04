@@ -902,7 +902,7 @@ export function CladogramExplorer() {
       if (!force && !wantsLabel(node, view.k, force)) continue;
       const sx = node.x * view.k;
       const sy = node.y * view.k;
-      const clash = placed.some((item) => Math.abs(item.sy - sy) < 54 && Math.abs(item.sx - sx) < (view.k < 1.2 ? 300 : 210));
+      const clash = placed.some((item) => Math.abs(item.sy - sy) < 92 && Math.abs(item.sx - sx) < 280);
       if (clash && !force) continue;
       placed.push({ sx, sy });
       visible.add(node.id);
@@ -950,7 +950,7 @@ export function CladogramExplorer() {
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
     const labeled = visibleLabels.has(node.id);
-    const stem = node.tip ? (labeled ? (extraLine ? 68 : 42) : 12) : 10;
+    const stem = node.tip ? (labeled ? (extraLine ? 86 : 52) : 18) : 16;
     const accent = pointColor(node.id, pathIds.has(node.id), streetMode);
     return [
       {
@@ -1258,7 +1258,7 @@ export function CladogramExplorer() {
                       <g transform={`translate(${node.x} ${node.y}) scale(${1 / view.k})`} pointerEvents="none">
                         <text
                           x={node.tip ? 0 : 14}
-                          y={node.tip ? (showCommon ? -42 : -20) : showCommon ? -18 : -4}
+                          y={node.tip ? (showCommon ? -54 : -28) : showCommon ? -32 : -10}
                           textAnchor={node.tip ? "middle" : "start"}
                           fill={labelFill}
                           fontSize="14"
@@ -1270,7 +1270,7 @@ export function CladogramExplorer() {
                         {showCommon ? (
                           <text
                             x={node.tip ? 0 : 14}
-                            y={node.tip ? -22 : 0}
+                            y={node.tip ? -28 : -8}
                             textAnchor={node.tip ? "middle" : "start"}
                             fill="var(--chart-muted)"
                             fontSize="12"

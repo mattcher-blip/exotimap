@@ -41,6 +41,8 @@ export type CladogramModel = {
   minY: number;
   maxY: number;
   leafGap: number;
+  /** Geologische Höhe der gewählten Familie. Darüber staffeln sich die Ränge. */
+  crownBaseY: number;
 };
 
 const MAX_MYA = 480;
@@ -50,8 +52,8 @@ const Y_BOTTOM = 3780;
 const X_START = 240;
 const RECENT_MYA = 80;
 const DEEP_FRACTION = 0.36;
-/** Feste Stufe innerhalb einer Familie, deutlich kürzer als der geologische Abstand. */
-const CROWN_STEP = 54;
+/** Abstand zwischen zwei Rängen oberhalb der Familie, groß genug für Name und Bild. */
+export const CROWN_STEP = 78;
 /** Bildschirmabstand zweier Blattspitzen in der Startansicht. Vierfaches des bisherigen Abstands. */
 export const TIP_SCREEN_GAP = 19840;
 
@@ -207,12 +209,14 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, foc
   }
 
   const LEAF_GAP = leafGapFor(countVisibleTips(roots[0]));
+  let crownBaseY = Number.NEGATIVE_INFINITY;
 
   function walk(taxon: TaxonRecord, parentMya: number, crownParentY: number | null): Built {
     if (taxon.mya > parentMya) {
       throw new Error(`Zeitfolge stimmt nicht: ${taxon.id} liegt vor dem Elternknoten.`);
     }
     const y = crownParentY === null ? yOf(taxon.mya) : crownParentY - CROWN_STEP;
+    if (taxon.rank === "family") crownBaseY = Math.max(crownBaseY, y);
     const nextCrown = taxon.rank === "family" || crownParentY !== null ? y : null;
     const children = childList(taxon.id);
     const fold = children.length > 0 && collapsed.has(taxon.id);
@@ -256,6 +260,8 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, foc
   walk(roots[0], Number.POSITIVE_INFINITY, null);
 
   const lastX = X_START + Math.max(0, leaf - 1) * LEAF_GAP;
+  const nodeTop = nodes.reduce((top, node) => Math.min(top, node.y), Y_TOP);
+  if (crownBaseY === Number.NEGATIVE_INFINITY) crownBaseY = nodeTop;
   return {
     nodes,
     edges,
@@ -267,9 +273,10 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, foc
     rootId: roots[0].id,
     minX: 48,
     maxX: lastX + 72,
-    minY: Y_TOP - 36,
+    minY: Math.min(Y_TOP - 36, nodeTop) - 48,
     maxY: Y_BOTTOM + 48,
     leafGap: LEAF_GAP,
+    crownBaseY,
   };
 }
 
