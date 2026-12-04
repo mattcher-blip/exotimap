@@ -54,12 +54,10 @@ const RECENT_MYA = 80;
 const DEEP_FRACTION = 0.36;
 /** Abstand zwischen zwei Rängen oberhalb der Familie, groß genug für Name und Bild. */
 export const CROWN_STEP = 78;
-/** Bildschirmabstand zweier Blattspitzen in der Startansicht. Vierfaches des bisherigen Abstands. */
-export const TIP_SCREEN_GAP = 19840;
 
 function leafGapFor(leafCount: number) {
-  const base = 6720;
-  const extra = Math.round(Math.min(960, (leafCount / 3) * 4));
+  const base = 280;
+  const extra = Math.round(Math.min(72, (leafCount / 3) * 0.3));
   return base + extra;
 }
 
@@ -413,7 +411,9 @@ export function labelPriority(node: CladeNode, highlighted = false) {
 export function wantsLabel(node: CladeNode, scale: number, highlighted = false) {
   const priority = labelPriority(node, highlighted);
   if (priority >= 84) return true;
-  return scale >= 0.5;
+  if (priority >= 52) return scale >= 0.18;
+  if (priority >= 30) return scale >= 0.32;
+  return scale >= 0.62;
 }
 
 export function taxonOf(id: string) {

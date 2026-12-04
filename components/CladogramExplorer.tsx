@@ -11,7 +11,6 @@ import {
   labelPriority,
   layoutTree,
   lineageOf,
-  TIP_SCREEN_GAP,
   pointAlong,
   streetRoute,
   wantsLabel,
@@ -28,7 +27,7 @@ const VIEW_KEY = "exotimap-cladogram-view";
 type View = { x: number; y: number; k: number };
 
 const START_FAMILY = "myrtaceae";
-const MIN_K = 0.08;
+const MIN_K = 0.05;
 const MAX_K = 48;
 const INITIAL_VIEW: View = { x: 0, y: 0, k: 0.3 };
 
@@ -140,25 +139,20 @@ function viewFrame(model: CladogramModel, focusId: string, width: number, height
   const focus = model.nodes.find((node) => node.id === focusId);
   if (focus?.parentId) framed.add(focus.parentId);
   const nodes = model.nodes.filter((node) => framed.has(node.id));
-  if (nodes.length === 0) return viewFit(model, width, height);
-  const minX = Math.min(...nodes.map((node) => node.x)) - 120;
-  const maxX = Math.max(...nodes.map((node) => node.x)) + 180;
-  const minY = Math.min(...nodes.map((node) => node.y)) - 80;
-  const maxY = Math.max(...nodes.map((node) => node.y)) + 100;
-  const padX = 28;
-  const padTop = 76;
-  const padBottom = 92;
-  const worldW = Math.max(1, maxX - minX);
-  const worldH = Math.max(1, maxY - minY);
-  const fitK = Math.min((width - padX * 2) / worldW, (height - padTop - padBottom) / worldH);
-  const readableK = TIP_SCREEN_GAP / Math.max(220, model.leafGap);
-  const k = clamp(Math.max(fitK, readableK), MIN_K, 4);
-  const anchor = model.nodes.find((node) => node.id === focusId);
-  const anchorY = Math.max(140, height - 86);
+  if (!focus || nodes.length === 0) return viewFit(model, width, height);
+  const crown = nodes.filter((node) => node.y <= focus.y + 36);
+  const band = crown.length > 0 ? crown : nodes;
+  const minY = Math.min(...band.map((node) => node.y));
+  const padTop = Math.max(36, height * 0.07);
+  const padBottom = Math.max(88, height * 0.14);
+  const worldH = Math.max(160, focus.y - minY);
+  const fitY = (height - padTop - padBottom) / worldH;
+  const k = clamp(Math.min(fitY * 0.48, 0.46), 0.18, 0.46);
+  const anchorY = Math.max(padTop + 72, height - padBottom);
   return {
     k,
-    x: width * 0.5 - (anchor?.x ?? (minX + maxX) / 2) * k,
-    y: anchorY - (anchor?.y ?? minY) * k,
+    x: width * 0.5 - focus.x * k,
+    y: anchorY - focus.y * k,
   };
 }
 
@@ -309,6 +303,8 @@ export function CladogramExplorer() {
   const rideRef = useRef<ActiveRide | null>(null);
   const pendingRide = useRef<string | null>(null);
   const didInit = useRef(false);
+  const treeAdjusted = useRef(false);
+  const frameState = useRef({ model: null as CladogramModel | null, focusId: START_FAMILY });
   const globeRef = useRef<GlobeHandle>(null);
   const modeRef = useRef<CladogramView>("globe");
   const globeRiding = useRef(false);
@@ -376,6 +372,7 @@ export function CladogramExplorer() {
     return families.filter((family) => family.name.toLowerCase().includes(needle));
   }, [families, familyFilter]);
   const modelIndex = useMemo(() => new Map(model.nodes.map((node) => [node.id, node])), [model]);
+  frameState.current = { model, focusId };
 
   const results = useMemo(() => searchTaxa(query), [query]);
 
@@ -444,12 +441,13 @@ export function CladogramExplorer() {
     const measure = () => {
       const rect = frame.getBoundingClientRect();
       sizeRef.current = { w: rect.width, h: rect.height };
-      if (!didInit.current && rect.width > 0 && rect.height > 0) {
-        didInit.current = true;
-        if (!active) return;
-        commit(viewFrame(model, focusId, rect.width, rect.height));
-        setReady(true);
-      }
+      if (treeAdjusted.current || rect.width <= 0 || rect.height <= 0) return;
+      const current = frameState.current;
+      if (!current.model) return;
+      if (!active) return;
+      didInit.current = true;
+      commit(viewFrame(current.model, current.focusId, rect.width, rect.height));
+      setReady(true);
     };
 
     measure();
@@ -459,6 +457,7 @@ export function CladogramExplorer() {
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       if (rideRef.current) rideRef.current.follow = false;
+      treeAdjusted.current = true;
       cancelAnim();
       const rect = frame.getBoundingClientRect();
       const sx = event.clientX - rect.left;
@@ -500,6 +499,7 @@ export function CladogramExplorer() {
     const { w, h } = sizeRef.current;
     if (w === 0 || h === 0) return;
     if (rideRef.current) rideRef.current.follow = false;
+    treeAdjusted.current = false;
     animateTo(viewFrame(model, focusId, w, h));
   }
 
@@ -734,6 +734,7 @@ export function CladogramExplorer() {
     drag.dist += Math.hypot(dx, dy);
     const slop = drag.pointerType === "mouse" ? 6 : 14;
     if (drag.dist > slop) drag.moved = true;
+    if (drag.moved) treeAdjusted.current = true;
     if (drag.moved && rideRef.current) rideRef.current.follow = false;
     if (!drag.moved && (drag.nodeId || drag.portraitId)) return;
     const pan = 1 / Math.max(1, viewRef.current.k);
@@ -821,6 +822,7 @@ export function CladogramExplorer() {
       globeRef.current?.lookAt(focusId);
       return;
     }
+    treeAdjusted.current = false;
     const { w, h } = sizeRef.current;
     if (w === 0 || h === 0) return;
     animateTo(viewFrame(model, focusId, w, h));
