@@ -41,6 +41,7 @@ export type Dictionary = {
       sisterLead: string;
       sisterAccent: string;
       sisterText: string;
+      comingSoon: string;
     };
     heroLabel: string;
     past: string;
@@ -309,6 +310,7 @@ function de(): Dictionary {
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Pflanzen entdecken und kartieren.",
+        comingSoon: "Coming soon",
       },
       heroLabel: "Stilisiertes Kladogramm von den Landpflanzen bis zu den Myrtengewächsen",
       past: "VERGANGENHEIT",
@@ -740,6 +742,7 @@ function en(): Dictionary {
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Discover and map plants.",
+        comingSoon: "Coming soon",
       },
       heroLabel: "Stylised cladogram from the land plants to the myrtle family",
       past: "PAST",
@@ -1061,6 +1064,7 @@ function pt(): Dictionary {
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Descobrir e mapear plantas.",
+        comingSoon: "Coming soon",
       },
       heroLabel: "Cladograma estilizado das plantas terrestres até às mirtáceas",
       past: "PASSADO",
@@ -1375,6 +1379,7 @@ function es(): Dictionary {
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Descubrir y cartografiar plantas.",
+        comingSoon: "Coming soon",
       },
       heroLabel: "Cladograma estilizado desde las plantas terrestres hasta las mirtáceas",
       past: "PASADO",
@@ -1689,6 +1694,7 @@ function fr(): Dictionary {
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Découvrir et cartographier.",
+        comingSoon: "Coming soon",
       },
       heroLabel: "Cladogramme stylisé des plantes terrestres jusqu’aux myrtacées",
       past: "PASSÉ",
@@ -2003,6 +2009,7 @@ function it(): Dictionary {
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Scoprire e mappare le piante.",
+        comingSoon: "Coming soon",
       },
       heroLabel: "Cladogramma stilizzato dalle piante terrestri alle mirtacee",
       past: "PASSATO",

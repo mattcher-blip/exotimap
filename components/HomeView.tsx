@@ -35,8 +35,9 @@ export function HomeView() {
       text: t.home.tiles.graftText,
     },
     {
-      href: "https://www.floraspotter.com",
-      external: true,
+      href: "",
+      external: false,
+      soon: true,
       image: "/tiles/tile-floraspotter.jpg",
       lead: t.home.tiles.sisterLead,
       accent: t.home.tiles.sisterAccent,
@@ -61,7 +62,7 @@ export function HomeView() {
                 <img
                   src={tile.image}
                   alt=""
-                  className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
+                  className={`absolute inset-0 h-full w-full object-cover${tile.soon ? "" : " transition duration-700 group-hover:scale-[1.04]"}`}
                 />
                 <span
                   className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,9,0.82)_0%,rgba(7,11,9,0.28)_36%,transparent_62%)]"
@@ -74,6 +75,11 @@ export function HomeView() {
                   </h2>
                   <p className="mt-1 line-clamp-2 text-xs leading-snug text-white/80">{tile.text}</p>
                 </span>
+                {tile.soon ? (
+                  <span className="absolute right-3 bottom-3 z-10 rounded-full border border-white/25 bg-black/55 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white/90">
+                    {t.home.tiles.comingSoon}
+                  </span>
+                ) : null}
               </>
             );
             const className =
@@ -89,7 +95,9 @@ export function HomeView() {
                     {body}
                   </Link>
                 ) : (
-                  <article className={className}>{body}</article>
+                  <article aria-disabled="true" className={`${className} cursor-default`}>
+                    {body}
+                  </article>
                 )}
               </li>
             );
