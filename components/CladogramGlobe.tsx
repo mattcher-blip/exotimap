@@ -54,9 +54,10 @@ function cameraFor(sphere: Sphere, zoom: number, pitchOffset: number): Camera {
   return { yaw: -sphere.lon, pitch: sphere.lat + pitchOffset, zoom };
 }
 
-/** Start und Reset: die ganze Kugel im Container, Familie im unteren Teil. */
-function overviewCamera(sphere: Sphere): Camera {
-  return cameraFor(sphere, 1, 0.52);
+/** Start und Reset: Familie unten links, die Krone nach oben und weit nach rechts. */
+function openingCamera(sphere: Sphere, width: number, height: number): Camera {
+  const zoom = clamp(Math.min(width, height) / 255, 1.6, 3.15);
+  return { yaw: -sphere.lon - 0.5, pitch: sphere.lat + 0.32, zoom };
 }
 
 function nearCamera(sphere: Sphere, width: number, height: number): Camera {
@@ -227,28 +228,35 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   }
 
   useEffect(() => {
-    if (!selected || rideRef.current || size.w < 2 || size.h < 2) return;
-    const node = model.nodes.find((item) => item.id === selected);
+    if (rideRef.current || size.w < 2 || size.h < 2 || adjustedRef.current) return;
+    const node = model.nodes.find((item) => item.rank === "family");
     if (!node) return;
-    if (adjustedRef.current) return;
-    if (node.rank !== "family") return;
     const from = cameraRef.current;
-    const target = overviewCamera(sphereOf(node.x, node.y, model));
+    const target = openingCamera(sphereOf(node.x, node.y, model), size.w, size.h);
+    const settled =
+      Math.abs(from.zoom - target.zoom) < 0.02 &&
+      Math.abs(from.yaw - target.yaw) < 0.02 &&
+      Math.abs(from.pitch - target.pitch) < 0.02;
+    if (settled) return;
     stopMotion();
     animateCamera(from, target, 420, applyCamera, (id) => {
       motionRef.current = id;
     });
-    // The globe fits the chosen family into the current container.
+    // The globe opens on the chosen family, low and to the left, with the crown filling the disk.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, selected, size.w, size.h]);
+  }, [model, size.w, size.h]);
 
   useEffect(() => {
     if (!focusTarget || size.w < 2 || size.h < 2 || adjustedRef.current) return;
     const node = model.nodes.find((item) => item.id === focusTarget);
     if (!node) return;
-    adjustedRef.current = true;
     const box = hostRef.current?.getBoundingClientRect();
-    const target = nearCamera(sphereOf(node.x, node.y, model), box?.width || size.w, box?.height || size.h);
+    const width = box?.width || size.w;
+    const height = box?.height || size.h;
+    const sphere = sphereOf(node.x, node.y, model);
+    const framingFamily = node.rank === "family";
+    if (!framingFamily) adjustedRef.current = true;
+    const target = framingFamily ? openingCamera(sphere, width, height) : nearCamera(sphere, width, height);
     stopMotion();
     animateCamera(cameraRef.current, target, 420, applyCamera, (id) => {
       motionRef.current = id;
@@ -272,7 +280,10 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       const node =
         modelRef.current.nodes.find((item) => item.rank === "family") ??
         modelRef.current.nodes.find((item) => item.id === selected);
-      const next = node ? overviewCamera(sphereOf(node.x, node.y, modelRef.current)) : INITIAL;
+      const box = hostRef.current?.getBoundingClientRect();
+      const next = node
+        ? openingCamera(sphereOf(node.x, node.y, modelRef.current), box?.width ?? 390, box?.height ?? 640)
+        : INITIAL;
       animateCamera(from, next, 340, applyCamera, (id) => {
         motionRef.current = id;
       });
@@ -285,7 +296,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       const box = hostRef.current?.getBoundingClientRect();
       const overview = placement === "overview";
       const target = overview
-        ? overviewCamera(sphereOf(node.x, node.y, modelRef.current))
+        ? openingCamera(sphereOf(node.x, node.y, modelRef.current), box?.width ?? 390, box?.height ?? 640)
         : nearCamera(sphereOf(node.x, node.y, modelRef.current), box?.width ?? 390, box?.height ?? 640);
       adjustedRef.current = !overview;
       animateCamera(from, target, 420, applyCamera, (idFrame) => {

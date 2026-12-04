@@ -645,7 +645,7 @@ export function CladogramExplorer() {
     setStreetId(null);
     setSelected(null);
     if (id === focusId && !loadingFamily) {
-      if (modeRef.current === "globe") globeRef.current?.lookAt(id, "near");
+      if (modeRef.current === "globe") globeRef.current?.lookAt(id, "overview");
       else {
         const { w, h } = sizeRef.current;
         if (w > 0 && h > 0) animateTo(viewFrame(model, id, w, h));
@@ -855,7 +855,7 @@ export function CladogramExplorer() {
     const first = window.requestAnimationFrame(() => {
       second = window.requestAnimationFrame(() => {
         setLoadingFamily((current) => (current === family ? null : current));
-        if (modeRef.current === "globe") globeRef.current?.lookAt(family);
+        if (modeRef.current === "globe") globeRef.current?.lookAt(family, "overview");
         else {
           const { w, h } = sizeRef.current;
           if (w > 0 && h > 0) animateTo(viewFrame(model, family, w, h));
