@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { commonName, italicName, taxonById, taxonCue, type UiLang } from "@/lib/cladogramData";
+import { italicName, taxonById, type UiLang } from "@/lib/cladogramData";
 import { TaxonPortrait } from "@/components/PlantDetailModal";
 import { lineColor, pointColor } from "@/lib/familyColor";
 import { fill } from "@/lib/i18n";
@@ -159,7 +159,7 @@ type GlobeProps = {
 };
 
 export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function CladogramGlobe(
-  { model, locale, streetId, focusTarget, selected, pathIds, species, groups, label, portraitLabel, onOpen, onPortrait, onToggle, onProgress, onDone },
+  { model, streetId, focusTarget, selected, pathIds, species, groups, label, portraitLabel, onOpen, onPortrait, onToggle, onProgress, onDone },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -428,10 +428,10 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     : [];
 
   const labels = new Set<string>();
-  const placed: { sx: number; sy: number }[] = [];
+  const placed: { sx: number; sy: number; span: number }[] = [];
   const labelCandidates = [...nodes].sort((a, b) => {
-    const aPin = a.node.id === selected ? 1 : 0;
-    const bPin = b.node.id === selected ? 1 : 0;
+    const aPin = a.node.id === streetId ? 1 : 0;
+    const bPin = b.node.id === streetId ? 1 : 0;
     const aPath = pathIds.has(a.node.id) ? 1 : 0;
     const bPath = pathIds.has(b.node.id) ? 1 : 0;
     return bPin - aPin || bPath - aPath || labelPriority(b.node, pathIds.has(b.node.id)) - labelPriority(a.node, pathIds.has(a.node.id));
@@ -442,8 +442,14 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     const onPath = pathIds.has(item.node.id);
     const visible = onPath || item.node.id === selected || priority >= 46 || camera.zoom >= 1.2;
     if (!visible) continue;
-    if (placed.some((spot) => Math.abs(spot.sx - item.sx) < 176 && Math.abs(spot.sy - item.sy) < 104)) continue;
-    placed.push({ sx: item.sx, sy: item.sy });
+    const span = 18 + item.node.name.length * 7.2;
+    if (item.sy + 14 + span > size.h - 76) continue;
+    const pin = item.node.id === streetId;
+    const clash = placed.some(
+      (spot) => Math.abs(spot.sx - item.sx) < 22 && spot.sy < item.sy + span && item.sy < spot.sy + spot.span,
+    );
+    if (clash && !pin) continue;
+    placed.push({ sx: item.sx, sy: item.sy, span });
     labels.add(item.node.id);
   }
 
@@ -637,20 +643,12 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
               const onPath = pathIds.has(item.node.id);
               const active = item.node.id === selected || item.node.id === streetId;
               const dot = (active ? 6.2 : 3.1 + depth * 2.4) * (0.82 + camera.zoom * 0.12);
-              const taxon = taxonById(item.node.id);
-              const taxonCommon = taxon ? commonName(taxon, locale) : item.node.common;
-              const showCommon = labels.has(item.node.id) && taxonCommon !== item.node.name && camera.zoom >= 4.2 && item.z > 0.62;
               const badge =
                 item.node.collapsed && item.node.hiddenSpecies > 0
                   ? fill(species, { n: item.node.hiddenSpecies })
                   : item.node.collapsed && item.node.hiddenTips > 0
                     ? fill(groups, { n: item.node.hiddenTips })
                     : "";
-              const rawCue =
-                taxon && labels.has(item.node.id) && !badge && camera.zoom >= 6.5
-                  ? taxonCue(taxon, locale)
-                  : undefined;
-              const cue = rawCue && rawCue.length > 28 ? `${rawCue.slice(0, 26).trimEnd()}…` : rawCue;
               const quiet = streetMode && !onPath && !onwardIds.has(item.node.id);
               const accent = pointColor(item.node.id, onPath, streetMode);
               if (item.node.remainder) {
@@ -700,72 +698,28 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                   />
                   {labels.has(item.node.id) ? (
                     <g pointerEvents="none">
-                      {(() => {
-                        const nameWidth = item.node.name.length * 7.1;
-                        const commonWidth = showCommon ? taxonCommon.length * 6.1 : 0;
-                        const width = Math.max(42, nameWidth, commonWidth) + 14;
-                        const height = showCommon ? 38 : 22;
-                        const x = item.sx + Math.max(10, dot) + 6;
-                        const y = item.sy + Math.max(8, dot) + 4;
-                        const cueWidth = cue ? cue.length * 5.6 + 14 : 0;
-                        return (
-                          <g>
-                            <rect x={x} y={y} width={width} height={height} rx={8} fill="var(--chart-paper)" fillOpacity={0.94} stroke="var(--line)" strokeOpacity={0.4} />
-                            <text
-                              x={x + width / 2}
-                              y={y + 15}
-                              textAnchor="middle"
-                              fill={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-label)"}
-                              fontSize={item.z > 0.72 ? 13 : 11}
-                              fontStyle={italicName(item.node.rank) ? "italic" : "normal"}
-                              fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
-                              fontWeight={600}
-                            >
-                              {item.node.name}
-                            </text>
-                            {showCommon ? (
-                              <text
-                                x={x + width / 2}
-                                y={y + 30}
-                                textAnchor="middle"
-                                fill="var(--chart-muted)"
-                                fontSize={11}
-                                fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
-                              >
-                                {taxonCommon}
-                              </text>
-                            ) : null}
-                            {cue ? (
-                              <g>
-                                <rect x={x} y={y + height + 4} width={cueWidth} height={18} rx={8} fill="var(--chart-paper)" fillOpacity={0.94} />
-                                <text
-                                  x={x + cueWidth / 2}
-                                  y={y + height + 17}
-                                  textAnchor="middle"
-                                  fill="var(--chart-muted)"
-                                  fontSize={10}
-                                  fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
-                                >
-                                  {cue}
-                                </text>
-                              </g>
-                            ) : null}
-                          </g>
-                        );
-                      })()}
+                      <text
+                        transform={`rotate(90 ${item.sx} ${item.sy})`}
+                        x={item.sx + 14}
+                        y={item.sy}
+                        textAnchor="start"
+                        dominantBaseline="central"
+                        fill={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-label)"}
+                        fontSize={item.z > 0.72 ? 13 : 12}
+                        fontStyle={italicName(item.node.rank) ? "italic" : "normal"}
+                        fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
+                        stroke="var(--cream)"
+                        strokeWidth={3}
+                        paintOrder="stroke"
+                      >
+                        {item.node.name}
+                      </text>
                       {badge ? (
                         <g>
-                          <rect
-                            x={item.sx + Math.max(10, dot) + 6}
-                            y={item.sy + Math.max(8, dot) + 4 + (showCommon ? 38 : 22) + (cue ? 26 : 4)}
-                            width={badge.length * 6.2 + 16}
-                            height={16}
-                            rx={8}
-                            fill="var(--chart-badge)"
-                          />
+                          <rect x={item.sx + 8} y={item.sy - 22} width={badge.length * 6.2 + 14} height={16} rx={8} fill="var(--chart-badge)" />
                           <text
-                            x={item.sx + Math.max(10, dot) + 6 + badge.length * 3.1 + 8}
-                            y={item.sy + Math.max(8, dot) + 4 + (showCommon ? 38 : 22) + (cue ? 26 : 4) + 12}
+                            x={item.sx + 15 + badge.length * 3.1}
+                            y={item.sy - 10}
                             textAnchor="middle"
                             fill="var(--chart-badge-ink)"
                             fontSize={10}

@@ -20,7 +20,6 @@ import {
   speciesUnder,
   TAXA,
   taxonById,
-  taxonCue,
   type CrownNode,
   type ResolvedSpecies,
   type UiLang,
@@ -1171,8 +1170,9 @@ export function CladogramExplorer() {
   }, [pathKey]);
 
   const visibleLabels = useMemo(() => {
-    const placed: { sx: number; sy: number }[] = [];
+    const placed: { sx: number; sy: number; span: number }[] = [];
     const visible = new Set<string>();
+    const chartBottom = sizeRef.current.h > 0 ? sizeRef.current.h - 76 : Number.POSITIVE_INFINITY;
     const sorted = [...model.nodes].sort((a, b) => {
       const aPath = pathIds.has(a.id) ? 1 : 0;
       const bPath = pathIds.has(b.id) ? 1 : 0;
@@ -1184,13 +1184,19 @@ export function CladogramExplorer() {
       if (!force && !wantsLabel(node, view.k, force)) continue;
       const sx = node.x * view.k;
       const sy = node.y * view.k;
-      const clash = placed.some((item) => Math.abs(item.sy - sy) < 92 && Math.abs(item.sx - sx) < 280);
-      if (clash && !force) continue;
-      placed.push({ sx, sy });
+      const span = 18 + node.name.length * 7.2;
+      const screenTop = sy + view.y + 14;
+      if (screenTop + span > chartBottom) continue;
+      const pin = node.id === streetId;
+      const clash = placed.some(
+        (item) => Math.abs(item.sx - sx) < 22 && item.sy < sy + span && sy < item.sy + item.span,
+      );
+      if (clash && !pin) continue;
+      placed.push({ sx, sy, span });
       visible.add(node.id);
     }
     return visible;
-  }, [focusId, model.nodes, pathIds, view.k]);
+  }, [focusId, model.nodes, pathIds, streetId, view.k, view.y]);
 
   const selectedTaxon = selected ? taxonById(selected) : undefined;
   const shownFamilyId = loadingFamily ?? focusId;
@@ -1226,13 +1232,10 @@ export function CladogramExplorer() {
       view.k >= 0.5 &&
       (record.rank === "family" || record.rank === "subfamily" || record.rank === "genus" || record.rank === "clade");
     if (!tipRoom && !branchRoom) return [];
-    const common = commonName(record, locale);
-    const extraLine = node.tip && common !== record.name && gap >= 380;
     const size = node.id === streetId && node.tip ? clamp(88 + view.k * 6, 104, 148) : node.tip ? clamp(34 + view.k * 1.5, 34, 56) : clamp(18 + view.k * 2, 18, 28);
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
-    const labeled = visibleLabels.has(node.id);
-    const stem = node.tip ? (labeled ? (extraLine ? 86 : 52) : 18) : 16;
+    const stem = node.tip ? 18 : 16;
     const accent = pointColor(node.id, pathIds.has(node.id), streetMode);
     return [
       {
@@ -1241,30 +1244,11 @@ export function CladogramExplorer() {
         size,
         stem,
         accent,
-        caption: node.tip && !labeled ? node.name : undefined,
         label: `${t.cladogram.portrait}: ${node.name}`,
         left: sx - size / 2,
         top: sy - size - stem,
       },
     ];
-  });
-  const traitChips = orderedNodes.flatMap((node) => {
-    const record = taxonById(node.id);
-    const gap = model.leafGap * view.k;
-    if (!record || gap < 560) return [];
-    const raw = taxonCue(record, locale);
-    if (!raw) return [];
-    const text = raw.length > 28 ? `${raw.slice(0, 26).trimEnd()}…` : raw;
-    const sx = node.x * view.k + view.x;
-    const sy = node.y * view.k + view.y;
-    return [{ id: node.id, text, x: sx, y: node.tip ? sy + 18 : sy - 28 }];
-  });
-  const placedChips: { x: number; y: number; width: number }[] = [];
-  const visibleChips = traitChips.filter((chip) => {
-    const width = Math.max(96, chip.text.length * 6.6);
-    if (placedChips.some((spot) => Math.abs(spot.y - chip.y) < 24 && Math.abs(spot.x - chip.x) < (spot.width + width) / 2 + 18)) return false;
-    placedChips.push({ x: chip.x, y: chip.y, width });
-    return true;
   });
   const stroke = 1.35 / view.k;
   const focusStroke = 2.15 / view.k;
@@ -1520,9 +1504,6 @@ export function CladogramExplorer() {
                 const active = node.id === selected || node.id === streetId || (!selected && !loadingFamily && node.id === focusId);
                 const onPath = pathIds.has(node.id);
                 const show = visibleLabels.has(node.id);
-                const record = taxonById(node.id);
-                const common = record ? commonName(record, locale) : node.common;
-                const showCommon = common !== node.name && model.leafGap * view.k >= 380;
                 const italic = italicName(node.rank);
                 const hit = 18 / view.k;
                 const dot = (active ? 6.5 : 4.6) / view.k;
@@ -1546,7 +1527,7 @@ export function CladogramExplorer() {
                     aria-label={
                       node.remainder
                         ? fill(t.cladogram.moreSpecies, { n: node.remainder })
-                        : `${common}. ${node.name}${badge ? `. ${badge}` : ""}`
+                        : `${node.name}${badge ? `. ${badge}` : ""}`
                     }
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
@@ -1623,67 +1604,29 @@ export function CladogramExplorer() {
                     />
                     {show ? (
                       <g transform={`translate(${node.x} ${node.y}) scale(${1 / view.k})`} pointerEvents="none">
-                        {(() => {
-                          const nameWidth = node.name.length * 7.3;
-                          const commonWidth = showCommon ? common.length * 6.3 : 0;
-                          const width = Math.max(44, nameWidth, commonWidth) + 16;
-                          const height = showCommon ? 40 : 22;
-                          const x = node.tip ? -width / 2 : 18;
-                          const y = node.tip ? -height - 18 : 10;
-                          return (
-                            <g>
-                              <rect
-                                x={x}
-                                y={y}
-                                width={width}
-                                height={height}
-                                rx={8}
-                                fill="var(--chart-paper)"
-                                fillOpacity={0.94}
-                                stroke="var(--line)"
-                                strokeOpacity={0.4}
-                                strokeWidth={1}
-                              />
-                              <text
-                                x={x + width / 2}
-                                y={y + 15}
-                                textAnchor="middle"
-                                fill={labelFill}
-                                fontSize="14"
-                                fontStyle={italic ? "italic" : "normal"}
-                                fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
-                              >
-                                {node.name}
-                              </text>
-                              {showCommon ? (
-                                <text
-                                  x={x + width / 2}
-                                  y={y + 31}
-                                  textAnchor="middle"
-                                  fill="var(--chart-muted)"
-                                  fontSize="12"
-                                  fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
-                                >
-                                  {common}
-                                </text>
-                              ) : null}
-                            </g>
-                          );
-                        })()}
+                        <text
+                          transform="rotate(90)"
+                          x={16}
+                          y={0}
+                          textAnchor="start"
+                          dominantBaseline="central"
+                          fill={labelFill}
+                          fontSize="13"
+                          fontStyle={italic ? "italic" : "normal"}
+                          fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
+                          stroke="var(--cream)"
+                          strokeWidth={3}
+                          paintOrder="stroke"
+                        >
+                          {node.name}
+                        </text>
                         {badge ? (
                           <g>
-                            <rect
-                              x={node.tip ? -(badge.length * 3.2 + 8) : 18}
-                              y={node.tip ? -16 : 54}
-                              width={badge.length * 6.4 + 14}
-                              height={18}
-                              rx={9}
-                              fill="var(--chart-badge)"
-                            />
+                            <rect x={10} y={-26} width={badge.length * 6.4 + 14} height={16} rx={8} fill="var(--chart-badge)" />
                             <text
-                              x={node.tip ? 0 : 25}
-                              y={node.tip ? -3 : 67}
-                              textAnchor={node.tip ? "middle" : "start"}
+                              x={17 + badge.length * 3.2}
+                              y={-14}
+                              textAnchor="middle"
                               fill="var(--chart-badge-ink)"
                               fontSize="11"
                               fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
@@ -1713,7 +1656,7 @@ export function CladogramExplorer() {
               ) : null}
             </g>
           </svg>
-          {treePortraits.length > 0 || visibleChips.length > 0 ? (
+          {treePortraits.length > 0 ? (
             <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
               {treePortraits.map((item) => (
                 <div key={item.id} className="absolute" style={{ left: item.left, top: item.top }}>
@@ -1722,21 +1665,11 @@ export function CladogramExplorer() {
                     size={item.size}
                     stem={item.stem}
                     accent={item.accent}
-                    caption={item.caption}
                     label={item.label}
                     pulse={item.id === streetId}
                     onOpen={() => setDetailId(item.id)}
                   />
                 </div>
-              ))}
-              {visibleChips.map((chip) => (
-                <span
-                  key={`cue-${chip.id}`}
-                  className="absolute -translate-x-1/2 whitespace-nowrap rounded-full border border-line bg-cream px-2 py-0.5 text-[10px] font-semibold text-forest"
-                  style={{ left: chip.x, top: chip.y }}
-                >
-                  {chip.text}
-                </span>
               ))}
             </div>
           ) : null}
