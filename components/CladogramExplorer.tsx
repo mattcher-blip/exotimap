@@ -1618,10 +1618,10 @@ export function CladogramExplorer() {
                     {show ? (
                       <g transform={`translate(${node.x} ${node.y}) scale(${1 / view.k})`} pointerEvents="none">
                         <text
-                          transform="rotate(90)"
-                          x={16}
+                          transform="rotate(-90)"
+                          x={-16}
                           y={0}
-                          textAnchor="start"
+                          textAnchor="end"
                           dominantBaseline="central"
                           fill={labelFill}
                           fontSize="13"

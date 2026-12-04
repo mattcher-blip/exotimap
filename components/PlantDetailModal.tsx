@@ -105,21 +105,26 @@ const PORTRAIT_RANKS = new Set<TaxonRank>(["clade", "family", "subfamily", "genu
 function useTaxonPortrait(name: string, enabled: boolean) {
   const key = portraitKey(name);
   const [hit, setHit] = useState<PortraitHit | null>(() => portraitMemory.get(key) ?? null);
+  const [settled, setSettled] = useState(() => portraitMemory.has(key));
   useEffect(() => {
     if (!enabled) return;
     if (portraitMemory.has(key)) {
       setHit(portraitMemory.get(key) ?? null);
+      setSettled(true);
       return;
     }
     let cancel = false;
+    setSettled(false);
     loadPortrait(name).then((next) => {
-      if (!cancel) setHit(next);
+      if (cancel) return;
+      setHit(next);
+      setSettled(true);
     });
     return () => {
       cancel = true;
     };
   }, [enabled, key, name]);
-  return hit;
+  return { hit, settled };
 }
 
 export function TaxonPortrait({
@@ -149,8 +154,17 @@ export function TaxonPortrait({
   const [shown, setShown] = useState(false);
   const color = accent ?? markColor(taxon.id) ?? "var(--line)";
   const local = taxonImage(taxon);
-  const remote = useTaxonPortrait(taxon.name, near && !local && PORTRAIT_RANKS.has(taxon.rank));
+  const eligible = PORTRAIT_RANKS.has(taxon.rank);
+  const lookup = useTaxonPortrait(taxon.name, near && !local && eligible);
+  const remote = lookup.hit;
   const src = local || (!failed ? remote?.url : undefined);
+  const seenSrc = useRef(src);
+  if (seenSrc.current !== src) {
+    seenSrc.current = src;
+    if (shown) setShown(false);
+    if (failed) setFailed(false);
+  }
+  const loading = (!local && eligible && near && !lookup.settled) || (Boolean(src) && !shown && !failed);
   useEffect(() => {
     const node = buttonRef.current;
     if (!node) return;
@@ -167,10 +181,9 @@ export function TaxonPortrait({
     <button
       ref={buttonRef}
       type="button"
-      title={shown ? taxon.name : undefined}
-      aria-label={shown ? label : undefined}
-      aria-hidden={shown ? undefined : true}
-      data-portrait={shown ? taxon.id : undefined}
+      title={taxon.name}
+      aria-label={label}
+      data-portrait={taxon.id}
       onPointerDown={(event) => {
         const startX = event.clientX;
         const startY = event.clientY;
@@ -198,30 +211,36 @@ export function TaxonPortrait({
         }
         if (event.detail === 0) onOpen();
       }}
-      className={shown ? "pointer-events-auto relative flex flex-col items-center" : "pointer-events-none block opacity-0"}
+      className="pointer-events-auto relative flex flex-col items-center"
       style={{ width: size }}
     >
       <span className="relative block" style={{ width: size, height: size }}>
-        {src ? (
-          <span
-            className={shown ? `flex items-center justify-center overflow-hidden rounded-xl border-2 bg-cream shadow-sm${pulse ? " search-pulse-frame" : ""}` : "block"}
-            style={{ width: size, height: size, borderColor: shown ? color : "transparent", ["--pulse" as string]: color }}
-          >
+        <span
+          className={`flex items-center justify-center overflow-hidden rounded-xl border-2 bg-cream shadow-sm${pulse ? " search-pulse-frame" : ""}`}
+          style={{ width: size, height: size, borderColor: color, ["--pulse" as string]: color }}
+        >
+          {src ? (
             <img
               src={src}
               alt=""
-              className="h-full w-full object-cover"
+              className={`h-full w-full object-cover transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}
+              ref={(node) => {
+                if (node?.complete && node.naturalWidth > 0) setShown(true);
+              }}
               onLoad={() => setShown(true)}
               onError={() => {
                 setFailed(true);
                 setShown(false);
               }}
             />
-          </span>
-        ) : (
-          <span className="block" style={{ width: size, height: size }} />
-        )}
-        {shown && stem > 0 ? (
+          ) : null}
+          {loading ? (
+            <span className="portrait-load" aria-hidden="true">
+              <span />
+            </span>
+          ) : null}
+        </span>
+        {stem > 0 ? (
           <span
             aria-hidden
             className="pointer-events-none absolute left-1/2 top-full w-px -translate-x-1/2"
@@ -334,7 +353,7 @@ export function PlantDetailModal({
   const accent = taxon ? markColor(taxon.id) : null;
   const local = taxon ? taxonImage(taxon) : undefined;
   const portraitName = taxon?.name || lookupName;
-  const remote = useTaxonPortrait(portraitName, Boolean(portraitName && !local && (!taxon || PORTRAIT_RANKS.has(taxon.rank))));
+  const remote = useTaxonPortrait(portraitName, Boolean(portraitName && !local && (!taxon || PORTRAIT_RANKS.has(taxon.rank)))).hit;
   const dossier = useTaxonDossier(portraitName, locale);
   useEffect(() => {
     setFailed(false);

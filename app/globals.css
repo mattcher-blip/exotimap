@@ -145,6 +145,26 @@ body {
   animation: search-frame 1.25s ease-in-out infinite;
 }
 
+.portrait-load {
+  position: absolute;
+  right: 18%;
+  bottom: 16%;
+  left: 18%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 75%, transparent);
+}
+
+.portrait-load > span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--leaf);
+  animation: portrait-load 0.9s ease-in-out infinite;
+}
+
 @keyframes search-point {
   0%,
   100% {
@@ -166,6 +186,15 @@ body {
   }
 }
 
+@keyframes portrait-load {
+  0% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+
 @keyframes search-frame {
   0%,
   100% {
@@ -177,6 +206,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .portrait-load > span {
+    animation: none;
+    width: 100%;
+  }
   .search-pulse-point,
   .search-pulse-ring,
   .search-pulse-frame {

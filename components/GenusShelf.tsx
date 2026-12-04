@@ -226,8 +226,8 @@ export function GenusShelf({
                   <button
                     type="button"
                     onClick={() => onOpen(taxon.id)}
-                    className="mt-1 text-[13px] leading-none text-ink italic"
-                    style={{ writingMode: "vertical-rl" }}
+                    className="mt-1 max-w-full text-[13px] leading-none text-ink italic"
+                    style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", transformOrigin: "center" }}
                   >
                     {taxon.name}
                   </button>

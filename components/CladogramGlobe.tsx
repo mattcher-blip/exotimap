@@ -466,9 +466,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       const at = place(sphereOf(pinned.x, pinned.y, model));
       if (at.z > 0.02) {
         const tile = clamp(78 + camera.zoom * 7, 104, 148);
-        const left = Math.min(Math.max(8, at.sx - tile / 2), Math.max(8, size.w - tile - 8));
-        const top = Math.min(Math.max(8, at.sy - tile - 28), Math.max(8, size.h - tile - 12));
-        portraits.push({ id: pinned.id, sx: left, sy: top, size: tile, stem: 28 });
+        const stem = 28;
+        portraits.push({ id: pinned.id, sx: at.sx - tile / 2, sy: at.sy - tile - stem, size: tile, stem });
         spots.push({ sx: at.sx, sy: at.sy });
       }
     }
@@ -710,10 +709,10 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                   {labels.has(item.node.id) ? (
                     <g pointerEvents="none">
                       <text
-                        transform={`rotate(90 ${item.sx} ${item.sy})`}
-                        x={item.sx + 14}
+                        transform={`rotate(-90 ${item.sx} ${item.sy})`}
+                        x={item.sx - 14}
                         y={item.sy}
-                        textAnchor="start"
+                        textAnchor="end"
                         dominantBaseline="central"
                         fill={streetMode && onPath ? "var(--chart-street)" : onPath ? "var(--chart-gold)" : "var(--chart-label)"}
                         fontSize={item.z > 0.72 ? 13 : 12}
