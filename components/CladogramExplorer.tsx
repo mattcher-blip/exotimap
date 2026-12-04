@@ -1224,10 +1224,10 @@ export function CladogramExplorer() {
     const first = window.requestAnimationFrame(() => {
       second = window.requestAnimationFrame(() => {
         setLoadingFamily((current) => (current === family ? null : current));
-        if (modeRef.current === "globe") globeRef.current?.lookAt(family, "overview");
+        if (modeRef.current === "globe") globeRef.current?.intro(family);
         else {
           const { w, h } = sizeRef.current;
-          if (w > 0 && h > 0) animateTo(viewFrame(model, family, w, h));
+          if (w > 0 && h > 0) playOpening(model, family, w, h);
         }
       });
     });
@@ -1368,13 +1368,22 @@ export function CladogramExplorer() {
     if (!record || record.remainder) return [];
     const gap = model.leafGap * view.k;
     const tipRoom = node.tip && gap >= 112;
+    const focusRoom = !node.tip && node.id === focusId;
     const branchRoom =
       !node.tip &&
+      !focusRoom &&
       visibleLabels.has(node.id) &&
       view.k >= 0.5 &&
       (record.rank === "family" || record.rank === "subfamily" || record.rank === "genus" || record.rank === "clade");
-    if (!tipRoom && !branchRoom) return [];
-    const size = node.id === streetId && node.tip ? clamp(88 + view.k * 6, 104, 148) : node.tip ? clamp(34 + view.k * 1.5, 34, 56) : clamp(18 + view.k * 2, 18, 28);
+    if (!tipRoom && !branchRoom && !focusRoom) return [];
+    const size =
+      node.id === streetId && node.tip
+        ? clamp(88 + view.k * 6, 104, 148)
+        : node.tip
+          ? clamp(34 + view.k * 1.5, 34, 56)
+          : node.id === focusId
+            ? clamp(30 + view.k * 3, 30, 46)
+            : clamp(18 + view.k * 2, 18, 28);
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
     const stem = node.tip ? 18 : 16;

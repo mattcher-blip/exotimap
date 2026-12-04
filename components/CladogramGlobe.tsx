@@ -29,6 +29,7 @@ export type GlobeHandle = {
   stop: () => void;
   lookAt: (id: string, placement?: "overview" | "near") => void;
   aim: (id: string) => void;
+  intro: (id: string) => void;
 };
 
 type Camera = { yaw: number; pitch: number; zoom: number };
@@ -251,38 +252,26 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     setCamera(next);
   }
 
-  useEffect(() => {
-    if (rideRef.current || streetId || introRef.current !== 0 || size.w < 2 || size.h < 2 || adjustedRef.current) return;
-    const node = model.nodes.find((item) => item.rank === "family");
+  function beginIntro(targetId: string) {
+    const currentModel = modelRef.current;
+    const node = currentModel.nodes.find((item) => item.id === targetId);
+    const box = hostRef.current?.getBoundingClientRect();
+    const width = box?.width || size.w || 390;
+    const height = box?.height || size.h || 640;
     if (!node) return;
-    const target = openingCamera(sphereOf(node.x, node.y, model), size.w, size.h);
-    if (introPlayed.current) {
-      const from = cameraRef.current;
-      const settled =
-        Math.abs(from.zoom - target.zoom) < 0.02 &&
-        Math.abs(from.yaw - target.yaw) < 0.02 &&
-        Math.abs(from.pitch - target.pitch) < 0.02;
-      if (settled) return;
-      stopMotion();
-      animateCamera(from, target, 700, applyCamera, (id) => {
-        motionRef.current = id;
-      });
-      return;
-    }
-    introPlayed.current = true;
+    const target = openingCamera(sphereOf(node.x, node.y, currentModel), width, height);
+    stopMotion();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const points = openingRide(model, node.id);
+    const points = openingRide(currentModel, node.id);
     if (reduced || points.length < 2) {
-      stopMotion();
       applyCamera(target);
       return;
     }
-    stopMotion();
     const token = introRef.current;
-    const startZoom = clamp(Math.min(size.w, size.h) / 160, 4.2, 5.4);
+    const startZoom = clamp(Math.min(width, height) / 160, 4.2, 5.4);
     const tip = points[0];
     const familyPoint = points[points.length - 1];
-    const closeOn = (point: Point) => cameraFor(sphereOf(point.x, point.y, model), startZoom, 0.08);
+    const closeOn = (point: Point) => cameraFor(sphereOf(point.x, point.y, currentModel), startZoom, 0.08);
     const familyClose = closeOn(familyPoint);
     introPoints.current = points;
     introOrangeRef.current = 0;
@@ -323,6 +312,28 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       }
     };
     motionRef.current = requestAnimationFrame(step);
+  }
+
+  useEffect(() => {
+    if (rideRef.current || streetId || introRef.current !== 0 || size.w < 2 || size.h < 2 || adjustedRef.current) return;
+    const node = model.nodes.find((item) => item.rank === "family");
+    if (!node) return;
+    if (introPlayed.current) {
+      const target = openingCamera(sphereOf(node.x, node.y, model), size.w, size.h);
+      const from = cameraRef.current;
+      const settled =
+        Math.abs(from.zoom - target.zoom) < 0.02 &&
+        Math.abs(from.yaw - target.yaw) < 0.02 &&
+        Math.abs(from.pitch - target.pitch) < 0.02;
+      if (settled) return;
+      stopMotion();
+      animateCamera(from, target, 700, applyCamera, (id) => {
+        motionRef.current = id;
+      });
+      return;
+    }
+    introPlayed.current = true;
+    beginIntro(node.id);
     // Pause on the top picture, drive the orange line to the family, fade it, then ease to the opening crop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, size.w, size.h, streetId]);
@@ -461,6 +472,11 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       callbacks.current.onProgress(1);
       callbacks.current.onDone(ride.id);
     },
+    intro(id: string) {
+      rideRef.current = null;
+      setMarker(null);
+      beginIntro(id);
+    },
     stop() {
       rideRef.current = null;
       stopMotion();
@@ -565,6 +581,16 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
         const tile = clamp(78 + camera.zoom * 7, 104, 148);
         const stem = 28;
         portraits.push({ id: pinned.id, sx: at.sx - tile / 2, sy: at.sy - tile - stem, size: tile, stem });
+        spots.push({ sx: at.sx, sy: at.sy });
+      }
+    }
+    const focusNode = selected ? model.nodes.find((node) => node.id === selected && !node.tip && !node.remainder) : undefined;
+    if (focusNode) {
+      const at = place(sphereOf(focusNode.x, focusNode.y, model));
+      if (at.z > 0.02) {
+        const tile = clamp(76 + camera.zoom * 7, 100, 148);
+        const stem = 30;
+        portraits.push({ id: focusNode.id, sx: at.sx - tile / 2, sy: at.sy - tile - stem, size: tile, stem });
         spots.push({ sx: at.sx, sy: at.sy });
       }
     }

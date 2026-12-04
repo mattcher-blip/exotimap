@@ -404,7 +404,10 @@ export function openingRide(model: CladogramModel, focusId: string): Point[] {
   if (!family) return [];
   const tips = model.nodes.filter((node) => node.tip && !node.remainder && node.y < family.y - 80);
   if (tips.length === 0) return [];
-  tips.sort((a, b) => a.y - b.y || Math.abs(a.x - family.x) - Math.abs(b.x - family.x));
+  tips.sort(
+    (a, b) =>
+      Math.hypot(a.x - family.x, a.y - family.y) - Math.hypot(b.x - family.x, b.y - family.y) || a.y - b.y,
+  );
   const tip = tips[0];
   const route = streetRoute(model, tip.id);
   let start = 0;
