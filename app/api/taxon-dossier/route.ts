@@ -337,7 +337,7 @@ export async function GET(request: Request) {
   if (!NAME.test(name) || name.length > 80) {
     return Response.json({ source: null, sections: [] });
   }
-  const key = `v4:${lang}:${name.toLowerCase()}`;
+  const key = `v5:${lang}:${name.toLowerCase()}`;
   if (cache.has(key)) {
     const cached = cache.get(key);
     return Response.json(cached ?? { source: null, sections: [] }, {
@@ -350,7 +350,7 @@ export async function GET(request: Request) {
     const sections = sectionsFromExtract(extract, name);
     return sections.length > 0 ? { source: "Wikipedia" as const, sections } : null;
   };
-  const dossier = (await read(lang)) ?? (lang === "en" ? null : await read("en"));
+  const dossier = await read(lang);
   const stored = dossier && dossier.sections.length > 0 ? dossier : null;
   cache.set(key, stored);
   return Response.json(stored ?? { source: null, sections: [] }, {

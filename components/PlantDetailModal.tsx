@@ -10,8 +10,9 @@ import {
   italicName,
   taxonById,
   taxonImage,
-  textByLang,
+  type LangText,
   type TaxonRank,
+  type UiLang,
   type TaxonRecord,
 } from "@/lib/cladogramData";
 
@@ -126,6 +127,7 @@ export function TaxonPortrait({
   onOpen,
   accent,
   stem = 0,
+  pulse = false,
 }: {
   taxon: TaxonRecord;
   size: number;
@@ -134,6 +136,7 @@ export function TaxonPortrait({
   onOpen: () => void;
   accent?: string | null;
   stem?: number;
+  pulse?: boolean;
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [near, setNear] = useState(false);
@@ -192,8 +195,8 @@ export function TaxonPortrait({
       <span className="relative block" style={{ width: size, height: size }}>
         {src ? (
           <span
-            className={shown ? "flex items-center justify-center overflow-hidden rounded-xl border-2 bg-cream shadow-sm" : "block"}
-            style={{ width: size, height: size, borderColor: shown ? color : "transparent" }}
+            className={shown ? `flex items-center justify-center overflow-hidden rounded-xl border-2 bg-cream shadow-sm${pulse ? " search-pulse-frame" : ""}` : "block"}
+            style={{ width: size, height: size, borderColor: shown ? color : "transparent", ["--pulse" as string]: color }}
           >
             <img
               src={src}
@@ -234,7 +237,7 @@ function useTaxonDossier(name: string, lang: string) {
   useEffect(() => {
     if (!name) return;
     let cancel = false;
-    fetch(`/api/taxon-dossier?name=${encodeURIComponent(name)}&lang=${encodeURIComponent(lang)}`)
+    fetch(`/api/taxon-dossier?name=${encodeURIComponent(name)}&lang=${encodeURIComponent(lang)}&v=5`)
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { sections?: DossierSection[] } | null) => {
         if (cancel) return;
@@ -269,6 +272,14 @@ function useTaxonDossier(name: string, lang: string) {
     };
   }, [lang, name]);
   return sections;
+}
+
+function localeProse(locale: string, localized: LangText | undefined, german?: string) {
+  const lang = (["de", "en", "pt", "es", "fr", "it"] as const).find((code) => code === locale) as UiLang | undefined;
+  const own = lang ? localized?.[lang]?.trim() : undefined;
+  if (own) return own;
+  if (locale === "de") return german?.trim() || undefined;
+  return undefined;
 }
 
 function brief(text: string | undefined, max = 160) {
@@ -316,15 +327,18 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
     .map((node) => taxonById(node.id))
     .filter((item): item is TaxonRecord => Boolean(item));
   const family = lineage.find((item) => item.rank === "family");
-  const features = textByLang(locale, taxon.descriptions, taxon.summary);
-  const growth = textByLang(locale, taxon.growthHabitByLang, taxon.growthHabit);
-  const fruit = textByLang(locale, taxon.fruitNotesByLang, taxon.fruitNotes);
+  const features = localeProse(locale, taxon.descriptions, taxon.summary);
+  const growth = localeProse(locale, taxon.growthHabitByLang, taxon.growthHabit);
+  const fruit = localeProse(locale, taxon.fruitNotesByLang, taxon.fruitNotes);
   const rank = t.ranks[taxon.rank] ?? taxon.cladeLabel ?? taxon.rank;
-  const names = [...new Set(Object.values(taxon.commonNames ?? {}).filter((item) => item && item !== taxon.name && item !== common))];
+  const localName = (["de", "en", "pt", "es", "fr", "it"] as const).includes(locale as UiLang)
+    ? taxon.commonNames?.[locale as UiLang]
+    : undefined;
+  const names = localName && localName !== taxon.name && localName !== common ? [localName] : [];
   const wiki = new Map(dossier.map((section) => [section.id, section.text]));
   const description = wiki.get("morphology") ?? features;
   const fruitText = wiki.get("fruit") ?? fruit;
-  const temperature = wiki.get("temperature") ?? taxon.minTempC;
+  const temperature = wiki.get("temperature") ?? (locale === "de" ? taxon.minTempC : undefined);
   const sectionTitle: Record<DossierSectionId, string> = {
     morphology: t.panel.description,
     leaves: t.panel.leaves,
@@ -348,7 +362,7 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
     { id: "flowers", title: sectionTitle.flowers, text: wiki.get("flowers") },
     { id: "fruit", title: sectionTitle.fruit, text: fruitText },
     { id: "seeds", title: sectionTitle.seeds, text: wiki.get("seeds") },
-    { id: "origin", title: t.panel.origin, text: taxon.origin },
+    { id: "origin", title: t.panel.origin, text: locale === "de" ? taxon.origin : undefined },
     { id: "distribution", title: sectionTitle.distribution, text: wiki.get("distribution") },
     { id: "habitat", title: sectionTitle.habitat, text: wiki.get("habitat") },
     { id: "climate", title: sectionTitle.climate, text: wiki.get("climate") },
@@ -506,7 +520,7 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
             ) : (
               <p className="border-t border-line pt-4 text-sm text-muted">{t.panel.empty}</p>
             )}
-            {taxon.graftingNotes ? <Section title={t.panel.graft}>{taxon.graftingNotes}</Section> : null}
+            {taxon.graftingNotes && locale === "de" ? <Section title={t.panel.graft}>{taxon.graftingNotes}</Section> : null}
             <p className="text-xs leading-relaxed text-muted">{t.panel.disclaimer}</p>
           </div>
         </div>

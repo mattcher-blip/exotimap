@@ -1252,8 +1252,20 @@ export function CladogramExplorer() {
                         strokeWidth={1.6 / view.k}
                       />
                     ) : null}
+                    {node.id === streetId ? (
+                      <circle
+                        className="search-pulse-ring"
+                        cx={node.x}
+                        cy={node.y}
+                        r={dot * 2.8}
+                        fill="none"
+                        stroke="var(--chart-street)"
+                        strokeWidth={2.2 / view.k}
+                        pointerEvents="none"
+                      />
+                    ) : null}
                     <circle
-                      className="node-dot"
+                      className={node.id === streetId ? "node-dot search-pulse-point" : "node-dot"}
                       cx={node.x}
                       cy={node.y}
                       r={dot}
@@ -1340,8 +1352,9 @@ export function CladogramExplorer() {
               })}
               {marker ? (
                 <g>
-                  <circle cx={marker.x} cy={marker.y} r={11 / view.k} fill="var(--chart-street)" opacity={0.28} />
+                  <circle className="search-pulse-ring" cx={marker.x} cy={marker.y} r={11 / view.k} fill="var(--chart-street)" opacity={0.28} />
                   <circle
+                    className="search-pulse-point"
                     cx={marker.x}
                     cy={marker.y}
                     r={5.2 / view.k}
@@ -1364,6 +1377,7 @@ export function CladogramExplorer() {
                     accent={item.accent}
                     caption={item.caption}
                     label={item.label}
+                    pulse={item.id === streetId}
                     onOpen={() => setDetailId(item.id)}
                   />
                 </div>

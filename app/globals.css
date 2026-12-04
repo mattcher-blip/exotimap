@@ -126,3 +126,60 @@ body {
 [data-node]:hover .node-dot {
   stroke: var(--forest);
 }
+
+.search-pulse-point,
+.search-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.search-pulse-point {
+  animation: search-point 1.25s ease-in-out infinite;
+}
+
+.search-pulse-ring {
+  animation: search-ring 1.25s ease-out infinite;
+}
+
+.search-pulse-frame {
+  animation: search-frame 1.25s ease-in-out infinite;
+}
+
+@keyframes search-point {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.5);
+  }
+}
+
+@keyframes search-ring {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@keyframes search-frame {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--pulse, var(--chart-street));
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--pulse, var(--chart-street));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-pulse-point,
+  .search-pulse-ring,
+  .search-pulse-frame {
+    animation: none;
+  }
+}

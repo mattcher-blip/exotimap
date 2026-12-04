@@ -627,6 +627,18 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
               const accent = pointColor(item.node.id, onPath, streetMode);
               return (
                 <g key={item.node.id} opacity={quiet ? 0.22 + depth * 0.18 : 0.16 + depth * 0.84}>
+                  {item.node.id === streetId ? (
+                    <circle
+                      className="search-pulse-ring"
+                      cx={item.sx}
+                      cy={item.sy}
+                      r={dot * 2.6}
+                      fill="none"
+                      stroke="var(--chart-street)"
+                      strokeWidth={2}
+                      pointerEvents="none"
+                    />
+                  ) : null}
                   <circle
                     cx={item.sx}
                     cy={item.sy}
@@ -634,6 +646,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                     fill={accent}
                     stroke={accent}
                     strokeWidth={1.4}
+                    className={item.node.id === streetId ? "search-pulse-point" : undefined}
                   />
                   {labels.has(item.node.id) ? (
                     <g pointerEvents="none">
@@ -719,8 +732,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
             })}
             {markerPoint ? (
               <g>
-                <circle cx={markerPoint.sx} cy={markerPoint.sy} r={11} fill="var(--chart-street)" opacity={0.28} />
-                <circle cx={markerPoint.sx} cy={markerPoint.sy} r={5.2} fill="var(--chart-street)" stroke="var(--chart-paper)" strokeWidth={1.7} />
+                <circle className="search-pulse-ring" cx={markerPoint.sx} cy={markerPoint.sy} r={11} fill="var(--chart-street)" opacity={0.28} />
+                <circle className="search-pulse-point" cx={markerPoint.sx} cy={markerPoint.sy} r={5.2} fill="var(--chart-street)" stroke="var(--chart-paper)" strokeWidth={1.7} />
               </g>
             ) : null}
         </svg>
@@ -736,6 +749,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                     size={item.size}
                     stem={78}
                     accent={pointColor(item.id, pathIds.has(item.id), streetMode)}
+                    pulse={item.id === streetId}
                     label={`${portraitLabel}: ${record.name}`}
                     onOpen={() => onPortrait(item.id)}
                   />
