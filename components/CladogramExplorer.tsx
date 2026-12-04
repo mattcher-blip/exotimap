@@ -5,14 +5,21 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
 import {
   attachFamilyCrown,
+  attachGenusSpecies,
   attachResolvedSpecies,
   commonName,
   DENSE_FAMILY_SPECIES,
   familySpeciesCount,
+  generaUnder,
   genusNamesUnder,
+  genusProgress,
   italicName,
+  remainderId,
+  rememberGenus,
   resolveTaxonQuery,
   searchTaxa,
+  setGenusRemainder,
+  speciesUnder,
   TAXA,
   taxonById,
   taxonCue,
@@ -343,6 +350,8 @@ export function CladogramExplorer() {
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const pendingFocus = useRef<string | null>(null);
   const keepSearchFrame = useRef(false);
+  const pendingAim = useRef<string | null>(null);
+  const expandingGenus = useRef(new Set<string>());
   const crownRef = useRef<Promise<CrownNode[]>>(Promise.resolve([]));
 
   const [view, setView] = useState<View>(INITIAL_VIEW);
@@ -462,6 +471,11 @@ export function CladogramExplorer() {
   }
 
   function focusNode(id: string, nextTab: PanelTab = "overview") {
+    const record = taxonById(id);
+    if (record?.remainder && record.parentId) {
+      void expandGenus(record.parentId);
+      return;
+    }
     pendingRide.current = null;
     cancelRide();
     setSelected(null);
@@ -563,6 +577,72 @@ export function CladogramExplorer() {
     if (rideRef.current) rideRef.current.follow = false;
     treeAdjusted.current = false;
     animateTo(viewFrame(model, focusId, w, h));
+  }
+
+  function aimTree(id: string) {
+    const node = modelIndex.get(id);
+    const { w, h } = sizeRef.current;
+    if (!node || w === 0 || h === 0) return;
+    const k = viewRef.current.k;
+    treeAdjusted.current = true;
+    animateTo({
+      k,
+      x: w * 0.62 - node.x * k,
+      y: h * 0.42 - node.y * k,
+    });
+  }
+
+  async function expandGenus(genusId: string) {
+    const genus = taxonById(genusId);
+    const state = genusProgress(genusId);
+    if (!genus || !state || state.done || expandingGenus.current.has(genusId)) return;
+    expandingGenus.current.add(genusId);
+    let scanned = state.scanned;
+    let done = false;
+    let total = state.total;
+    let gained = 0;
+    const queue = [...(state.pending ?? [])];
+    try {
+      for (let guard = 0; gained < 50 && guard < 12; guard += 1) {
+        if (queue.length === 0) {
+          if (done) break;
+          const response = await fetch(
+            `/api/genus-batch?genus=${encodeURIComponent(genus.name)}&offset=${scanned}&limit=50`,
+          );
+          if (!response.ok) break;
+          const page = (await response.json()) as {
+            total?: number;
+            nextOffset?: number;
+            end?: boolean;
+            species?: { name: string; usageKey?: number }[];
+          };
+          const seen = new Set(speciesUnder(genusId).map((taxon) => taxon.name.toLowerCase()));
+          for (const row of queue) seen.add(row.name.toLowerCase());
+          for (const row of page.species ?? []) {
+            const name = row.name.trim();
+            if (!name || seen.has(name.toLowerCase())) continue;
+            queue.push({ name, usageKey: row.usageKey });
+            seen.add(name.toLowerCase());
+          }
+          if (typeof page.total === "number" && page.total > 0) total = page.total;
+          scanned = typeof page.nextOffset === "number" ? page.nextOffset : scanned;
+          if (page.end || (page.species ?? []).length === 0) done = true;
+        }
+        const take = queue.splice(0, 50 - gained);
+        if (take.length === 0) break;
+        gained += attachGenusSpecies(genusId, take, take.length);
+      }
+      if (gained === 0 && scanned === state.scanned && queue.length === 0 && !done) return;
+      const rest = Math.max(0, total - speciesUnder(genusId).length);
+      const finished = (done && queue.length === 0) || rest <= 0;
+      if (finished) setGenusRemainder(genusId, 0);
+      else setGenusRemainder(genusId, rest);
+      rememberGenus(genusId, { total, scanned, done: finished, pending: queue });
+      pendingAim.current = taxonById(remainderId(genusId)) ? remainderId(genusId) : genusId;
+      setCatalogVersion((version) => version + 1);
+    } finally {
+      expandingGenus.current.delete(genusId);
+    }
   }
 
   function frameNode(id: string) {
@@ -957,6 +1037,13 @@ export function CladogramExplorer() {
   }
 
   useEffect(() => {
+    const aimId = pendingAim.current;
+    if (aimId && modelIndex.has(aimId)) {
+      pendingAim.current = null;
+      if (modeRef.current === "globe") globeRef.current?.aim(aimId);
+      else aimTree(aimId);
+      return;
+    }
     const rideId = pendingRide.current;
     if (rideId && modelIndex.has(rideId)) {
       pendingRide.current = null;
@@ -1033,6 +1120,50 @@ export function CladogramExplorer() {
   }, [focusId, loadingFamily]);
 
   useEffect(() => {
+    if (loadingFamily) return;
+    const family = focusId;
+    const pending = generaUnder(family).filter((genus) => speciesUnder(genus.id).length > 0 && !genusProgress(genus.id));
+    if (pending.length === 0) return;
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        for (let index = 0; index < pending.length; index += 8) {
+          const chunk = pending.slice(index, index + 8);
+          let data: { genera?: { name: string; total: number }[] } | null = null;
+          try {
+            const response = await fetch(`/api/genus-batch?names=${encodeURIComponent(chunk.map((genus) => genus.name).join(","))}`);
+            if (response.ok) data = (await response.json()) as { genera?: { name: string; total: number }[] };
+          } catch {
+            data = null;
+          }
+          if (!data) continue;
+          const byName = new Map((data.genera ?? []).map((row) => [row.name.toLowerCase(), row]));
+          let changed = false;
+          for (const genus of chunk) {
+            if (genusProgress(genus.id)) continue;
+            const row = byName.get(genus.name.toLowerCase());
+            if (!row || row.total <= 0) {
+              rememberGenus(genus.id, { total: 0, scanned: 0, done: true });
+              continue;
+            }
+            const rest = row.total - speciesUnder(genus.id).length;
+            rememberGenus(genus.id, { total: row.total, scanned: 0, done: rest <= 0 });
+            if (rest > 0) {
+              setGenusRemainder(genus.id, rest);
+              changed = true;
+            }
+          }
+          if (changed && alive && focusId === family) setCatalogVersion((version) => version + 1);
+        }
+      })();
+    }, 240);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [focusId, loadingFamily]);
+
+  useEffect(() => {
     if (!familyOpen) {
       setFamilyFilter("");
       return;
@@ -1067,6 +1198,7 @@ export function CladogramExplorer() {
       return bPath - aPath || labelPriority(b, pathIds.has(b.id)) - labelPriority(a, pathIds.has(a.id));
     });
     for (const node of sorted) {
+      if (node.remainder) continue;
       const force = pathIds.has(node.id) || node.collapsed || node.id === focusId;
       if (!force && !wantsLabel(node, view.k, force)) continue;
       const sx = node.x * view.k;
@@ -1104,7 +1236,7 @@ export function CladogramExplorer() {
   const orderedNodes = [...model.nodes].sort((a, b) => Number(a.tip) - Number(b.tip));
   const treePortraits = orderedNodes.flatMap((node) => {
     const record = taxonById(node.id);
-    if (!record) return [];
+    if (!record || record.remainder) return [];
     const gap = model.leafGap * view.k;
     const tipRoom = node.tip && gap >= 168;
     const branchRoom =
@@ -1408,7 +1540,11 @@ export function CladogramExplorer() {
                     tabIndex={0}
                     opacity={dim ? 0.62 : 1}
                     aria-pressed={active}
-                    aria-label={`${common}. ${node.name}${badge ? `. ${badge}` : ""}`}
+                    aria-label={
+                      node.remainder
+                        ? fill(t.cladogram.moreSpecies, { n: node.remainder })
+                        : `${common}. ${node.name}${badge ? `. ${badge}` : ""}`
+                    }
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
@@ -1417,6 +1553,29 @@ export function CladogramExplorer() {
                     }}
                   >
                     <circle cx={node.x} cy={node.y} r={hit} fill="transparent" />
+                    {node.remainder ? (
+                      <g transform={`translate(${node.x} ${node.y}) scale(${1 / view.k})`} pointerEvents="none">
+                        {(() => {
+                          const count = String(node.remainder);
+                          const radius = Math.max(15, 9 + count.length * 3.6);
+                          return (
+                            <g>
+                              <circle r={radius} fill="var(--chart-street)" stroke="var(--chart-paper)" strokeWidth={1.8} />
+                              <text
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                fill="#10211a"
+                                fontSize={count.length > 3 ? 11 : 13}
+                                fontWeight={700}
+                                fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
+                              >
+                                {count}
+                              </text>
+                            </g>
+                          );
+                        })()}
+                      </g>
+                    ) : null}
                     <circle
                       className="focus-ring"
                       cx={node.x}

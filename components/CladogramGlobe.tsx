@@ -23,6 +23,7 @@ export type GlobeHandle = {
   finish: () => void;
   stop: () => void;
   lookAt: (id: string, placement?: "overview" | "near") => void;
+  aim: (id: string) => void;
 };
 
 type Camera = { yaw: number; pitch: number; zoom: number };
@@ -303,6 +304,19 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
         motionRef.current = idFrame;
       });
     },
+    aim(id: string) {
+      const node = modelRef.current.nodes.find((item) => item.id === id);
+      if (!node) return;
+      if (rideRef.current) rideRef.current.follow = false;
+      adjustedRef.current = true;
+      stopMotion();
+      const from = cameraRef.current;
+      const box = hostRef.current?.getBoundingClientRect();
+      const framed = nearCamera(sphereOf(node.x, node.y, modelRef.current), box?.width ?? 390, box?.height ?? 640);
+      animateCamera(from, { yaw: framed.yaw, pitch: framed.pitch, zoom: from.zoom }, 420, applyCamera, (idFrame) => {
+        motionRef.current = idFrame;
+      });
+    },
     play(id: string) {
       const currentModel = modelRef.current;
       const route = streetRoute(currentModel, id);
@@ -423,6 +437,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     return bPin - aPin || bPath - aPath || labelPriority(b.node, pathIds.has(b.node.id)) - labelPriority(a.node, pathIds.has(a.node.id));
   });
   for (const item of labelCandidates) {
+    if (item.node.remainder) continue;
     const priority = labelPriority(item.node, pathIds.has(item.node.id));
     const onPath = pathIds.has(item.node.id);
     const visible = onPath || item.node.id === selected || priority >= 46 || camera.zoom >= 1.2;
@@ -435,8 +450,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   const portraits: { id: string; sx: number; sy: number; size: number; stem: number }[] = [];
   if (camera.zoom >= 0.92 || streetId) {
     const spots: { sx: number; sy: number }[] = [];
-    const ranked = [...nodes].filter((item) => item.node.tip);
-    const pinned = streetId ? model.nodes.find((node) => node.id === streetId && node.tip) : undefined;
+    const ranked = [...nodes].filter((item) => item.node.tip && !item.node.remainder);
+    const pinned = streetId ? model.nodes.find((node) => node.id === streetId && node.tip && !node.remainder) : undefined;
     if (pinned) {
       const at = place(sphereOf(pinned.x, pinned.y, model));
       if (at.z > 0.02) {
@@ -470,7 +485,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     for (const item of nodes) {
       if (item.z < 0.02) continue;
       const dist = Math.hypot(item.sx - sx, item.sy - sy);
-      const reach = 16;
+      const reach = item.node.remainder ? 24 : 16;
       if (dist > reach) continue;
       if (!best || item.z > best.z || (Math.abs(item.z - best.z) < 0.05 && dist < best.dist)) {
         best = { id: item.node.id, z: item.z, dist };
@@ -638,6 +653,28 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
               const cue = rawCue && rawCue.length > 28 ? `${rawCue.slice(0, 26).trimEnd()}…` : rawCue;
               const quiet = streetMode && !onPath && !onwardIds.has(item.node.id);
               const accent = pointColor(item.node.id, onPath, streetMode);
+              if (item.node.remainder) {
+                const count = String(item.node.remainder);
+                const radius = Math.max(14, 8 + count.length * 3.4);
+                return (
+                  <g key={item.node.id} opacity={quiet ? 0.55 : 1}>
+                    <circle cx={item.sx} cy={item.sy} r={radius} fill="var(--chart-street)" stroke="var(--chart-paper)" strokeWidth={1.8} />
+                    <text
+                      x={item.sx}
+                      y={item.sy}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="#10211a"
+                      fontSize={count.length > 3 ? 10 : 12}
+                      fontWeight={700}
+                      fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
+                      pointerEvents="none"
+                    >
+                      {count}
+                    </text>
+                  </g>
+                );
+              }
               return (
                 <g key={item.node.id} opacity={quiet ? 0.22 + depth * 0.18 : 0.16 + depth * 0.84}>
                   {item.node.id === streetId ? (

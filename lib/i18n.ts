@@ -153,6 +153,7 @@ export type Dictionary = {
     nearestHit: string;
     resolving: string;
     missingFamily: string;
+    moreSpecies: string;
     familyMenu: string;
     familyFilter: string;
     familyEmpty: string;
@@ -476,6 +477,7 @@ function de(): Dictionary {
       nearestHit: "Nächster Treffer: {name}",
       resolving: "Taxonomie wird gesucht …",
       missingFamily: "Die Familie {name} kommt in diesem Kladogramm nicht vor.",
+      moreSpecies: "Weitere {n} Arten laden",
       familyMenu: "Pflanzenfamilie",
       familyFilter: "Familie filtern / suchen …",
       familyEmpty: "Keine Familie gefunden.",
@@ -902,6 +904,7 @@ function en(): Dictionary {
       nearestHit: "Nearest match: {name}",
       resolving: "Looking up the taxonomy …",
       missingFamily: "The family {name} is not in this cladogram.",
+      moreSpecies: "Load {n} more species",
       familyMenu: "Plant family",
       familyFilter: "Filter / search families …",
       familyEmpty: "No family found.",
@@ -1219,6 +1222,7 @@ function pt(): Dictionary {
       nearestHit: "Correspondência mais próxima: {name}",
       resolving: "A procurar a taxonomia …",
       missingFamily: "A família {name} não faz parte deste cladograma.",
+      moreSpecies: "Carregar mais {n} espécies",
       familyMenu: "Família de plantas",
       familyFilter: "Filtrar / procurar famílias …",
       familyEmpty: "Nenhuma família encontrada.",
@@ -1536,6 +1540,7 @@ function es(): Dictionary {
       nearestHit: "Coincidencia más próxima: {name}",
       resolving: "Buscando la taxonomía …",
       missingFamily: "La familia {name} no está en este cladograma.",
+      moreSpecies: "Cargar {n} especies más",
       familyMenu: "Familia de plantas",
       familyFilter: "Filtrar / buscar familias …",
       familyEmpty: "Ninguna familia encontrada.",
@@ -1853,6 +1858,7 @@ function fr(): Dictionary {
       nearestHit: "Correspondance la plus proche : {name}",
       resolving: "Recherche de la taxonomie …",
       missingFamily: "La famille {name} ne figure pas dans ce cladogramme.",
+      moreSpecies: "Charger {n} espèces de plus",
       familyMenu: "Famille de plantes",
       familyFilter: "Filtrer / chercher une famille …",
       familyEmpty: "Aucune famille trouvée.",
@@ -2170,6 +2176,7 @@ function it(): Dictionary {
       nearestHit: "Corrispondenza più vicina: {name}",
       resolving: "Ricerca della tassonomia …",
       missingFamily: "La famiglia {name} non è presente in questo cladogramma.",
+      moreSpecies: "Carica altre {n} specie",
       familyMenu: "Famiglia di piante",
       familyFilter: "Filtra / cerca famiglie …",
       familyEmpty: "Nessuna famiglia trovata.",

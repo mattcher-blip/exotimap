@@ -51,6 +51,8 @@ export type TaxonNode = {
   image?: string;
   /** Kurzer Merkmals-Hinweis, nur als Verdichtung eines bereits gepflegten Textes. */
   mark?: string;
+  /** Restzähler einer Gattung. Kein Taxon, nur der noch nicht geladene Artenrest. */
+  remainder?: number;
   markByLang?: LangText;
   dwc?: DarwinCoreTaxon;
 };
@@ -2446,6 +2448,88 @@ export function attachFamilyCrown(familyId: string, nodes: CrownNode[]) {
   return added;
 }
 
+export type GenusProgress = {
+  total: number;
+  scanned: number;
+  done: boolean;
+  pending?: { name: string; usageKey?: number }[];
+};
+
+const GENUS_PROGRESS = new Map<string, GenusProgress>();
+
+export function genusProgress(genusId: string) {
+  return GENUS_PROGRESS.get(genusId);
+}
+
+export function rememberGenus(genusId: string, progress: GenusProgress) {
+  GENUS_PROGRESS.set(genusId, progress);
+}
+
+export function generaUnder(familyId: string) {
+  return descendantsUnder(familyId)
+    .filter((taxon) => taxon.rank === "genus")
+    .map((taxon) => ({ id: taxon.id, name: taxon.name }));
+}
+
+export function speciesUnder(genusId: string) {
+  return descendantsUnder(genusId).filter((taxon) => taxon.rank === "species");
+}
+
+export function remainderId(genusId: string) {
+  return `more:${genusId}`;
+}
+
+export function setGenusRemainder(genusId: string, remaining: number) {
+  const id = remainderId(genusId);
+  if (remaining <= 0) {
+    DYNAMIC.delete(id);
+    return;
+  }
+  const genus = taxonById(genusId);
+  if (!genus) return;
+  DYNAMIC.set(id, {
+    id,
+    name: String(remaining),
+    rank: "clade",
+    parentId: genusId,
+    mya: childMya(genusId),
+    summary: "",
+    remainder: remaining,
+  });
+}
+
+export function attachGenusSpecies(genusId: string, rows: { name: string; usageKey?: number }[], limit = Number.POSITIVE_INFINITY) {
+  const genus = taxonById(genusId);
+  if (!genus) return 0;
+  const known = new Set(speciesUnder(genusId).map((taxon) => taxon.name.toLowerCase()));
+  let added = 0;
+  for (const row of rows) {
+    const name = row.name.trim();
+    if (!name || known.has(name.toLowerCase())) continue;
+    const id = uniqueId(`${genusId}-${slug(name)}`);
+    DYNAMIC.set(id, {
+      id,
+      name,
+      rank: "species",
+      parentId: genusId,
+      mya: childMya(genusId),
+      summary: "",
+      dwc: row.usageKey
+        ? {
+            scientificName: name,
+            taxonomicStatus: "accepted",
+            nomenclaturalCode: "ICN",
+            taxonID: `GBIF:${row.usageKey}`,
+          }
+        : undefined,
+    });
+    known.add(name.toLowerCase());
+    added += 1;
+    if (added >= limit) break;
+  }
+  return added;
+}
+
 function editDistance(left: string, right: string) {
   const rows = left.length + 1;
   const cols = right.length + 1;
@@ -2475,6 +2559,7 @@ export function resolveTaxonQuery(query: string): { taxon: TaxonRecord | null; e
   let best: { taxon: TaxonRecord; dist: number } | null = null;
   const limit = needle.length <= 4 ? 1 : 2;
   for (const taxon of taxaCatalog()) {
+    if (taxon.remainder) continue;
     const labels = [taxon.name, ...Object.values(taxon.commonNames ?? {})];
     for (const label of labels) {
       const value = label.toLowerCase();
@@ -2500,6 +2585,7 @@ export function searchTaxa(query: string, limit = 8) {
         taxon.dwc?.scientificNameAuthorship,
         taxon.dwc?.taxonID,
       ].filter((value): value is string => Boolean(value));
+      if (taxon.remainder) return null;
       if (!fields.some((field) => field.toLowerCase().includes(needle))) return null;
       const rank = fields.some((field) => field.toLowerCase().startsWith(needle)) ? 0 : 1;
       return { taxon, rank };

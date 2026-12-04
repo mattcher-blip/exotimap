@@ -14,6 +14,7 @@ export type CladeNode = {
   collapsed: boolean;
   hiddenSpecies: number;
   hiddenTips: number;
+  remainder?: number;
 };
 
 export type Point = { x: number; y: number };
@@ -123,7 +124,9 @@ function roundedBranch(x1: number, y1: number, elbow: number, x2: number, y2: nu
 }
 
 function childrenOf(parentId: string | null) {
-  return taxaCatalog().filter((taxon) => taxon.parentId === parentId);
+  return taxaCatalog()
+    .filter((taxon) => taxon.parentId === parentId)
+    .sort((a, b) => Number(Boolean(a.remainder)) - Number(Boolean(b.remainder)));
 }
 
 const DESCENDANT_SPECIES = new Map<string, number>();
@@ -158,6 +161,7 @@ function toNode(
     collapsed,
     hiddenSpecies,
     hiddenTips,
+    remainder: taxon.remainder,
   };
 }
 
