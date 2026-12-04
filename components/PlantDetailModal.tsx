@@ -131,6 +131,7 @@ export function TaxonPortrait({
   accent,
   stem = 0,
   pulse = false,
+  direct = false,
 }: {
   taxon: TaxonRecord;
   size: number;
@@ -140,6 +141,7 @@ export function TaxonPortrait({
   accent?: string | null;
   stem?: number;
   pulse?: boolean;
+  direct?: boolean;
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [near, setNear] = useState(false);
@@ -186,6 +188,10 @@ export function TaxonPortrait({
       }}
       onClick={(event) => {
         event.stopPropagation();
+        if (direct) {
+          onOpen();
+          return;
+        }
         if (buttonRef.current?.hasAttribute("data-swiped")) {
           buttonRef.current.removeAttribute("data-swiped");
           return;

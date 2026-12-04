@@ -125,7 +125,7 @@ function roundedBranch(x1: number, y1: number, elbow: number, x2: number, y2: nu
 
 function childrenOf(parentId: string | null) {
   return taxaCatalog()
-    .filter((taxon) => taxon.parentId === parentId)
+    .filter((taxon) => taxon.parentId === parentId && !taxon.shelf)
     .sort((a, b) => Number(Boolean(a.remainder)) - Number(Boolean(b.remainder)));
 }
 

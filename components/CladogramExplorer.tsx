@@ -5,7 +5,6 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
 import {
   attachFamilyCrown,
-  attachGenusSpecies,
   attachResolvedSpecies,
   commonName,
   DENSE_FAMILY_SPECIES,
@@ -14,7 +13,6 @@ import {
   genusNamesUnder,
   genusProgress,
   italicName,
-  remainderId,
   rememberGenus,
   resolveTaxonQuery,
   searchTaxa,
@@ -41,6 +39,7 @@ import {
   type CladogramModel,
 } from "@/lib/cladogram-layout";
 import { CladogramGlobe, type GlobeHandle } from "@/components/CladogramGlobe";
+import { GenusShelf } from "@/components/GenusShelf";
 import { TaxonPanel, type PanelTab } from "@/components/TaxonPanel";
 import { PlantDetailModal, TaxonPortrait } from "@/components/PlantDetailModal";
 import { familyColor, lineColor, pointColor } from "@/lib/familyColor";
@@ -350,8 +349,6 @@ export function CladogramExplorer() {
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const pendingFocus = useRef<string | null>(null);
   const keepSearchFrame = useRef(false);
-  const pendingAim = useRef<string | null>(null);
-  const expandingGenus = useRef(new Set<string>());
   const crownRef = useRef<Promise<CrownNode[]>>(Promise.resolve([]));
 
   const [view, setView] = useState<View>(INITIAL_VIEW);
@@ -372,6 +369,7 @@ export function CladogramExplorer() {
   const [liveHits, setLiveHits] = useState<ResolvedSpecies[]>([]);
   const [liveQuery, setLiveQuery] = useState("");
   const [catalogVersion, setCatalogVersion] = useState(0);
+  const [shelfGenus, setShelfGenus] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeHit, setActiveHit] = useState(0);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
@@ -473,7 +471,7 @@ export function CladogramExplorer() {
   function focusNode(id: string, nextTab: PanelTab = "overview") {
     const record = taxonById(id);
     if (record?.remainder && record.parentId) {
-      void expandGenus(record.parentId);
+      setShelfGenus(record.parentId);
       return;
     }
     pendingRide.current = null;
@@ -577,72 +575,6 @@ export function CladogramExplorer() {
     if (rideRef.current) rideRef.current.follow = false;
     treeAdjusted.current = false;
     animateTo(viewFrame(model, focusId, w, h));
-  }
-
-  function aimTree(id: string) {
-    const node = modelIndex.get(id);
-    const { w, h } = sizeRef.current;
-    if (!node || w === 0 || h === 0) return;
-    const k = viewRef.current.k;
-    treeAdjusted.current = true;
-    animateTo({
-      k,
-      x: w * 0.62 - node.x * k,
-      y: h * 0.42 - node.y * k,
-    });
-  }
-
-  async function expandGenus(genusId: string) {
-    const genus = taxonById(genusId);
-    const state = genusProgress(genusId);
-    if (!genus || !state || state.done || expandingGenus.current.has(genusId)) return;
-    expandingGenus.current.add(genusId);
-    let scanned = state.scanned;
-    let done = false;
-    let total = state.total;
-    let gained = 0;
-    const queue = [...(state.pending ?? [])];
-    try {
-      for (let guard = 0; gained < 50 && guard < 12; guard += 1) {
-        if (queue.length === 0) {
-          if (done) break;
-          const response = await fetch(
-            `/api/genus-batch?genus=${encodeURIComponent(genus.name)}&offset=${scanned}&limit=50`,
-          );
-          if (!response.ok) break;
-          const page = (await response.json()) as {
-            total?: number;
-            nextOffset?: number;
-            end?: boolean;
-            species?: { name: string; usageKey?: number }[];
-          };
-          const seen = new Set(speciesUnder(genusId).map((taxon) => taxon.name.toLowerCase()));
-          for (const row of queue) seen.add(row.name.toLowerCase());
-          for (const row of page.species ?? []) {
-            const name = row.name.trim();
-            if (!name || seen.has(name.toLowerCase())) continue;
-            queue.push({ name, usageKey: row.usageKey });
-            seen.add(name.toLowerCase());
-          }
-          if (typeof page.total === "number" && page.total > 0) total = page.total;
-          scanned = typeof page.nextOffset === "number" ? page.nextOffset : scanned;
-          if (page.end || (page.species ?? []).length === 0) done = true;
-        }
-        const take = queue.splice(0, 50 - gained);
-        if (take.length === 0) break;
-        gained += attachGenusSpecies(genusId, take, take.length);
-      }
-      if (gained === 0 && scanned === state.scanned && queue.length === 0 && !done) return;
-      const rest = Math.max(0, total - speciesUnder(genusId).length);
-      const finished = (done && queue.length === 0) || rest <= 0;
-      if (finished) setGenusRemainder(genusId, 0);
-      else setGenusRemainder(genusId, rest);
-      rememberGenus(genusId, { total, scanned, done: finished, pending: queue });
-      pendingAim.current = taxonById(remainderId(genusId)) ? remainderId(genusId) : genusId;
-      setCatalogVersion((version) => version + 1);
-    } finally {
-      expandingGenus.current.delete(genusId);
-    }
   }
 
   function frameNode(id: string) {
@@ -824,6 +756,23 @@ export function CladogramExplorer() {
   }
 
   function revealResolved(id: string) {
+    const taxon = taxonById(id);
+    if (taxon?.shelf) {
+      let current = taxon;
+      while (current.parentId) {
+        const parent = taxonById(current.parentId);
+        if (!parent) break;
+        if (parent.rank === "genus") {
+          setShelfGenus(parent.id);
+          break;
+        }
+        current = parent;
+      }
+      setSearchNotice(null);
+      setSearchOpen(false);
+      setQuery(taxon.name);
+      return;
+    }
     const next = new Set(collapsed);
     let opened = false;
     for (const node of lineageOf(id)) {
@@ -1037,13 +986,6 @@ export function CladogramExplorer() {
   }
 
   useEffect(() => {
-    const aimId = pendingAim.current;
-    if (aimId && modelIndex.has(aimId)) {
-      pendingAim.current = null;
-      if (modeRef.current === "globe") globeRef.current?.aim(aimId);
-      else aimTree(aimId);
-      return;
-    }
     const rideId = pendingRide.current;
     if (rideId && modelIndex.has(rideId)) {
       pendingRide.current = null;
@@ -1890,6 +1832,14 @@ export function CladogramExplorer() {
           />
         ) : null}
       </div>
+      {shelfGenus ? (
+        <GenusShelf
+          genusId={shelfGenus}
+          suspendEscape={Boolean(detailId)}
+          onClose={() => setShelfGenus(null)}
+          onOpen={setDetailId}
+        />
+      ) : null}
       {detailId ? <PlantDetailModal taxonId={detailId} onClose={() => setDetailId(null)} /> : null}
     </div>
   );

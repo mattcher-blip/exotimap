@@ -53,6 +53,8 @@ export type TaxonNode = {
   mark?: string;
   /** Restzähler einer Gattung. Kein Taxon, nur der noch nicht geladene Artenrest. */
   remainder?: number;
+  /** Art nur im Zähler-Overlay, nicht im Hauptkladogramm. */
+  shelf?: boolean;
   markByLang?: LangText;
   dwc?: DarwinCoreTaxon;
 };
@@ -2388,16 +2390,16 @@ export type CrownNode = {
   usageKey?: number;
 };
 
-function descendantsUnder(rootId: string) {
+function descendantsUnder(rootId: string, includeShelf = false) {
   const found: TaxonRecord[] = [];
   const seen = new Set<string>();
-  const stack = taxaCatalog().filter((taxon) => taxon.parentId === rootId);
+  const stack = taxaCatalog().filter((taxon) => taxon.parentId === rootId && (includeShelf || !taxon.shelf));
   while (stack.length > 0) {
     const node = stack.pop();
-    if (!node || seen.has(node.id)) continue;
+    if (!node || seen.has(node.id) || (!includeShelf && node.shelf)) continue;
     seen.add(node.id);
     found.push(node);
-    for (const child of taxaCatalog().filter((taxon) => taxon.parentId === node.id)) stack.push(child);
+    for (const child of taxaCatalog().filter((taxon) => taxon.parentId === node.id && (includeShelf || !taxon.shelf))) stack.push(child);
   }
   return found;
 }
@@ -2472,7 +2474,7 @@ export function generaUnder(familyId: string) {
 }
 
 export function speciesUnder(genusId: string) {
-  return descendantsUnder(genusId).filter((taxon) => taxon.rank === "species");
+  return descendantsUnder(genusId, true).filter((taxon) => taxon.rank === "species");
 }
 
 export function remainderId(genusId: string) {
@@ -2498,11 +2500,16 @@ export function setGenusRemainder(genusId: string, remaining: number) {
   });
 }
 
-export function attachGenusSpecies(genusId: string, rows: { name: string; usageKey?: number }[], limit = Number.POSITIVE_INFINITY) {
+export function attachGenusSpecies(
+  genusId: string,
+  rows: { name: string; usageKey?: number }[],
+  limit = Number.POSITIVE_INFINITY,
+  shelf = false,
+) {
   const genus = taxonById(genusId);
-  if (!genus) return 0;
+  if (!genus) return [];
   const known = new Set(speciesUnder(genusId).map((taxon) => taxon.name.toLowerCase()));
-  let added = 0;
+  const ids: string[] = [];
   for (const row of rows) {
     const name = row.name.trim();
     if (!name || known.has(name.toLowerCase())) continue;
@@ -2514,6 +2521,7 @@ export function attachGenusSpecies(genusId: string, rows: { name: string; usageK
       parentId: genusId,
       mya: childMya(genusId),
       summary: "",
+      shelf: shelf || undefined,
       dwc: row.usageKey
         ? {
             scientificName: name,
@@ -2524,10 +2532,10 @@ export function attachGenusSpecies(genusId: string, rows: { name: string; usageK
         : undefined,
     });
     known.add(name.toLowerCase());
-    added += 1;
-    if (added >= limit) break;
+    ids.push(id);
+    if (ids.length >= limit) break;
   }
-  return added;
+  return ids;
 }
 
 function editDistance(left: string, right: string) {
@@ -2559,7 +2567,7 @@ export function resolveTaxonQuery(query: string): { taxon: TaxonRecord | null; e
   let best: { taxon: TaxonRecord; dist: number } | null = null;
   const limit = needle.length <= 4 ? 1 : 2;
   for (const taxon of taxaCatalog()) {
-    if (taxon.remainder) continue;
+    if (taxon.remainder || taxon.shelf) continue;
     const labels = [taxon.name, ...Object.values(taxon.commonNames ?? {})];
     for (const label of labels) {
       const value = label.toLowerCase();
@@ -2585,7 +2593,7 @@ export function searchTaxa(query: string, limit = 8) {
         taxon.dwc?.scientificNameAuthorship,
         taxon.dwc?.taxonID,
       ].filter((value): value is string => Boolean(value));
-      if (taxon.remainder) return null;
+      if (taxon.remainder || taxon.shelf) return null;
       if (!fields.some((field) => field.toLowerCase().includes(needle))) return null;
       const rank = fields.some((field) => field.toLowerCase().startsWith(needle)) ? 0 : 1;
       return { taxon, rank };
