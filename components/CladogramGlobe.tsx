@@ -10,7 +10,9 @@ import {
   descendantIds,
   isCollapsible,
   displayName,
+  easeInOut,
   fadeIn,
+  introClock,
   labelPriority,
   openingRide,
   pointAlong,
@@ -182,6 +184,9 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   const motionRef = useRef(0);
   const introRef = useRef(0);
   const introPlayed = useRef(false);
+  const introPoints = useRef<Point[] | null>(null);
+  const introOrangeRef = useRef(0);
+  const [introOrange, setIntroOrange] = useState(0);
   const rideRef = useRef<{ id: string; points: Point[]; follow: boolean; startZoom: number } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ dist: number } | null>(null);
@@ -234,6 +239,11 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     introRef.current += 1;
     if (motionRef.current) cancelAnimationFrame(motionRef.current);
     motionRef.current = 0;
+    if (introPoints.current || introOrangeRef.current > 0) {
+      introPoints.current = null;
+      introOrangeRef.current = 0;
+      setIntroOrange(0);
+    }
   }
 
   function applyCamera(next: Camera) {
@@ -270,25 +280,50 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     stopMotion();
     const token = introRef.current;
     const startZoom = clamp(Math.min(size.w, size.h) / 160, 4.2, 5.4);
+    const tip = points[0];
+    const familyPoint = points[points.length - 1];
+    const closeOn = (point: Point) => cameraFor(sphereOf(point.x, point.y, model), startZoom, 0.08);
+    const familyClose = closeOn(familyPoint);
+    introPoints.current = points;
+    introOrangeRef.current = 0;
+    applyCamera(closeOn(tip));
     const startedAt = performance.now();
+    let heldFamily = false;
+    const paintOrange = (opacity: number) => {
+      if (Math.abs(opacity - introOrangeRef.current) < 0.012) return;
+      introOrangeRef.current = opacity;
+      setIntroOrange(opacity);
+    };
     const step = (now: number) => {
       if (introRef.current !== token) return;
-      const raw = Math.min(1, (now - startedAt) / 2100);
-      const t = raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) ** 2) / 2;
-      const pos = pointAlong(points, t);
-      const look = cameraFor(sphereOf(pos.x, pos.y, model), startZoom + (target.zoom - startZoom) * t, 0.08);
-      const blend = t < 0.62 ? 0 : (t - 0.62) / 0.38;
-      const settle = blend * blend * (3 - 2 * blend);
-      applyCamera({
-        yaw: lerpAngle(look.yaw, target.yaw, settle),
-        pitch: look.pitch + (target.pitch - look.pitch) * settle,
-        zoom: look.zoom,
-      });
-      if (raw < 1) motionRef.current = requestAnimationFrame(step);
-      else introRef.current = 0;
+      const clock = introClock(now - startedAt);
+      paintOrange(clock.orange);
+      if (clock.phase === 2) {
+        heldFamily = false;
+        applyCamera(closeOn(pointAlong(points, easeInOut(clock.ride))));
+      } else if (clock.phase === 3) {
+        if (!heldFamily) {
+          heldFamily = true;
+          applyCamera(familyClose);
+        }
+      } else if (clock.phase === 4) {
+        const blend = easeInOut(clock.settle);
+        applyCamera({
+          yaw: lerpAngle(familyClose.yaw, target.yaw, blend),
+          pitch: familyClose.pitch + (target.pitch - familyClose.pitch) * blend,
+          zoom: familyClose.zoom + (target.zoom - familyClose.zoom) * blend,
+        });
+      }
+      if (!clock.done) motionRef.current = requestAnimationFrame(step);
+      else {
+        introRef.current = 0;
+        introPoints.current = null;
+        paintOrange(0);
+        applyCamera(target);
+      }
     };
     motionRef.current = requestAnimationFrame(step);
-    // The globe opens on a picture at the top of a branch, then eases back to the family crop.
+    // Pause on the top picture, drive the orange line to the family, fade it, then ease to the opening crop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, size.w, size.h, streetId]);
 
@@ -457,7 +492,23 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     };
   }
 
+  function introScreenPath(points: Point[]) {
+    let d = "";
+    let open = false;
+    for (const point of points) {
+      const at = place(sphereOf(point.x, point.y, model));
+      if (at.z <= 0.02) {
+        open = false;
+        continue;
+      }
+      d += `${open ? "L" : "M"}${at.sx.toFixed(1)} ${at.sy.toFixed(1)}`;
+      open = true;
+    }
+    return d;
+  }
+
   const streetMode = Boolean(streetId);
+  const introD = introPoints.current && introOrange > 0.015 && !streetMode ? introScreenPath(introPoints.current) : "";
   const onwardIds = useMemo(() => descendantIds(model.nodes, streetId), [model.nodes, streetId]);
   const runs = size.w
     ? model.edges.flatMap((edge) =>
@@ -690,6 +741,12 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                 />
               ),
             )}
+            {introD ? (
+              <g opacity={introOrange} pointerEvents="none">
+                <path d={introD} fill="none" stroke="var(--chart-street-glow)" strokeWidth={9} strokeLinejoin="round" strokeLinecap="round" opacity={0.55} />
+                <path d={introD} fill="none" stroke="var(--chart-street)" strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" />
+              </g>
+            ) : null}
             {nodes.map((item) => {
               const depth = clamp((item.z + 0.25) / 1.25, 0, 1);
               const onPath = pathIds.has(item.node.id);

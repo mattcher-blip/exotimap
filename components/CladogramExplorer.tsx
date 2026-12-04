@@ -29,7 +29,9 @@ import { fill, type Dictionary } from "@/lib/i18n";
 import {
   descendantIds,
   displayName,
+  easeInOut,
   fadeIn,
+  introClock,
   isCollapsible,
   openingRide,
   labelPriority,
@@ -39,6 +41,7 @@ import {
   streetRoute,
   wantsLabel,
   type CladogramModel,
+  type Point,
 } from "@/lib/cladogram-layout";
 import { CladogramGlobe, type GlobeHandle } from "@/components/CladogramGlobe";
 import { GenusShelf } from "@/components/GenusShelf";
@@ -361,6 +364,9 @@ export function CladogramExplorer() {
   const rideOnTree = useRef(false);
   const enteredTree = useRef(false);
   const introRunning = useRef(false);
+  const introPoints = useRef<Point[] | null>(null);
+  const introOrangeRef = useRef(0);
+  const [introOrange, setIntroOrange] = useState(0);
   const streetIdRef = useRef<string | null>(null);
   const shelfFromSearch = useRef(false);
   const crownRef = useRef<Promise<CrownNode[]>>(Promise.resolve([]));
@@ -475,6 +481,11 @@ export function CladogramExplorer() {
       cancelAnimationFrame(animRef.current);
       animRef.current = 0;
     }
+    if (introPoints.current || introOrangeRef.current > 0) {
+      introPoints.current = null;
+      introOrangeRef.current = 0;
+      setIntroOrange(0);
+    }
   }
 
   function animateTo(target: View, ms = 340, onDone?: () => void) {
@@ -491,38 +502,60 @@ export function CladogramExplorer() {
     if (points.length < 2 || reduced) {
       introRunning.current = false;
       treeAdjusted.current = false;
+      introPoints.current = null;
+      introOrangeRef.current = 0;
+      setIntroOrange(0);
       commit(end);
       return;
     }
     cancelAnim();
     introRunning.current = true;
     treeAdjusted.current = true;
+    introPoints.current = points;
+    introOrangeRef.current = 0;
     const tip = points[0];
+    const familyPoint = points[points.length - 1];
     const startK = clamp(Math.max(end.k * 2.2, 1.15), 1.05, 1.7);
+    const frameOf = (point: Point, k: number) => ({ k, x: w * 0.58 - point.x * k, y: h * 0.22 - point.y * k });
+    const familyClose = frameOf(familyPoint, startK);
     const started = performance.now();
+    let heldFamily = false;
+    const paintOrange = (opacity: number) => {
+      if (Math.abs(opacity - introOrangeRef.current) < 0.012) return;
+      introOrangeRef.current = opacity;
+      setIntroOrange(opacity);
+    };
     const step = (now: number) => {
       if (!introRunning.current) return;
-      const raw = Math.min(1, (now - started) / 2100);
-      const t = raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) ** 2) / 2;
-      const pos = pointAlong(points, t);
-      const k = startK + (end.k - startK) * t;
-      const follow = { k, x: w * 0.58 - pos.x * k, y: h * 0.22 - pos.y * k };
-      const blend = t < 0.55 ? 0 : (t - 0.55) / 0.45;
-      const settle = blend * blend * (3 - 2 * blend);
-      commit({
-        k: follow.k + (end.k - follow.k) * settle,
-        x: follow.x + (end.x - follow.x) * settle,
-        y: follow.y + (end.y - follow.y) * settle,
-      });
-      if (raw < 1) animRef.current = requestAnimationFrame(step);
+      const clock = introClock(now - started);
+      paintOrange(clock.orange);
+      if (clock.phase === 2) {
+        heldFamily = false;
+        commit(frameOf(pointAlong(points, easeInOut(clock.ride)), startK));
+      } else if (clock.phase === 3) {
+        if (!heldFamily) {
+          heldFamily = true;
+          commit(familyClose);
+        }
+      } else if (clock.phase === 4) {
+        const blend = easeInOut(clock.settle);
+        commit({
+          k: familyClose.k + (end.k - familyClose.k) * blend,
+          x: familyClose.x + (end.x - familyClose.x) * blend,
+          y: familyClose.y + (end.y - familyClose.y) * blend,
+        });
+      }
+      if (!clock.done) animRef.current = requestAnimationFrame(step);
       else {
         introRunning.current = false;
         treeAdjusted.current = false;
+        introPoints.current = null;
+        paintOrange(0);
         animRef.current = 0;
         commit(end);
       }
     };
-    commit({ k: startK, x: w * 0.58 - tip.x * startK, y: h * 0.22 - tip.y * startK });
+    commit(frameOf(tip, startK));
     animRef.current = requestAnimationFrame(step);
   }
 
@@ -619,7 +652,7 @@ export function CladogramExplorer() {
       active = false;
       observer.disconnect();
       frame.removeEventListener("wheel", onWheel);
-      if (animRef.current) cancelAnimationFrame(animRef.current);
+      cancelAnim();
       if (rideFrame.current) cancelAnimationFrame(rideFrame.current);
     };
   }, [mode]);
@@ -1298,6 +1331,10 @@ export function CladogramExplorer() {
   const quietEdges = model.edges.filter((edge) => !pathIds.has(edge.targetId));
   const focusEdges = model.edges.filter((edge) => pathIds.has(edge.targetId));
   const streetMode = Boolean(streetId);
+  const introD =
+    introPoints.current && introOrange > 0.015 && !streetMode
+      ? introPoints.current.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join("")
+      : "";
   const onwardIds = useMemo(() => descendantIds(model.nodes, streetId), [model.nodes, streetId]);
   const onwardEdges = streetMode ? quietEdges.filter((edge) => onwardIds.has(edge.targetId)) : [];
   const backgroundEdges = streetMode ? quietEdges.filter((edge) => !onwardIds.has(edge.targetId)) : quietEdges;
@@ -1588,6 +1625,12 @@ export function CladogramExplorer() {
                 : focusEdges.map((edge) => (
                     <path key={edge.id} d={edge.d} fill="none" stroke="var(--chart-gold)" strokeWidth={focusStroke} strokeLinejoin="round" />
                   ))}
+              {introD ? (
+                <g opacity={introOrange} pointerEvents="none">
+                  <path d={introD} fill="none" stroke="var(--chart-street-glow)" strokeWidth={16 / view.k} strokeLinejoin="round" strokeLinecap="round" opacity={0.5} />
+                  <path d={introD} fill="none" stroke="var(--chart-street)" strokeWidth={2.6 / view.k} strokeLinejoin="round" strokeLinecap="round" />
+                </g>
+              ) : null}
 
               {orderedNodes.map((node) => {
                 const active = node.id === selected || node.id === streetId || (!selected && !loadingFamily && node.id === focusId);

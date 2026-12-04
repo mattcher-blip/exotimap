@@ -367,6 +367,37 @@ export function descendantIds(nodes: { id: string; parentId: string | null }[], 
   return ids;
 }
 
+const INTRO_HOLD = 1200;
+const INTRO_RIDE = 4200;
+const INTRO_FADE = 1200;
+const INTRO_SETTLE = 2800;
+
+export function easeInOut(t: number) {
+  const x = Math.min(1, Math.max(0, t));
+  return x < 0.5 ? 2 * x * x : 1 - ((-2 * x + 2) ** 2) / 2;
+}
+
+/** Vier Phasen: Pause, Fahrt, Orange ausblenden, dann Zoom auf den Startausschnitt. */
+export function introClock(elapsed: number) {
+  const holdEnd = INTRO_HOLD;
+  const rideEnd = holdEnd + INTRO_RIDE;
+  const fadeEnd = rideEnd + INTRO_FADE;
+  const total = fadeEnd + INTRO_SETTLE;
+  if (elapsed >= total) return { phase: 4 as const, ride: 1, settle: 1, orange: 0, done: true };
+  if (elapsed < holdEnd) return { phase: 1 as const, ride: 0, settle: 0, orange: 0, done: false };
+  if (elapsed < rideEnd) {
+    const ride = (elapsed - holdEnd) / INTRO_RIDE;
+    return { phase: 2 as const, ride, settle: 0, orange: Math.min(1, ride / 0.08), done: false };
+  }
+  if (elapsed < fadeEnd) {
+    const fade = (elapsed - rideEnd) / INTRO_FADE;
+    const smooth = fade * fade * (3 - 2 * fade);
+    return { phase: 3 as const, ride: 1, settle: 0, orange: 1 - smooth, done: false };
+  }
+  const settle = (elapsed - fadeEnd) / INTRO_SETTLE;
+  return { phase: 4 as const, ride: 1, settle, orange: 0, done: false };
+}
+
 /** Weg von einem oberen Bild entlang der Linie hinunter zur Familie, ohne Suchmarkierung. */
 export function openingRide(model: CladogramModel, focusId: string): Point[] {
   const family = model.nodes.find((node) => node.id === focusId) ?? model.nodes.find((node) => node.rank === "family");
