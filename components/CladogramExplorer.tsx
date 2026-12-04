@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MobileNav } from "@/components/MobileNav";
 import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
 import {
@@ -414,6 +415,29 @@ export function CladogramExplorer() {
     if (!modeReady) return;
     window.localStorage.setItem(VIEW_KEY, mode);
   }, [mode, modeReady]);
+
+  // Deep link from the plant scanner: /kladogramm?taxon=<scientific name>
+  const deepLinked = useRef(false);
+  useEffect(() => {
+    if (!modeReady || deepLinked.current) return;
+    deepLinked.current = true;
+    const name = new URLSearchParams(window.location.search).get("taxon")?.trim();
+    if (!name) return;
+    const match = resolveTaxonQuery(name);
+    if (match.exact && match.taxon) {
+      chooseHit(match.taxon.id);
+      return;
+    }
+    const prefix = binomialPrefix(name);
+    if (prefix) {
+      void loadResolved(prefix.prefix).then((hit) => {
+        if (hit) commitResolved(hit);
+      });
+      return;
+    }
+    if (match.taxon) chooseHit(match.taxon.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modeReady]);
 
   const model = useMemo(
     () => layoutTree(collapsed, focusId, mode === "tree" ? { leaf: 0.5, crown: 1.38, time: 1.22 } : undefined),
@@ -1984,6 +2008,7 @@ export function CladogramExplorer() {
         />
       ) : null}
       {detailId ? <PlantDetailModal taxonId={detailId} onClose={() => setDetailId(null)} /> : null}
+      <MobileNav />
     </div>
   );
 }

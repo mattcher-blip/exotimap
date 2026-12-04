@@ -15,7 +15,7 @@ export type Dictionary = {
   theme: string;
   light: string;
   dark: string;
-  nav: { main: string; home: string; cladogram: string; legal: string; impressum: string; privacy: string; skip: string };
+  nav: { main: string; home: string; cladogram: string; lexicon: string; grafting: string; sister: string; legal: string; impressum: string; privacy: string; skip: string };
   footer: { about: string; sister: string };
   home: {
     eyebrow: string;
@@ -229,6 +229,19 @@ export type Dictionary = {
   ranks: Record<string, string>;
   graftStatus: Record<string, string>;
   vigor: Record<string, string>;
+  scan: {
+    open: string;
+    title: string;
+    lead: string;
+    camera: string;
+    upload: string;
+    confidence: string;
+    alternatives: string;
+    openCladogram: string;
+    openInfo: string;
+    openFloraSpotter: string;
+    retake: string;
+  };
   legal: {
     kicker: string;
     impressumTitle: string;
@@ -265,6 +278,9 @@ function de(): Dictionary {
       main: "Hauptnavigation",
       home: "Startseite",
       cladogram: "Kladogramm",
+      lexicon: "Lexikon",
+      grafting: "Veredelung",
+      sister: "FloraSpotter",
       legal: "Rechtliches",
       impressum: "Impressum",
       privacy: "Datenschutz",
@@ -572,6 +588,19 @@ function de(): Dictionary {
     },
     graftStatus: { proven: "erprobt", experimental: "Versuch", incompatible: "ungeeignet" },
     vigor: { dwarfing: "schwacher Wuchs", neutral: "neutraler Wuchs", vigorous: "starker Wuchs" },
+    scan: {
+      open: "Pflanze scannen",
+      title: "Pflanzen-Scanner",
+      lead: "Fotografiere eine Pflanze oder lade ein Bild hoch. Die KI schlägt die Art vor.",
+      camera: "Kamera",
+      upload: "Bild hochladen",
+      confidence: "Sicherheit",
+      alternatives: "Weitere Treffer",
+      openCladogram: "Im Kladogramm öffnen",
+      openInfo: "Pflanzen-Infos",
+      openFloraSpotter: "Auf FloraSpotter öffnen",
+      retake: "Neu aufnehmen",
+    },
     legal: {
       kicker: "Rechtliches",
       impressumTitle: "Impressum",
@@ -717,7 +746,7 @@ function en(): Dictionary {
     theme: "Appearance",
     light: "Light",
     dark: "Dark",
-    nav: { main: "Main", home: "Home", cladogram: "Cladogram", legal: "Legal", impressum: "Legal notice", privacy: "Privacy", skip: "Skip to content" },
+    nav: { main: "Main", home: "Home", cladogram: "Cladogram", lexicon: "Lexicon", grafting: "Grafting", sister: "FloraSpotter", legal: "Legal", impressum: "Legal notice", privacy: "Privacy", skip: "Skip to content" },
     footer: { about: `Information site of Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Sister project for discovering and mapping plants:" },
     home: {
       eyebrow: "Land plants · Myrtaceae · Time",
@@ -982,6 +1011,19 @@ function en(): Dictionary {
     ranks: { domain: "Domain", kingdom: "Kingdom", phylum: "Phylum", class: "Class", order: "Order", family: "Family", subfamily: "Subfamily", tribe: "Tribe", subtribe: "Subtribe", genus: "Genus", subgenus: "Subgenus", section: "Section", clade: "Clade", species: "Species" },
     graftStatus: { proven: "proven", experimental: "trial", incompatible: "incompatible" },
     vigor: { dwarfing: "dwarfing", neutral: "neutral vigour", vigorous: "vigorous" },
+    scan: {
+      open: "Scan a plant",
+      title: "Plant scanner",
+      lead: "Photograph a plant or upload an image. AI suggests the species.",
+      camera: "Camera",
+      upload: "Upload image",
+      confidence: "Confidence",
+      alternatives: "More matches",
+      openCladogram: "Open in cladogram",
+      openInfo: "Plant info",
+      openFloraSpotter: "Open in FloraSpotter",
+      retake: "Retake",
+    },
     legal: {
       kicker: "Legal",
       impressumTitle: "Legal notice",
@@ -1046,7 +1088,7 @@ function pt(): Dictionary {
     theme: "Aparência",
     light: "Claro",
     dark: "Escuro",
-    nav: { main: "Principal", home: "Início", cladogram: "Cladograma", legal: "Informação legal", impressum: "Aviso legal", privacy: "Privacidade", skip: "Ir para o conteúdo" },
+    nav: { main: "Principal", home: "Início", cladogram: "Cladograma", lexicon: "Léxico", grafting: "Enxertia", sister: "FloraSpotter", legal: "Informação legal", impressum: "Aviso legal", privacy: "Privacidade", skip: "Ir para o conteúdo" },
     footer: { about: `Sítio informativo da Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Projeto irmão para descobrir e mapear plantas:" },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tempo",
@@ -1301,6 +1343,19 @@ function pt(): Dictionary {
     ranks: { domain: "Domínio", kingdom: "Reino", phylum: "Filo", class: "Classe", order: "Ordem", family: "Família", subfamily: "Subfamília", tribe: "Tribo", subtribe: "Subtribo", genus: "Género", subgenus: "Subgénero", section: "Secção", clade: "Clado", species: "Espécie" },
     graftStatus: { proven: "provado", experimental: "ensaio", incompatible: "incompatível" },
     vigor: { dwarfing: "vigor fraco", neutral: "vigor neutro", vigorous: "vigor forte" },
+    scan: {
+      open: "Digitalizar planta",
+      title: "Scanner de plantas",
+      lead: "Fotografe uma planta ou carregue uma imagem. A IA sugere a espécie.",
+      camera: "Câmara",
+      upload: "Carregar imagem",
+      confidence: "Confiança",
+      alternatives: "Mais resultados",
+      openCladogram: "Abrir no cladograma",
+      openInfo: "Info da planta",
+      openFloraSpotter: "Abrir no FloraSpotter",
+      retake: "Refazer",
+    },
     legal: {
       kicker: "Informação legal",
       impressumTitle: "Aviso legal",
@@ -1365,7 +1420,7 @@ function es(): Dictionary {
     theme: "Apariencia",
     light: "Claro",
     dark: "Oscuro",
-    nav: { main: "Principal", home: "Inicio", cladogram: "Cladograma", legal: "Información legal", impressum: "Aviso legal", privacy: "Privacidad", skip: "Ir al contenido" },
+    nav: { main: "Principal", home: "Inicio", cladogram: "Cladograma", lexicon: "Léxico", grafting: "Injerto", sister: "FloraSpotter", legal: "Información legal", impressum: "Aviso legal", privacy: "Privacidad", skip: "Ir al contenido" },
     footer: { about: `Sitio informativo de Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Proyecto hermano para descubrir y cartografiar plantas:" },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tiempo",
@@ -1619,7 +1674,20 @@ function es(): Dictionary {
     },
     ranks: { domain: "Dominio", kingdom: "Reino", phylum: "Filo", class: "Clase", order: "Orden", family: "Familia", subfamily: "Subfamilia", tribe: "Tribu", subtribe: "Subtribu", genus: "Género", subgenus: "Subgénero", section: "Sección", clade: "Clado", species: "Especie" },
     graftStatus: { proven: "probado", experimental: "ensayo", incompatible: "incompatible" },
-    vigor: { dwarfing: "vigor débil", neutral: "vigor neutro", vigorous: "vigor fuerte" },
+    vigor: { dwarfing: "vigor débil", neutral: "vigor neutro", vigorous: "vigor forte" },
+    scan: {
+      open: "Escanear planta",
+      title: "Escáner de plantas",
+      lead: "Fotografía una planta o sube una imagen. La IA sugiere la especie.",
+      camera: "Cámara",
+      upload: "Subir imagen",
+      confidence: "Confianza",
+      alternatives: "Más resultados",
+      openCladogram: "Abrir en el cladograma",
+      openInfo: "Info de la planta",
+      openFloraSpotter: "Abrir en FloraSpotter",
+      retake: "Repetir",
+    },
     legal: {
       kicker: "Información legal",
       impressumTitle: "Aviso legal",
@@ -1684,7 +1752,7 @@ function fr(): Dictionary {
     theme: "Apparence",
     light: "Clair",
     dark: "Sombre",
-    nav: { main: "Principal", home: "Accueil", cladogram: "Cladogramme", legal: "Mentions", impressum: "Mentions légales", privacy: "Confidentialité", skip: "Aller au contenu" },
+    nav: { main: "Principal", home: "Accueil", cladogram: "Cladogramme", lexicon: "Lexique", grafting: "Greffe", sister: "FloraSpotter", legal: "Mentions", impressum: "Mentions légales", privacy: "Confidentialité", skip: "Aller au contenu" },
     footer: { about: `Site d’information d’Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Projet jumeau pour découvrir et cartographier les plantes :" },
     home: {
       eyebrow: "Plantes terrestres · Myrtaceae · Temps",
@@ -1939,6 +2007,19 @@ function fr(): Dictionary {
     ranks: { domain: "Domaine", kingdom: "Règne", phylum: "Embranchement", class: "Classe", order: "Ordre", family: "Famille", subfamily: "Sous-famille", tribe: "Tribu", subtribe: "Sous-tribu", genus: "Genre", subgenus: "Sous-genre", section: "Section", clade: "Clade", species: "Espèce" },
     graftStatus: { proven: "éprouvé", experimental: "essai", incompatible: "incompatible" },
     vigor: { dwarfing: "vigueur faible", neutral: "vigueur neutre", vigorous: "vigueur forte" },
+    scan: {
+      open: "Scanner une plante",
+      title: "Scanner de plantes",
+      lead: "Photographiez une plante ou importez une image. L'IA suggère l'espèce.",
+      camera: "Appareil photo",
+      upload: "Importer une image",
+      confidence: "Confiance",
+      alternatives: "Autres résultats",
+      openCladogram: "Ouvrir dans le cladogramme",
+      openInfo: "Infos de la plante",
+      openFloraSpotter: "Ouvrir dans FloraSpotter",
+      retake: "Reprendre",
+    },
     legal: {
       kicker: "Mentions",
       impressumTitle: "Mentions légales",
@@ -2003,7 +2084,7 @@ function it(): Dictionary {
     theme: "Aspetto",
     light: "Chiaro",
     dark: "Scuro",
-    nav: { main: "Principale", home: "Inizio", cladogram: "Cladogramma", legal: "Note legali", impressum: "Note legali", privacy: "Privacy", skip: "Vai al contenuto" },
+    nav: { main: "Principale", home: "Inizio", cladogram: "Cladogramma", lexicon: "Lessico", grafting: "Innesto", sister: "FloraSpotter", legal: "Note legali", impressum: "Note legali", privacy: "Privacy", skip: "Vai al contenuto" },
     footer: { about: `Sito informativo di Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Progetto gemello per scoprire e mappare le piante:" },
     home: {
       eyebrow: "Piante terrestri · Myrtaceae · Tempo",
@@ -2258,6 +2339,19 @@ function it(): Dictionary {
     ranks: { domain: "Dominio", kingdom: "Regno", phylum: "Phylum", class: "Classe", order: "Ordine", family: "Famiglia", subfamily: "Sottofamiglia", tribe: "Tribù", subtribe: "Sottotribù", genus: "Genere", subgenus: "Sottogenere", section: "Sezione", clade: "Clade", species: "Specie" },
     graftStatus: { proven: "collaudato", experimental: "prova", incompatible: "incompatibile" },
     vigor: { dwarfing: "vigore debole", neutral: "vigore neutro", vigorous: "vigore forte" },
+    scan: {
+      open: "Scansiona pianta",
+      title: "Scanner piante",
+      lead: "Fotografa una pianta o carica un'immagine. L'IA suggerisce la specie.",
+      camera: "Fotocamera",
+      upload: "Carica immagine",
+      confidence: "Confidenza",
+      alternatives: "Altri risultati",
+      openCladogram: "Apri nel cladogramma",
+      openInfo: "Info pianta",
+      openFloraSpotter: "Apri in FloraSpotter",
+      retake: "Rifai",
+    },
     legal: {
       kicker: "Note legali",
       impressumTitle: "Note legali",

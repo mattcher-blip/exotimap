@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileNav } from "@/components/MobileNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
@@ -17,10 +18,11 @@ export function PageShell({ children, fit = false }: { children: React.ReactNode
         {t.nav.skip}
       </a>
       <SiteHeader compact={fit} />
-      <main id="inhalt" className={`w-full max-w-full min-w-0 flex-1 overflow-x-clip ${fit ? "md:flex md:min-h-0 md:flex-col" : ""}`}>
+      <main id="inhalt" className={`flex w-full max-w-full min-w-0 flex-1 flex-col overflow-x-clip ${fit ? "md:min-h-0" : ""}`}>
         {children}
       </main>
       <SiteFooter />
+      <MobileNav />
     </div>
   );
 }
