@@ -206,7 +206,8 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, foc
 
   function countVisibleTips(taxon: TaxonRecord): number {
     const children = childList(taxon.id);
-    if (children.length === 0 || collapsed.has(taxon.id)) return 1;
+    const real = children.filter((child) => !child.remainder);
+    if (real.length === 0 || collapsed.has(taxon.id)) return 1;
     return children.reduce((sum, child) => sum + countVisibleTips(child), 0);
   }
 
@@ -221,8 +222,9 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, foc
     if (taxon.rank === "family") crownBaseY = Math.max(crownBaseY, y);
     const nextCrown = taxon.rank === "family" || crownParentY !== null ? y : null;
     const children = childList(taxon.id);
-    const fold = children.length > 0 && collapsed.has(taxon.id);
-    if (children.length === 0 || fold) {
+    const real = children.filter((child) => !child.remainder);
+    const fold = real.length > 0 && collapsed.has(taxon.id);
+    if (real.length === 0 || fold) {
       const x = X_START + leaf * LEAF_GAP;
       leaf += 1;
       nodes.push(
@@ -236,6 +238,21 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, foc
           fold ? tipCount(taxon) : 0,
         ),
       );
+      if (!fold) {
+        for (const extra of children) {
+          if (!extra.remainder) continue;
+          const ex = x + Math.round(LEAF_GAP * 0.42);
+          const ey = y + 52;
+          nodes.push(toNode(extra, ex, ey, true));
+          const branch = roundedBranch(x, y, y + 24, ex, ey);
+          edges.push({
+            id: `${taxon.id}-${extra.id}`,
+            targetId: extra.id,
+            d: branch.d,
+            points: branch.points,
+          });
+        }
+      }
       return { id: taxon.id, x, y };
     }
 

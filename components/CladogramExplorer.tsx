@@ -1122,7 +1122,7 @@ export function CladogramExplorer() {
   useEffect(() => {
     if (loadingFamily) return;
     const family = focusId;
-    const pending = generaUnder(family).filter((genus) => speciesUnder(genus.id).length > 0 && !genusProgress(genus.id));
+    const pending = generaUnder(family).filter((genus) => !genusProgress(genus.id));
     if (pending.length === 0) return;
     let alive = true;
     const timer = window.setTimeout(() => {
