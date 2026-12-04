@@ -170,7 +170,7 @@ function viewFrame(model: CladogramModel, focusId: string, width: number, height
   const padBottom = Math.max(88, height * 0.14);
   const worldH = Math.max(160, focus.y - minY);
   const fitY = (height - padTop - padBottom) / worldH;
-  const k = clamp(Math.min(fitY * 0.48, 0.46), 0.18, 0.46);
+  const k = clamp(Math.min(fitY * 0.64, 0.6), 0.2, 0.6);
   const anchorY = Math.max(padTop + 72, height - padBottom);
   return {
     k,
@@ -349,6 +349,8 @@ export function CladogramExplorer() {
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const pendingFocus = useRef<string | null>(null);
   const keepSearchFrame = useRef(false);
+  const rideOnTree = useRef(false);
+  const shelfFromSearch = useRef(false);
   const crownRef = useRef<Promise<CrownNode[]>>(Promise.resolve([]));
 
   const [view, setView] = useState<View>(INITIAL_VIEW);
@@ -391,7 +393,10 @@ export function CladogramExplorer() {
     window.localStorage.setItem(VIEW_KEY, mode);
   }, [mode, modeReady]);
 
-  const model = useMemo(() => layoutTree(collapsed, focusId), [collapsed, focusId, catalogVersion]);
+  const model = useMemo(
+    () => layoutTree(collapsed, focusId, mode === "tree" ? { leaf: 0.5, crown: 1.38, time: 1.22 } : undefined),
+    [collapsed, focusId, catalogVersion, mode],
+  );
   const families = useMemo(
     () => TAXA.filter((taxon) => taxon.rank === "family").sort((left, right) => left.name.localeCompare(right.name, "en")),
     [],
@@ -471,6 +476,7 @@ export function CladogramExplorer() {
   function focusNode(id: string, nextTab: PanelTab = "overview") {
     const record = taxonById(id);
     if (record?.remainder && record.parentId) {
+      shelfFromSearch.current = false;
       setShelfGenus(record.parentId);
       return;
     }
@@ -515,13 +521,14 @@ export function CladogramExplorer() {
     const measure = () => {
       const rect = frame.getBoundingClientRect();
       sizeRef.current = { w: rect.width, h: rect.height };
-      if (treeAdjusted.current || rect.width <= 0 || rect.height <= 0) return;
+      if (rect.width <= 0 || rect.height <= 0) return;
       const current = frameState.current;
       if (!current.model) return;
       if (!active) return;
       didInit.current = true;
-      commit(viewFrame(current.model, current.focusId, rect.width, rect.height));
       setReady(true);
+      if (treeAdjusted.current || rideRef.current) return;
+      commit(viewFrame(current.model, current.focusId, rect.width, rect.height));
     };
 
     measure();
@@ -635,6 +642,7 @@ export function CladogramExplorer() {
   }
 
   function launchRide(id: string) {
+    treeAdjusted.current = true;
     const route = streetRoute(model, id);
     const nextStations = bannerStations(route.stations, locale);
     setStations(nextStations);
@@ -685,10 +693,36 @@ export function CladogramExplorer() {
     globeRef.current?.play(id);
   }
 
+  function restoreOpeningView() {
+    cancelRide();
+    setSelected(null);
+    setDetailId(null);
+    setShelfGenus(null);
+    setSearchNotice(null);
+    setSearchOpen(false);
+    shelfFromSearch.current = false;
+    if (modeRef.current === "globe") {
+      globeRef.current?.reset();
+      return;
+    }
+    treeAdjusted.current = false;
+    const { w, h } = sizeRef.current;
+    if (w > 0 && h > 0) animateTo(viewFrame(model, focusId, w, h));
+  }
+
   function changeMode(next: CladogramView) {
     if (next === modeRef.current) return;
-    const target = streetId;
+    const target = streetId ?? selected;
+    const taxon = target ? taxonById(target) : undefined;
+    const rideTo = next === "tree" && Boolean(target && taxon && taxon.rank !== "family");
     cancelRide();
+    if (rideTo && target) {
+      pendingRide.current = target;
+      rideOnTree.current = true;
+      setStreetId(target);
+      setMode(next);
+      return;
+    }
     if (target) setStreetId(target);
     setGlobeTarget(next === "globe" ? target ?? focusId : null);
     setMode(next);
@@ -763,6 +797,7 @@ export function CladogramExplorer() {
         const parent = taxonById(current.parentId);
         if (!parent) break;
         if (parent.rank === "genus") {
+          shelfFromSearch.current = true;
           setShelfGenus(parent.id);
           break;
         }
@@ -1004,7 +1039,11 @@ export function CladogramExplorer() {
   }, [modelIndex]);
 
   useEffect(() => {
-    if (pendingRide.current || keepSearchFrame.current) return;
+    if (rideOnTree.current) {
+      rideOnTree.current = false;
+      return;
+    }
+    if (pendingRide.current || keepSearchFrame.current || rideRef.current) return;
     if (mode === "globe") return;
     treeAdjusted.current = false;
     const { w, h } = sizeRef.current;
@@ -1180,7 +1219,7 @@ export function CladogramExplorer() {
     const record = taxonById(node.id);
     if (!record || record.remainder) return [];
     const gap = model.leafGap * view.k;
-    const tipRoom = node.tip && gap >= 168;
+    const tipRoom = node.tip && gap >= 112;
     const branchRoom =
       !node.tip &&
       visibleLabels.has(node.id) &&
@@ -1250,10 +1289,20 @@ export function CladogramExplorer() {
                   placeholder={t.cladogram.searchPlaceholder}
                   autoComplete="off"
                   onChange={(event) => {
-                    setQuery(event.target.value);
+                    const value = event.target.value;
+                    setQuery(value);
                     setSearchNotice(null);
-                    setSearchOpen(true);
                     setActiveHit(0);
+                    if (!value.trim()) {
+                      setSearchOpen(false);
+                      if (streetId) restoreOpeningView();
+                      else if (shelfFromSearch.current) {
+                        shelfFromSearch.current = false;
+                        setShelfGenus(null);
+                      }
+                      return;
+                    }
+                    setSearchOpen(true);
                   }}
                   onFocus={() => setSearchOpen(true)}
                   onBlur={(event) => {
@@ -1419,6 +1468,18 @@ export function CladogramExplorer() {
                     >
                       {mark.id === "m0" ? t.cladogram.today : mark.label}
                     </text>
+                    {mark.id !== "m0" ? (
+                      <text
+                        textAnchor="end"
+                        x={-12}
+                        y={18}
+                        fill="var(--chart-muted)"
+                        fontSize="10"
+                        fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
+                      >
+                        {t.cladogram.millionYears}
+                      </text>
+                    ) : null}
                   </g>
                 </g>
               ))}
@@ -1836,7 +1897,10 @@ export function CladogramExplorer() {
         <GenusShelf
           genusId={shelfGenus}
           suspendEscape={Boolean(detailId)}
-          onClose={() => setShelfGenus(null)}
+          onClose={() => {
+            shelfFromSearch.current = false;
+            setShelfGenus(null);
+          }}
           onOpen={setDetailId}
         />
       ) : null}

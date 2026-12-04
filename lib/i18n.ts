@@ -172,6 +172,7 @@ export type Dictionary = {
     baseTitle: string;
     baseText: string;
     today: string;
+    millionYears: string;
     species: string;
     groups: string;
   };
@@ -498,6 +499,7 @@ function de(): Dictionary {
       baseText:
         "Unten der Ursprung vor etwa 475 Mio. Jahren, oben die Gegenwart. Ziehen, zoomen oder einen Namen antippen. „Jetzt suchen“ fährt den Weg als grüne Straße nach oben.",
       today: "Heute",
+      millionYears: "Mio Jahre",
       species: "+{n} Arten",
       groups: "+{n} Zweige",
     },
@@ -923,6 +925,7 @@ function en(): Dictionary {
       baseTitle: "Base of the land plants",
       baseText: "The origin, about 475 million years ago, is at the bottom; the present is at the top. Drag, zoom, or tap a name. “Search now” travels the path upward as a green street.",
       today: "Today",
+      millionYears: "Myr",
       species: "+{n} species",
       groups: "+{n} branches",
     },
@@ -1241,6 +1244,7 @@ function pt(): Dictionary {
       baseTitle: "Base das plantas terrestres",
       baseText: "Em baixo a origem, há cerca de 475 milhões de anos; em cima o presente. Arraste, amplie ou toque num nome. «Procurar agora» percorre o caminho para cima como uma rua verde.",
       today: "Hoje",
+      millionYears: "Mi anos",
       species: "+{n} espécies",
       groups: "+{n} ramos",
     },
@@ -1559,6 +1563,7 @@ function es(): Dictionary {
       baseTitle: "Base de las plantas terrestres",
       baseText: "Abajo el origen, hace unos 475 millones de años; arriba el presente. Arrastre, amplíe o toque un nombre. «Buscar ahora» recorre el camino hacia arriba como una calle verde.",
       today: "Hoy",
+      millionYears: "Ma",
       species: "+{n} especies",
       groups: "+{n} ramas",
     },
@@ -1877,6 +1882,7 @@ function fr(): Dictionary {
       baseTitle: "Base des plantes terrestres",
       baseText: "En bas l’origine, il y a environ 475 millions d’années ; en haut le présent. Faites glisser, zoomez ou touchez un nom. « Chercher » parcourt le chemin vers le haut comme une rue verte.",
       today: "Aujourd’hui",
+      millionYears: "Ma",
       species: "+{n} espèces",
       groups: "+{n} rameaux",
     },
@@ -2195,6 +2201,7 @@ function it(): Dictionary {
       baseTitle: "Base delle piante terrestri",
       baseText: "In basso l’origine, circa 475 milioni di anni fa; in alto il presente. Trascinate, ingrandite o toccate un nome. «Cerca ora» percorre il cammino verso l’alto come una strada verde.",
       today: "Oggi",
+      millionYears: "Ma",
       species: "+{n} specie",
       groups: "+{n} rami",
     },

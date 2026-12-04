@@ -190,7 +190,11 @@ function retainedIds(focusId: string) {
   return keep;
 }
 
-export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, focusId?: string): CladogramModel {
+export function layoutTree(
+  collapsed: ReadonlySet<string> = EMPTY_COLLAPSED,
+  focusId?: string,
+  spacing?: { leaf?: number; crown?: number; time?: number },
+): CladogramModel {
   const retain = focusId ? retainedIds(focusId) : null;
   const childList = (id: string) => {
     const children = childrenOf(id);
@@ -211,14 +215,21 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, foc
     return children.reduce((sum, child) => sum + countVisibleTips(child), 0);
   }
 
-  const LEAF_GAP = leafGapFor(countVisibleTips(roots[0]));
+  const leafScale = spacing?.leaf ?? 1;
+  const crownStep = CROWN_STEP * (spacing?.crown ?? 1);
+  const timeScale = spacing?.time ?? 1;
+  const yAt = (mya: number) => {
+    const y = yOf(mya);
+    return Y_BOTTOM - (Y_BOTTOM - y) * timeScale;
+  };
+  const LEAF_GAP = Math.max(96, Math.round(leafGapFor(countVisibleTips(roots[0])) * leafScale));
   let crownBaseY = Number.NEGATIVE_INFINITY;
 
   function walk(taxon: TaxonRecord, parentMya: number, crownParentY: number | null): Built {
     if (taxon.mya > parentMya) {
       throw new Error(`Zeitfolge stimmt nicht: ${taxon.id} liegt vor dem Elternknoten.`);
     }
-    const y = crownParentY === null ? yOf(taxon.mya) : crownParentY - CROWN_STEP;
+    const y = crownParentY === null ? yAt(taxon.mya) : crownParentY - crownStep;
     if (taxon.rank === "family") crownBaseY = Math.max(crownBaseY, y);
     const nextCrown = taxon.rank === "family" || crownParentY !== null ? y : null;
     const children = childList(taxon.id);
@@ -287,7 +298,7 @@ export function layoutTree(collapsed: ReadonlySet<string> = EMPTY_COLLAPSED, foc
     marks: TIME_MARKS.map((mark) => ({
       id: mark.id,
       label: mark.label,
-      y: yOf(mark.mya),
+      y: yAt(mark.mya),
     })),
     rootId: roots[0].id,
     minX: 48,
