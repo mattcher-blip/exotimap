@@ -83,7 +83,7 @@ export function usePrefs() {
   return value;
 }
 
-export function LocaleControls({ id = "exotimap-lang", compact = false }: { id?: string; compact?: boolean }) {
+export function LocaleControls({ id = "exotimap-lang", compact = false, dense = false }: { id?: string; compact?: boolean; dense?: boolean }) {
   const { locale, setLocale, t } = usePrefs();
   return (
     <div className="flex shrink-0 items-center gap-1.5">
@@ -96,7 +96,7 @@ export function LocaleControls({ id = "exotimap-lang", compact = false }: { id?:
         onChange={(event) => {
           if (isLocale(event.target.value)) setLocale(event.target.value);
         }}
-        className={`h-11 rounded-full border border-line bg-cream px-2 text-sm font-semibold text-forest ${compact ? "max-sm:h-10 max-sm:px-1 max-sm:text-xs" : ""}`}
+        className={`rounded-full border border-line bg-cream px-2 text-sm font-semibold text-forest ${dense ? "h-9" : "h-11"} ${compact ? "max-sm:h-10 max-sm:px-1 max-sm:text-xs" : ""}`}
       >
         {LOCALES.map((code) => (
           <option key={code} value={code}>

@@ -46,12 +46,15 @@ export function HomeView() {
   ];
 
   return (
-    <PageShell>
-      <section className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 py-10 sm:px-6 sm:py-14" aria-labelledby="start">
-        <h1 id="start" className="max-w-xl text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl">
+    <PageShell fit>
+      <section
+        className="mx-auto flex w-full max-w-6xl flex-col overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5 md:min-h-0 md:flex-1 md:py-3"
+        aria-labelledby="start"
+      >
+        <h1 id="start" className="max-w-xl text-2xl leading-tight font-semibold tracking-tight text-balance text-ink sm:text-3xl md:text-2xl">
           {t.home.headline}
         </h1>
-        <ul className="mt-8 grid w-full min-w-0 grid-cols-2 gap-3.5 sm:mt-10 sm:gap-5">
+        <ul className="mt-4 grid w-full min-w-0 grid-cols-2 gap-3.5 sm:mt-5 sm:gap-4 md:mt-3 md:min-h-0 md:flex-1 md:grid-rows-2">
           {tiles.map((tile) => {
             const body = (
               <>
@@ -74,9 +77,9 @@ export function HomeView() {
               </>
             );
             const className =
-              "group relative flex aspect-[4/5] h-full min-h-[240px] w-full min-w-0 max-w-full items-start overflow-hidden rounded-3xl border border-white/10 p-3 shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:p-4 md:aspect-auto md:min-h-64";
+              "group relative flex aspect-[4/5] min-h-[240px] w-full min-w-0 max-w-full items-start overflow-hidden rounded-3xl border border-white/10 p-3 shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:p-4 md:aspect-auto md:h-full md:min-h-0";
             return (
-              <li key={tile.lead + tile.accent} className="min-w-0 overflow-hidden">
+              <li key={tile.lead + tile.accent} className="min-w-0 overflow-hidden md:h-full md:min-h-0">
                 {tile.href ? (
                   <Link
                     href={tile.href}
