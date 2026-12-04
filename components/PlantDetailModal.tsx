@@ -16,7 +16,21 @@ import {
 } from "@/lib/cladogramData";
 
 type PortraitHit = { url: string; source: "Wikipedia" | "GBIF" };
-type DossierSectionId = "morphology" | "leaves" | "flowers" | "fruit" | "habitat" | "use" | "care";
+type DossierSectionId =
+  | "morphology"
+  | "leaves"
+  | "flowers"
+  | "fruit"
+  | "seeds"
+  | "distribution"
+  | "habitat"
+  | "climate"
+  | "light"
+  | "water"
+  | "temperature"
+  | "substrate"
+  | "use"
+  | "care";
 type DossierSection = { id: DossierSectionId; text: string };
 
 const portraitMemory = new Map<string, PortraitHit | null>();
@@ -209,7 +223,22 @@ function useTaxonDossier(name: string, lang: string) {
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { sections?: DossierSection[] } | null) => {
         if (cancel) return;
-        const allowed = new Set<DossierSectionId>(["morphology", "leaves", "flowers", "fruit", "habitat", "use", "care"]);
+        const allowed = new Set<DossierSectionId>([
+          "morphology",
+          "leaves",
+          "flowers",
+          "fruit",
+          "seeds",
+          "distribution",
+          "habitat",
+          "climate",
+          "light",
+          "water",
+          "temperature",
+          "substrate",
+          "use",
+          "care",
+        ]);
         const next = Array.isArray(data?.sections)
           ? data.sections.flatMap((item) =>
               item && allowed.has(item.id) && typeof item.text === "string" ? [{ id: item.id, text: item.text }] : [],
@@ -264,15 +293,45 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
   const fruit = textByLang(locale, taxon.fruitNotesByLang, taxon.fruitNotes);
   const rank = t.ranks[taxon.rank] ?? taxon.cladeLabel ?? taxon.rank;
   const names = [...new Set(Object.values(taxon.commonNames ?? {}).filter((item) => item && item !== taxon.name && item !== common))];
+  const wiki = new Map(dossier.map((section) => [section.id, section.text]));
+  const description = wiki.get("morphology") ?? features;
+  const fruitText = wiki.get("fruit") ?? fruit;
+  const temperature = wiki.get("temperature") ?? taxon.minTempC;
   const sectionTitle: Record<DossierSectionId, string> = {
-    morphology: t.panel.morphology,
+    morphology: t.panel.description,
     leaves: t.panel.leaves,
     flowers: t.panel.flowers,
     fruit: t.panel.fruit,
+    seeds: t.panel.seeds,
+    distribution: t.panel.distribution,
     habitat: t.panel.habitat,
+    climate: t.panel.climate,
+    light: t.panel.light,
+    water: t.panel.water,
+    temperature: t.panel.temperature,
+    substrate: t.panel.substrate,
     use: t.panel.use,
     care: t.panel.care,
   };
+  const fields: { id: string; title: string; text?: string }[] = [
+    { id: "description", title: sectionTitle.morphology, text: description },
+    { id: "growth", title: t.panel.growth, text: growth },
+    { id: "leaves", title: sectionTitle.leaves, text: wiki.get("leaves") },
+    { id: "flowers", title: sectionTitle.flowers, text: wiki.get("flowers") },
+    { id: "fruit", title: sectionTitle.fruit, text: fruitText },
+    { id: "seeds", title: sectionTitle.seeds, text: wiki.get("seeds") },
+    { id: "origin", title: t.panel.origin, text: taxon.origin },
+    { id: "distribution", title: sectionTitle.distribution, text: wiki.get("distribution") },
+    { id: "habitat", title: sectionTitle.habitat, text: wiki.get("habitat") },
+    { id: "climate", title: sectionTitle.climate, text: wiki.get("climate") },
+    { id: "light", title: sectionTitle.light, text: wiki.get("light") },
+    { id: "water", title: sectionTitle.water, text: wiki.get("water") },
+    { id: "temperature", title: sectionTitle.temperature, text: temperature },
+    { id: "substrate", title: sectionTitle.substrate, text: wiki.get("substrate") },
+    { id: "care", title: sectionTitle.care, text: wiki.get("care") },
+    { id: "use", title: sectionTitle.use, text: wiki.get("use") },
+  ];
+  const shownFields = fields.filter((field) => field.text && field.text.trim().length > 0);
 
   return (
     <div
@@ -363,21 +422,18 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
               <Section title={t.panel.synonyms}>{taxon.synonyms.join(", ")}</Section>
             ) : null}
             {taxon.mya > 0 ? <p className="text-sm text-muted">{t.panel.age.replace("{n}", String(taxon.mya))}</p> : null}
-            {features ? <Section title={t.cladogram.features}>{features}</Section> : null}
-            {growth ? <Section title={t.panel.growth}>{growth}</Section> : null}
-            {taxon.origin ? <Section title={t.panel.origin}>{taxon.origin}</Section> : null}
-            {fruit ? <Section title={t.panel.fruit}>{fruit}</Section> : null}
-            {taxon.minTempC ? <Section title={t.panel.cold}>{taxon.minTempC}</Section> : null}
-            {dossier.length > 0 ? (
+            {shownFields.length > 0 ? (
               <div className="space-y-4 border-t border-line pt-4">
-                {dossier.map((section) => (
-                  <Section key={section.id} title={sectionTitle[section.id]}>
-                    {section.text}
+                {shownFields.map((field) => (
+                  <Section key={field.id} title={field.title}>
+                    {field.text ?? ""}
                   </Section>
                 ))}
-                <p className="text-xs leading-relaxed text-muted">{t.panel.wikiSource}</p>
+                {dossier.length > 0 ? <p className="text-xs leading-relaxed text-muted">{t.panel.wikiSource}</p> : null}
               </div>
-            ) : null}
+            ) : (
+              <p className="border-t border-line pt-4 text-sm text-muted">{t.panel.empty}</p>
+            )}
             <p className="text-xs leading-relaxed text-muted">{t.panel.disclaimer}</p>
           </div>
         </div>

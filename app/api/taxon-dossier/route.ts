@@ -6,7 +6,21 @@ const LANGS = new Set(["de", "en", "pt", "es", "fr", "it"]);
 const ANIMAL = /\b(bird|mammal|insect|fish|beetle|moth|spider|wasp|reptile|amphibian|vogel|säugetier|insekt)\b/i;
 const PLANT = /plant|flower|tree|shrub|genus|species|family|myrtle|fruit|leaf|herb|pflanze|baum|strauch|gattung|art\b|famille|género|gênero|genere|flora/i;
 
-type SectionId = "morphology" | "leaves" | "flowers" | "fruit" | "habitat" | "use" | "care";
+type SectionId =
+  | "morphology"
+  | "leaves"
+  | "flowers"
+  | "fruit"
+  | "seeds"
+  | "distribution"
+  | "habitat"
+  | "climate"
+  | "light"
+  | "water"
+  | "temperature"
+  | "substrate"
+  | "use"
+  | "care";
 
 type Dossier = { source: "Wikipedia"; sections: { id: SectionId; text: string }[] };
 
@@ -49,7 +63,13 @@ const SECTION: Record<string, SectionId> = {
   frucht: "fruit",
   fruchte: "fruit",
   "fruchte und samen": "fruit",
-  samen: "fruit",
+  samen: "seeds",
+  seeds: "seeds",
+  seed: "seeds",
+  sementes: "seeds",
+  semillas: "seeds",
+  graines: "seeds",
+  semi: "seeds",
   fruit: "fruit",
   fruits: "fruit",
   "fruits and seeds": "fruit",
@@ -59,25 +79,28 @@ const SECTION: Record<string, SectionId> = {
   "frutos y semillas": "fruit",
   frutti: "fruit",
   "fruits et graines": "fruit",
-  verbreitung: "habitat",
+  verbreitung: "distribution",
+  verbreitungsgebiet: "distribution",
+  distribution: "distribution",
+  range: "distribution",
+  distribuicao: "distribution",
+  distribucion: "distribution",
+  repartition: "distribution",
+  distribuzione: "distribution",
   vorkommen: "habitat",
   standort: "habitat",
   habitat: "habitat",
-  verbreitungsgebiet: "habitat",
   okologie: "habitat",
-  klima: "habitat",
-  distribution: "habitat",
   ecology: "habitat",
-  range: "habitat",
   "habitat and ecology": "habitat",
-  distribuicao: "habitat",
   "habitat e ecologia": "habitat",
-  distribucion: "habitat",
   "habitat y ecologia": "habitat",
-  repartition: "habitat",
   "habitat et ecologie": "habitat",
-  distribuzione: "habitat",
   "habitat ed ecologia": "habitat",
+  klima: "climate",
+  climate: "climate",
+  clima: "climate",
+  climat: "climate",
   nutzung: "use",
   verwendung: "use",
   "medizinische verwendung": "use",
@@ -104,24 +127,25 @@ const SECTION: Record<string, SectionId> = {
   cultivo: "care",
   culture: "care",
   coltivazione: "care",
-  licht: "care",
-  light: "care",
-  luz: "care",
-  lumiere: "care",
-  luce: "care",
-  wasser: "care",
-  water: "care",
-  agua: "care",
-  eau: "care",
-  acqua: "care",
-  boden: "care",
-  soil: "care",
-  suelo: "care",
-  substrat: "care",
-  terreno: "care",
-  temperatur: "care",
-  temperature: "care",
-  temperatura: "care",
+  licht: "light",
+  light: "light",
+  luz: "light",
+  lumiere: "light",
+  luce: "light",
+  wasser: "water",
+  water: "water",
+  agua: "water",
+  eau: "water",
+  acqua: "water",
+  boden: "substrate",
+  soil: "substrate",
+  suelo: "substrate",
+  substrat: "substrate",
+  terreno: "substrate",
+  solo: "substrate",
+  temperatur: "temperature",
+  temperature: "temperature",
+  temperatura: "temperature",
 };
 
 const SKIP = new Set([
@@ -187,7 +211,25 @@ function clip(text: string) {
   return (end > 360 ? slice.slice(0, end + 1) : slice).trim();
 }
 
-function sectionsFromExtract(extract: string): Dossier["sections"] {
+function aboutThisName(sentence: string, name: string) {
+  const bits = name.split(/\s+/);
+  if (bits.length < 2) return true;
+  const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const other = new RegExp(`\\b${escape(bits[0])}\\s+(?!${escape(bits[1].toLowerCase())}\\b)[a-z][a-z-]{2,}\\b`, "i");
+  return !other.test(sentence);
+}
+
+function fittingText(text: string, name: string) {
+  const sentences = text
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.length > 0 && aboutThisName(sentence, name));
+  return clip(sentences.join(" "));
+}
+
+function sectionsFromExtract(extract: string, name: string): Dossier["sections"] {
   const buckets = new Map<SectionId, string[]>();
   let mode: SectionId | "lead" | "skip" = "lead";
   const lead: string[] = [];
@@ -201,16 +243,7 @@ function sectionsFromExtract(extract: string): Dossier["sections"] {
         continue;
       }
       const next = SECTION[key];
-      if (next) {
-        mode = next;
-        if (next === "care" && /^(licht|light|luz|lumiere|luce|wasser|water|agua|eau|acqua|boden|soil|suelo|substrat|terreno|temperatur|temperature|temperatura)$/.test(key)) {
-          const list = buckets.get(next) ?? [];
-          list.push(line);
-          buckets.set(next, list);
-        }
-        continue;
-      }
-      mode = "skip";
+      mode = next ?? "skip";
       continue;
     }
     if (mode === "lead") lead.push(line);
@@ -221,11 +254,47 @@ function sectionsFromExtract(extract: string): Dossier["sections"] {
     }
   }
   if (!buckets.has("morphology") && lead.length > 0) buckets.set("morphology", lead);
-  const order: SectionId[] = ["morphology", "leaves", "flowers", "fruit", "habitat", "use", "care"];
+  const order: SectionId[] = [
+    "morphology",
+    "leaves",
+    "flowers",
+    "fruit",
+    "seeds",
+    "distribution",
+    "habitat",
+    "climate",
+    "light",
+    "water",
+    "temperature",
+    "substrate",
+    "care",
+    "use",
+  ];
   return order.flatMap((id) => {
-    const text = clip((buckets.get(id) ?? []).join(" "));
+    const text = fittingText((buckets.get(id) ?? []).join(" "), name);
     return text.length >= 40 ? [{ id, text }] : [];
   });
+}
+
+function titleFits(title: string, name: string) {
+  const norm = (value: string) =>
+    value
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/ß/g, "ss")
+      .replace(/[_]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  const page = norm(title);
+  const query = norm(name);
+  return page === query || page.startsWith(`${query} `) || page.startsWith(`${query}(`);
+}
+
+function pageFits(title: string, extract: string, name: string) {
+  if (titleFits(title, name)) return true;
+  const lead = extract.slice(0, 700);
+  return lead.toLowerCase().includes(name.toLowerCase()) && aboutThisName(lead, name);
 }
 
 async function wikiExtract(lang: string, name: string) {
@@ -250,6 +319,7 @@ async function wikiExtract(lang: string, name: string) {
     const page = Object.values(data.query?.pages ?? {})[0];
     if (!page || page.missing !== undefined || page.pageprops?.disambiguation !== undefined) return null;
     const extract = page.extract?.trim() ?? "";
+    if (!page.title || !pageFits(page.title, extract, name)) return null;
     if (extract.length < 40) return null;
     const lead = extract.slice(0, 480);
     if (ANIMAL.test(lead) && !PLANT.test(lead)) return null;
@@ -267,17 +337,20 @@ export async function GET(request: Request) {
   if (!NAME.test(name) || name.length > 80) {
     return Response.json({ source: null, sections: [] });
   }
-  const key = `${lang}:${name.toLowerCase()}`;
+  const key = `v4:${lang}:${name.toLowerCase()}`;
   if (cache.has(key)) {
     const cached = cache.get(key);
     return Response.json(cached ?? { source: null, sections: [] }, {
       headers: { "Cache-Control": "public, max-age=86400" },
     });
   }
-  const extract = (await wikiExtract(lang, name)) ?? (lang === "en" ? null : await wikiExtract("en", name));
-  const dossier: Dossier | null = extract
-    ? { source: "Wikipedia", sections: sectionsFromExtract(extract) }
-    : null;
+  const read = async (code: string) => {
+    const extract = await wikiExtract(code, name);
+    if (!extract) return null;
+    const sections = sectionsFromExtract(extract, name);
+    return sections.length > 0 ? { source: "Wikipedia" as const, sections } : null;
+  };
+  const dossier = (await read(lang)) ?? (lang === "en" ? null : await read("en"));
   const stored = dossier && dossier.sections.length > 0 ? dossier : null;
   cache.set(key, stored);
   return Response.json(stored ?? { source: null, sections: [] }, {

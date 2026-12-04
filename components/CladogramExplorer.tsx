@@ -1256,42 +1256,66 @@ export function CladogramExplorer() {
                     />
                     {show ? (
                       <g transform={`translate(${node.x} ${node.y}) scale(${1 / view.k})`} pointerEvents="none">
-                        <text
-                          x={node.tip ? 0 : 14}
-                          y={node.tip ? (showCommon ? -54 : -28) : showCommon ? -32 : -10}
-                          textAnchor={node.tip ? "middle" : "start"}
-                          fill={labelFill}
-                          fontSize="14"
-                          fontStyle={italic ? "italic" : "normal"}
-                          fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
-                        >
-                          {node.name}
-                        </text>
-                        {showCommon ? (
-                          <text
-                            x={node.tip ? 0 : 14}
-                            y={node.tip ? -28 : -8}
-                            textAnchor={node.tip ? "middle" : "start"}
-                            fill="var(--chart-muted)"
-                            fontSize="12"
-                            fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
-                          >
-                            {common}
-                          </text>
-                        ) : null}
+                        {(() => {
+                          const nameWidth = node.name.length * 7.3;
+                          const commonWidth = showCommon ? common.length * 6.3 : 0;
+                          const width = Math.max(44, nameWidth, commonWidth) + 16;
+                          const height = showCommon ? 40 : 22;
+                          const x = node.tip ? -width / 2 : 18;
+                          const y = node.tip ? -height - 18 : 10;
+                          return (
+                            <g>
+                              <rect
+                                x={x}
+                                y={y}
+                                width={width}
+                                height={height}
+                                rx={8}
+                                fill="var(--chart-paper)"
+                                fillOpacity={0.94}
+                                stroke="var(--line)"
+                                strokeOpacity={0.4}
+                                strokeWidth={1}
+                              />
+                              <text
+                                x={x + width / 2}
+                                y={y + 15}
+                                textAnchor="middle"
+                                fill={labelFill}
+                                fontSize="14"
+                                fontStyle={italic ? "italic" : "normal"}
+                                fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
+                              >
+                                {node.name}
+                              </text>
+                              {showCommon ? (
+                                <text
+                                  x={x + width / 2}
+                                  y={y + 31}
+                                  textAnchor="middle"
+                                  fill="var(--chart-muted)"
+                                  fontSize="12"
+                                  fontFamily="var(--font-sans), ui-sans-serif, sans-serif"
+                                >
+                                  {common}
+                                </text>
+                              ) : null}
+                            </g>
+                          );
+                        })()}
                         {badge ? (
                           <g>
                             <rect
-                              x={node.tip ? -(badge.length * 3.2 + 8) : 14}
-                              y={8}
+                              x={node.tip ? -(badge.length * 3.2 + 8) : 18}
+                              y={node.tip ? -16 : 54}
                               width={badge.length * 6.4 + 14}
                               height={18}
                               rx={9}
                               fill="var(--chart-badge)"
                             />
                             <text
-                              x={node.tip ? 0 : 21}
-                              y={21}
+                              x={node.tip ? 0 : 25}
+                              y={node.tip ? -3 : 67}
                               textAnchor={node.tip ? "middle" : "start"}
                               fill="var(--chart-badge-ink)"
                               fontSize="11"
