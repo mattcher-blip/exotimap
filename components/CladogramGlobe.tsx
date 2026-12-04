@@ -432,7 +432,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     labels.add(item.node.id);
   }
 
-  const portraits: { id: string; sx: number; sy: number; size: number }[] = [];
+  const portraits: { id: string; sx: number; sy: number; size: number; stem: number }[] = [];
   if (camera.zoom >= 0.92 || streetId) {
     const spots: { sx: number; sy: number }[] = [];
     const ranked = [...nodes].filter((item) => item.node.tip);
@@ -443,18 +443,19 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
         const tile = clamp(78 + camera.zoom * 7, 104, 148);
         const left = Math.min(Math.max(8, at.sx - tile / 2), Math.max(8, size.w - tile - 8));
         const top = Math.min(Math.max(8, at.sy - tile - 28), Math.max(8, size.h - tile - 12));
-        portraits.push({ id: pinned.id, sx: left, sy: top, size: tile });
+        portraits.push({ id: pinned.id, sx: left, sy: top, size: tile, stem: 28 });
         spots.push({ sx: at.sx, sy: at.sy });
       }
     }
     for (const item of ranked) {
       if (portraits.some((itemPortrait) => itemPortrait.id === item.node.id)) continue;
       const tile = clamp(22 + camera.zoom * 8, 22, 56);
-      const top = item.sy - tile - 78;
-      if (item.sx < 4 || item.sx > size.w - 4 || top < 4 || item.sy > size.h - 8) continue;
+      const stem = Math.max(16, Math.min(78, item.sy - tile - 8));
+      const top = item.sy - tile - stem;
+      if (item.sx < 4 || item.sx > size.w - 4 || top < 4 || item.sy > size.h - 8 || item.sy < tile + 20) continue;
       if (spots.some((spot) => Math.hypot(spot.sx - item.sx, spot.sy - item.sy) < tile + 36)) continue;
       spots.push({ sx: item.sx, sy: item.sy });
-      portraits.push({ id: item.node.id, sx: item.sx - tile / 2, sy: top, size: tile });
+      portraits.push({ id: item.node.id, sx: item.sx - tile / 2, sy: top, size: tile, stem });
     }
   }
 
@@ -759,7 +760,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                   <TaxonPortrait
                     taxon={record}
                     size={item.size}
-                    stem={78}
+                    stem={item.stem}
                     accent={pointColor(item.id, pathIds.has(item.id), streetMode)}
                     pulse={item.id === streetId}
                     label={`${portraitLabel}: ${record.name}`}

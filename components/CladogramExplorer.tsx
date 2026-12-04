@@ -4,14 +4,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
 import {
+  attachFamilyCrown,
   attachResolvedSpecies,
   commonName,
+  DENSE_FAMILY_SPECIES,
+  familySpeciesCount,
+  genusNamesUnder,
   italicName,
   resolveTaxonQuery,
   searchTaxa,
   TAXA,
   taxonById,
   taxonCue,
+  type CrownNode,
   type ResolvedSpecies,
   type UiLang,
 } from "@/lib/cladogramData";
@@ -338,6 +343,7 @@ export function CladogramExplorer() {
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const pendingFocus = useRef<string | null>(null);
   const keepSearchFrame = useRef(false);
+  const crownRef = useRef<Promise<CrownNode[]>>(Promise.resolve([]));
 
   const [view, setView] = useState<View>(INITIAL_VIEW);
   const [ready, setReady] = useState(false);
@@ -709,6 +715,16 @@ export function CladogramExplorer() {
       return;
     }
     if (modeRef.current === "globe") setGlobeTarget(id);
+    const family = taxonById(id);
+    if (family && familySpeciesCount(id) < DENSE_FAMILY_SPECIES) {
+      const prefer = genusNamesUnder(id).slice(0, 12).join(",");
+      crownRef.current = fetch(`/api/family-crown?family=${encodeURIComponent(family.name)}&prefer=${encodeURIComponent(prefer)}`)
+        .then((response) => (response.ok ? response.json() : { nodes: [] }))
+        .then((data: { nodes?: CrownNode[] }) => data.nodes ?? [])
+        .catch(() => []);
+    } else {
+      crownRef.current = Promise.resolve([]);
+    }
     setLoadStep(0);
     setLoadingFamily(id);
   }
@@ -971,16 +987,28 @@ export function CladogramExplorer() {
 
   useEffect(() => {
     if (!loadingFamily) return;
+    const family = loadingFamily;
+    let cancelled = false;
     const stepBranches = window.setTimeout(() => setLoadStep(1), 480);
     const stepPrepare = window.setTimeout(() => setLoadStep(2), 960);
-    const apply = window.setTimeout(() => {
+    const minDelay = new Promise((resolve) => window.setTimeout(resolve, 1400));
+    const crown = Promise.race([
+      crownRef.current,
+      new Promise<CrownNode[]>((resolve) => window.setTimeout(() => resolve([]), 12000)),
+    ]);
+    void Promise.all([crown, minDelay]).then(([nodes]) => {
+      if (cancelled) return;
+      if (nodes.length > 0) {
+        const added = attachFamilyCrown(family, nodes);
+        if (added > 0) setCatalogVersion((version) => version + 1);
+      }
       setCollapsed(new Set());
-      setFocusId(loadingFamily);
-    }, 1400);
+      setFocusId(family);
+    });
     return () => {
+      cancelled = true;
       window.clearTimeout(stepBranches);
       window.clearTimeout(stepPrepare);
-      window.clearTimeout(apply);
     };
   }, [loadingFamily]);
 

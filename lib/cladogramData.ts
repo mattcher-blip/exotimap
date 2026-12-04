@@ -2379,6 +2379,73 @@ export function attachResolvedSpecies(hit: ResolvedSpecies): { id: string } | { 
   return { id };
 }
 
+export type CrownNode = {
+  name: string;
+  rank: "subfamily" | "clade" | "genus" | "species";
+  parent: string;
+  usageKey?: number;
+};
+
+function descendantsUnder(rootId: string) {
+  const found: TaxonRecord[] = [];
+  const seen = new Set<string>();
+  const stack = taxaCatalog().filter((taxon) => taxon.parentId === rootId);
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (!node || seen.has(node.id)) continue;
+    seen.add(node.id);
+    found.push(node);
+    for (const child of taxaCatalog().filter((taxon) => taxon.parentId === node.id)) stack.push(child);
+  }
+  return found;
+}
+
+export function familySpeciesCount(familyId: string) {
+  return descendantsUnder(familyId).filter((taxon) => taxon.rank === "species").length;
+}
+
+export function genusNamesUnder(familyId: string) {
+  return descendantsUnder(familyId).filter((taxon) => taxon.rank === "genus").map((taxon) => taxon.name);
+}
+
+/** Dichte Familien wie Myrtaceae bleiben beim kuratierten Aufbau. */
+export const DENSE_FAMILY_SPECIES = 48;
+
+/** Hängt belegte Gruppen, Gattungen und Arten unter eine vorhandene Familie. */
+export function attachFamilyCrown(familyId: string, nodes: CrownNode[]) {
+  const family = taxonById(familyId);
+  if (!family || family.rank !== "family") return 0;
+  const byName = new Map<string, string>([[family.name.toLowerCase(), family.id]]);
+  for (const node of descendantsUnder(familyId)) byName.set(node.name.toLowerCase(), node.id);
+  let added = 0;
+  for (const node of nodes) {
+    const name = node.name.trim();
+    const key = name.toLowerCase();
+    if (!key || byName.has(key)) continue;
+    const parentId = byName.get(node.parent.trim().toLowerCase()) ?? family.id;
+    const id = uniqueId(`${familyId}--${slug(name)}`);
+    DYNAMIC.set(id, {
+      id,
+      name,
+      rank: node.rank,
+      parentId,
+      mya: childMya(parentId),
+      summary: "",
+      dwc: node.usageKey
+        ? {
+            scientificName: name,
+            taxonomicStatus: "accepted",
+            nomenclaturalCode: "ICN",
+            taxonID: `GBIF:${node.usageKey}`,
+          }
+        : undefined,
+    });
+    byName.set(key, id);
+    if (node.rank === "species") added += 1;
+  }
+  return added;
+}
+
 function editDistance(left: string, right: string) {
   const rows = left.length + 1;
   const cols = right.length + 1;
