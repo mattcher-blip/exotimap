@@ -60,12 +60,12 @@ function overviewCamera(sphere: Sphere): Camera {
 }
 
 function nearCamera(sphere: Sphere, width: number, height: number): Camera {
-  const zoom = clamp(Math.min(width, height) / 210, 2.6, 4.2);
+  const zoom = clamp(Math.min(width, height) / 125, 5.6, 8.2);
   const reserve = Math.min(88, height * 0.12);
   const availH = Math.max(1, height - reserve);
   const radius = Math.min(width, availH) * 0.4 * zoom;
   const cy = availH * 0.56;
-  const sine = clamp((availH * 0.34 - cy) / Math.max(1, radius), -0.85, 0.85);
+  const sine = clamp((availH * 0.48 - cy) / Math.max(1, radius), -0.85, 0.85);
   return cameraFor(sphere, zoom, Math.asin(sine));
 }
 
@@ -428,7 +428,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     if (pinned) {
       const at = place(sphereOf(pinned.x, pinned.y, model));
       if (at.z > 0.02) {
-        const tile = clamp(30 + camera.zoom * 6, 30, 56);
+        const tile = clamp(78 + camera.zoom * 7, 104, 148);
         const left = Math.min(Math.max(8, at.sx - tile / 2), Math.max(8, size.w - tile - 8));
         const top = Math.min(Math.max(8, at.sy - tile - 28), Math.max(8, size.h - tile - 12));
         portraits.push({ id: pinned.id, sx: left, sy: top, size: tile });

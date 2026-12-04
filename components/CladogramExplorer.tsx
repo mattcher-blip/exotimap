@@ -510,14 +510,12 @@ export function CladogramExplorer() {
     const node = modelIndex.get(id);
     const { w, h } = sizeRef.current;
     if (!node || w === 0 || h === 0) return;
-    const current = viewRef.current;
-    const k = clamp(Math.max(current.k, w < 640 ? 1.15 : 1.25), MIN_K, MAX_K);
-    const reserveX = w >= 640 ? 300 : 0;
-    const reserveY = w < 640 ? Math.min(h * 0.28, 220) : 0;
+    const k = clamp(w < 640 ? 2.6 : 3.8, MIN_K, MAX_K);
+    const reserveX = w >= 640 ? 220 : 0;
     animateTo({
       k,
       x: (w - reserveX) * 0.5 - node.x * k,
-      y: (h - reserveY) * 0.58 - node.y * k,
+      y: h * 0.46 - node.y * k,
     });
   }
 
@@ -953,7 +951,7 @@ export function CladogramExplorer() {
     if (!tipRoom && !branchRoom) return [];
     const common = commonName(record, locale);
     const extraLine = node.tip && common !== record.name && gap >= 380;
-    const size = node.tip ? clamp(34 + view.k * 1.5, 34, 56) : clamp(18 + view.k * 2, 18, 28);
+    const size = node.id === streetId && node.tip ? clamp(88 + view.k * 6, 104, 148) : node.tip ? clamp(34 + view.k * 1.5, 34, 56) : clamp(18 + view.k * 2, 18, 28);
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
     const labeled = visibleLabels.has(node.id);

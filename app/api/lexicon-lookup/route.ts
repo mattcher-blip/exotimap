@@ -1,4 +1,5 @@
 import { isLocale, type Locale } from "@/lib/i18n";
+import { matchesLocale } from "@/lib/proseLanguage";
 import { enrichLexicon } from "@/lib/lexiconEnrich";
 import {
   explainLocally,
@@ -45,7 +46,7 @@ function text(value: unknown, max: number) {
 }
 
 function cacheKey(locale: Locale, query: string) {
-  return `ai3:${locale}:${query.trim().toLowerCase()}`;
+  return `ai4:${locale}:${query.trim().toLowerCase()}`;
 }
 
 function providers(): Provider[] {
@@ -202,11 +203,8 @@ function longestString(data: Record<string, unknown>) {
     .sort((a, b) => b.length - a.length)[0] ?? "";
 }
 
-function inGerman(note: AiNote) {
-  const sample = `${note.meaning} ${note.botanicalContext} ${note.examples.join(" ")}`;
-  const german = sample.match(/\b(der|die|das|den|dem|des|und|ist|sind|eine|ein|einer|nicht|für|von|mit|oder|auf|sich|wird|werden|keine|kein|dass|als|bei|aus|nach|auch|nur|wenn|diese|dieser|keine)\b/gi)?.length ?? 0;
-  const english = sample.match(/\b(the|and|of|is|are|a|an|with|this|that|not|for|from|species|genus|unknown|which|word|name|plant|published)\b/gi)?.length ?? 0;
-  return english <= german || english < 2;
+function inLocale(note: AiNote, locale: Locale) {
+  return [note.meaning, note.botanicalContext, ...note.examples].every((part) => !part.trim() || matchesLocale(part, locale));
 }
 
 function unwrap(data: Record<string, unknown>) {
@@ -409,10 +407,19 @@ function systemPrompt(locale: Locale) {
 }
 
 function localize(note: AiNote, locale: Locale, term: string, base: LexiconExplanation) {
-  if (locale !== "de" || inGerman(note)) return note;
+  if (inLocale(note, locale)) return note;
   const local = grounded(base);
-  if (local) return local;
-  const copy = FILL.de;
+  if (local && inLocale(local, locale)) return local;
+  const copy = FILL[locale];
+  if (base.definition.trim() && matchesLocale(base.definition, locale)) {
+    const examples = base.examples.filter((item) => matchesLocale(item, locale));
+    return {
+      meaning: base.definition,
+      botanicalContext: base.context.trim() && matchesLocale(base.context, locale) ? base.context : fillTerm(copy.context, term),
+      examples: examples.length ? examples : [fillTerm(copy.example, term)],
+      isTaxonOrEpithet: note.isTaxonOrEpithet,
+    };
+  }
   return {
     meaning: fillTerm(copy.meaning, term),
     botanicalContext: fillTerm(copy.context, term),
@@ -443,7 +450,7 @@ function retryPrompt(locale: Locale, focus: Focus) {
 function acceptNote(note: AiNote | null, locale: Locale, focus: Focus, base: LexiconExplanation, query: string) {
   if (!note) return null;
   const spoken = localize(note, locale, query, base);
-  if ((locale !== "de" || inGerman(spoken)) && onSubject(spoken, focus, base, query)) return spoken;
+  if (inLocale(spoken, locale) && onSubject(spoken, focus, base, query)) return spoken;
   return null;
 }
 

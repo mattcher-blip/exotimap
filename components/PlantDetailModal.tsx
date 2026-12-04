@@ -5,6 +5,9 @@ import { LeafMark } from "@/components/LeafMark";
 import { usePrefs } from "@/components/Preferences";
 import { lineageOf } from "@/lib/cladogram-layout";
 import { markColor } from "@/lib/familyColor";
+import { resolveTaxonQuery } from "@/lib/cladogramData";
+import type { LexiconExplanation } from "@/lib/lexiconCatalog";
+import { matchesLocale } from "@/lib/proseLanguage";
 import {
   commonName,
   italicName,
@@ -300,20 +303,37 @@ function Section({ title, children }: { title: string; children: string }) {
   );
 }
 
-export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClose: () => void }) {
+export function PlantDetailModal({
+  taxonId = null,
+  explanation = null,
+  loading = false,
+  notice = null,
+  title,
+  onClose,
+}: {
+  taxonId?: string | null;
+  explanation?: LexiconExplanation | null;
+  loading?: boolean;
+  notice?: string | null;
+  title?: string;
+  onClose: () => void;
+}) {
   const { locale, t } = usePrefs();
   const titleId = useId();
-  const taxon = taxonById(taxonId);
+  const lookupName = explanation?.term || title || "";
+  const named = !taxonId && lookupName ? resolveTaxonQuery(lookupName) : null;
+  const taxon = (taxonId ? taxonById(taxonId) : undefined) ?? (named?.exact ? named.taxon ?? undefined : undefined);
   const [failed, setFailed] = useState(false);
   const [shot, setShot] = useState(0);
   const accent = taxon ? markColor(taxon.id) : null;
   const local = taxon ? taxonImage(taxon) : undefined;
-  const remote = useTaxonPortrait(taxon?.name ?? "", Boolean(taxon && !local && PORTRAIT_RANKS.has(taxon.rank)));
-  const dossier = useTaxonDossier(taxon?.name ?? "", locale);
+  const portraitName = taxon?.name || lookupName;
+  const remote = useTaxonPortrait(portraitName, Boolean(portraitName && !local && (!taxon || PORTRAIT_RANKS.has(taxon.rank))));
+  const dossier = useTaxonDossier(portraitName, locale);
   useEffect(() => {
     setFailed(false);
     setShot(0);
-  }, [taxonId]);
+  }, [taxonId, lookupName]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -321,7 +341,125 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
-  if (!taxon) return null;
+  if (!taxon) {
+    const keep = (value?: string) => (value && matchesLocale(value, locale) ? value : undefined);
+    const externalImages = explanation?.images?.length
+      ? explanation.images
+      : explanation?.imageUrl
+        ? [{ url: explanation.imageUrl, alt: explanation.imageAlt }]
+        : [];
+    const remoteShots = remote?.images?.length ? remote.images : remote ? [{ url: remote.url, source: remote.source }] : [];
+    const pictures = externalImages.length
+      ? externalImages.map((image) => ({ url: image.url, source: undefined as string | undefined }))
+      : remoteShots.map((image) => ({ url: image.url, source: image.source }));
+    const picture = pictures[Math.min(shot, Math.max(0, pictures.length - 1))];
+    const profile = explanation?.profile;
+    const externalCards = [
+      profile?.family ? { label: t.lexicon.dossier.family, value: profile.family } : null,
+      profile?.distribution && keep(profile.distribution) ? { label: t.lexicon.dossier.distribution, value: profile.distribution } : null,
+      profile?.size && keep(profile.size) ? { label: t.lexicon.dossier.size, value: profile.size } : null,
+      typeof profile?.acceptedSpecies === "number" ? { label: t.lexicon.dossier.accepted, value: String(profile.acceptedSpecies) } : null,
+    ].filter((card): card is { label: string; value: string } => Boolean(card && matchesLocale(card.value, locale)));
+    const sectionTitle: Record<string, string> = {
+      morphology: t.panel.description,
+      leaves: t.panel.leaves,
+      flowers: t.panel.flowers,
+      fruit: t.panel.fruit,
+      seeds: t.panel.seeds,
+      distribution: t.panel.distribution,
+      habitat: t.panel.habitat,
+      climate: t.panel.climate,
+      light: t.panel.light,
+      water: t.panel.water,
+      temperature: t.panel.temperature,
+      substrate: t.panel.substrate,
+      use: t.panel.use,
+      care: t.panel.care,
+    };
+    const wikiFields = dossier
+      .filter((section) => matchesLocale(section.text, locale))
+      .map((section) => ({ id: section.id, title: sectionTitle[section.id] ?? section.id, text: section.text }));
+    const proseFields = [
+      { id: "description", title: t.panel.description, text: keep(explanation?.definition) },
+      { id: "placement", title: t.lexicon.sections.placement, text: keep(explanation?.context) },
+      {
+        id: "examples",
+        title: t.lexicon.sections.examples,
+        text: explanation?.examples.filter((item) => matchesLocale(item, locale)).join(" "),
+      },
+      ...wikiFields,
+    ].filter((field) => field.text && field.text.trim().length > 0);
+    const heading = explanation?.term || title || lookupName;
+    return (
+      <div
+        className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/55 px-3 pt-16 pb-4 sm:px-6 sm:pt-20"
+        onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-busy={loading}
+          aria-labelledby={titleId}
+          className="surface mt-1 flex max-h-[calc(100dvh-6.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-line shadow-2xl"
+        >
+          <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold tracking-[0.14em] text-leaf uppercase">{t.lexicon.modalLabel}</p>
+              <h2 id={titleId} className={`mt-1 text-2xl font-semibold tracking-tight text-balance text-ink ${explanation?.italic ? "italic" : ""}`}>
+                {heading}
+              </h2>
+            </div>
+            <button type="button" onClick={onClose} className="shrink-0 rounded-full border border-line px-3 py-1.5 text-sm font-semibold text-forest hover:border-forest">
+              {t.panel.close}
+            </button>
+          </div>
+          <div className="overflow-y-auto px-5 pt-5 pb-8">
+            {loading ? <p className="text-sm text-muted">{t.lexicon.analyzing}</p> : null}
+            {picture ? (
+              <figure>
+                <img src={picture.url} alt={heading} className="aspect-[4/3] w-full rounded-3xl border-2 border-line object-cover" onError={() => setFailed(true)} />
+                {picture.source ? <figcaption className="mt-2 text-xs text-muted">{picture.source}</figcaption> : null}
+                {pictures.length > 1 ? (
+                  <div className="mt-3 flex gap-2 overflow-x-auto">
+                    {pictures.map((image, index) => (
+                      <button key={image.url} type="button" onClick={() => setShot(index)} className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${index === Math.min(shot, pictures.length - 1) ? "border-forest" : "border-line"}`}>
+                        <img src={image.url} alt="" className="h-full w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </figure>
+            ) : null}
+            {notice ? <p className="mt-4 text-sm text-gold">{notice}</p> : null}
+            <div className="mt-5 space-y-4">
+              {externalCards.length > 0 ? (
+                <section>
+                  <h3 className="text-xs font-semibold tracking-[0.12em] text-leaf uppercase">{t.lexicon.dossier.profile}</h3>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    {externalCards.map((card) => (
+                      <div key={card.label} className="rounded-2xl border border-line bg-cream px-3 py-2.5">
+                        <p className="text-xs font-semibold text-muted">{card.label}</p>
+                        <p className="mt-1 text-sm leading-relaxed text-ink">{card.value}</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+              {proseFields.map((field) => (
+                <Section key={field.id} title={field.title}>
+                  {field.text ?? ""}
+                </Section>
+              ))}
+              {explanation?.species?.length ? (
+                <Section title={t.lexicon.dossier.species}>{explanation.species.slice(0, 12).join(", ")}</Section>
+              ) : null}
+              <p className="text-xs leading-relaxed text-muted">{t.panel.disclaimer}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const common = commonName(taxon, locale);
   const lineage = lineageOf(taxon.id)
     .map((node) => taxonById(node.id))
@@ -375,7 +513,10 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
   ];
   const familyIndex = lineage.findIndex((item) => item.rank === "family");
   const path = familyIndex >= 0 ? lineage.slice(familyIndex) : lineage;
-  const distribution = brief(wiki.get("distribution") ?? taxon.origin);
+  const wikiDistribution = wiki.get("distribution");
+  const distribution = brief(
+    (wikiDistribution && matchesLocale(wikiDistribution, locale) ? wikiDistribution : undefined) ?? (locale === "de" ? taxon.origin : undefined),
+  );
   const habit = brief(growth);
   const cards = [
     family ? { label: t.lexicon.dossier.family, value: family.name } : null,
@@ -393,8 +534,9 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
           : [];
   const current = shots[Math.min(shot, Math.max(0, shots.length - 1))];
   const shownFields = fields.filter(
-    (field) => field.text && field.text.trim().length > 0 && !(field.id === "growth" && field.text === description),
+    (field) => field.text && matchesLocale(field.text, locale) && !(field.id === "growth" && field.text === description),
   );
+  const visibleCards = cards.filter((card) => matchesLocale(card.value, locale));
 
   return (
     <div
@@ -481,11 +623,11 @@ export function PlantDetailModal({ taxonId, onClose }: { taxonId: string; onClos
                 </p>
               </section>
             ) : null}
-            {cards.length > 0 ? (
+            {visibleCards.length > 0 ? (
               <section>
                 <h3 className="text-xs font-semibold tracking-[0.12em] text-leaf uppercase">{t.lexicon.dossier.profile}</h3>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {cards.map((card) => (
+                  {visibleCards.map((card) => (
                     <div key={card.label} className="rounded-2xl border border-line bg-cream px-3 py-2.5">
                       <p className="text-xs font-semibold text-muted">{card.label}</p>
                       <p className="mt-1 text-sm leading-relaxed text-ink">{card.value}</p>

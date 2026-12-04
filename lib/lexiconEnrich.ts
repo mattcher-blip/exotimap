@@ -1,6 +1,7 @@
 import { explainBotanicalName } from "@/lib/botanicalNames";
 import type { Locale } from "@/lib/i18n";
 import type { LexiconEntry, LexiconExplanation, LexiconImage, LexiconPlacement, LexiconProfile, LexiconRecord } from "@/lib/lexiconCatalog";
+import { matchesLocale } from "@/lib/proseLanguage";
 
 const UA = "exotimap/0.1 (https://www.exotimap.com; botanical lexicon)";
 const GBIF_BACKBONE = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c";
@@ -462,7 +463,16 @@ type SpeciesPayload = GbifTaxon & {
   threatStatuses?: string[];
 };
 
-type VernacularRow = { vernacularName?: string };
+type VernacularRow = { vernacularName?: string; language?: string };
+
+const NAME_LANG: Record<Locale, Set<string>> = {
+  de: new Set(["de", "deu", "ger", "german"]),
+  en: new Set(["en", "eng", "english"]),
+  pt: new Set(["pt", "por", "portuguese"]),
+  es: new Set(["es", "spa", "spanish", "español", "espanol"]),
+  fr: new Set(["fr", "fra", "fre", "french"]),
+  it: new Set(["it", "ita", "italian"]),
+};
 
 type DistributionRow = { locality?: string; remarks?: string };
 
@@ -501,8 +511,8 @@ function distributionLine(rows: DistributionRow[]) {
   return { distribution: [...new Set([...places, ...domains])].slice(0, 4).join("; "), endemic };
 }
 
-async function speciesBrief(usageKey: number): Promise<SpeciesBrief | null> {
-  return cached(`gbif-brief2:${usageKey}`, async () => {
+async function speciesBrief(usageKey: number, locale: Locale): Promise<SpeciesBrief | null> {
+  return cached(`gbif-brief3:${locale}:${usageKey}`, async () => {
     const [species, distributions, names] = await Promise.all([
       getJson<SpeciesPayload>(`https://api.gbif.org/v1/species/${usageKey}`, 5000),
       getJson<{ results?: DistributionRow[] }>(`https://api.gbif.org/v1/species/${usageKey}/distributions?limit=30`, 5000),
@@ -510,13 +520,14 @@ async function speciesBrief(usageKey: number): Promise<SpeciesBrief | null> {
     ]);
     if (!species && !distributions && !names) return null;
     const range = distributionLine(distributions?.results ?? []);
-    const listed = names?.results?.length ? { vernacularNames: names.results } : species;
     const seen = new Set<string>();
     const vernacular: string[] = [];
-    for (const item of listed?.vernacularNames ?? []) {
+    const allowed = NAME_LANG[locale];
+    for (const item of names?.results ?? []) {
       const name = item.vernacularName?.replace(/\s+/g, " ").trim();
       const key = name?.toLowerCase();
-      if (!name || !key || seen.has(key)) continue;
+      const language = item.language?.trim().toLowerCase() ?? "";
+      if (!name || !key || seen.has(key) || !allowed.has(language)) continue;
       seen.add(key);
       vernacular.push(name);
       if (vernacular.length >= 4) break;
@@ -547,8 +558,9 @@ function speciesAccount(locale: Locale, record: LexiconRecord) {
     genus: record.genus ? fill(copy.inGenus, { genus: record.genus }) : "",
     family: record.family ? fill(copy.inFamily, { family: record.family }) : "",
   });
+  const distribution = record.distribution && matchesLocale(record.distribution, locale) ? record.distribution : "";
   const facts = [
-    record.distribution ? fill(copy.area, { area: record.distribution }) : "",
+    distribution ? fill(copy.area, { area: distribution }) : "",
     record.basionym ? fill(copy.basionym, { name: record.basionym }) : "",
     record.vernacular?.length ? fill(copy.vernacular, { names: record.vernacular.join(", ") }) : "",
   ].filter(Boolean);
@@ -657,7 +669,7 @@ function prose(locale: Locale, taxon: TaxonFacts, extract: string) {
 }
 
 export async function enrichLexicon(query: string, locale: Locale, base: LexiconExplanation, entry: LexiconEntry | null): Promise<LexiconExplanation> {
-  const cacheKey = `dossier9:${locale}:${query.trim().toLowerCase()}`;
+  const cacheKey = `dossier10:${locale}:${query.trim().toLowerCase()}`;
   const stored = memory.get(cacheKey);
   if (stored && Date.now() - stored.at < stored.ttl) return stored.value as LexiconExplanation;
 
@@ -740,7 +752,7 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
   if (taxon?.rank === "GENUS" && species.length) profile.acceptedSpecies = species.length;
   const area = regionsOf(`${localeExtract} ${anyExtract}`, locale);
   const size = sizeOf(`${localeExtract} ${anyExtract}`, locale);
-  if (area) profile.distribution = area;
+  if (area && matchesLocale(area, locale)) profile.distribution = area;
   if (size) profile.size = size;
 
   const sources = [...(page && (aligned || images.length) ? ["Wikipedia"] : []), ...(powo ? ["POWO"] : []), ...(gbif ? ["GBIF"] : [])];
@@ -755,11 +767,11 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
   };
 
   if (taxon?.rank === "SPECIES") {
-    const brief = taxon.usageKey ? await speciesBrief(taxon.usageKey) : null;
+    const brief = taxon.usageKey ? await speciesBrief(taxon.usageKey, locale) : null;
     const samePage = Boolean(page && page.title.toLowerCase() === taxon.name.toLowerCase());
     const englishPage = Boolean(english && english.title.toLowerCase() === taxon.name.toLowerCase());
-    const extract = clip((samePage && page?.language === locale ? page.extract : "") || (englishPage && english ? english.extract : ""), 700);
-    const distribution = [brief?.distribution ?? "", brief?.endemic ? ENDEMIC[locale] : "", !brief?.distribution && area ? area : ""].filter(Boolean).join("; ");
+    const extract = clip(samePage && page?.language === locale ? page.extract : "", 700);
+    const distribution = [brief?.distribution ?? "", brief?.endemic ? ENDEMIC[locale] : "", !brief?.distribution && area ? area : ""].filter((part) => part && matchesLocale(part, locale)).join("; ");
     const record: LexiconRecord = {
       focus: "species",
       name: taxon.name,
@@ -792,7 +804,7 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
     };
   } else if (taxon && base.sparse) {
     const spoken = prose(locale, taxon, localeExtract || anyExtract);
-    const sourced = clip((localeExtract || (aligned && english ? english.extract : "")).split(/(?<=[.!?])\s+/).slice(0, 2).join(" "), 500);
+    const sourced = page?.language === locale ? clip(localeExtract.split(/(?<=[.!?])\s+/).slice(0, 2).join(" "), 500) : "";
     const samePage = Boolean(page && taxon && page.title.toLowerCase() === taxon.name.toLowerCase());
     const definition = sourced && page?.language === locale && samePage ? sourced : spoken.definition;
     const examples = exampleNames(species).map((name) => fill(COPY[locale].example, { name }));
@@ -818,13 +830,13 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
       const families = [...new Set(placements.map((item) => item.family).filter((item): item is string => Boolean(item)))];
       const only = placements.length === 1 ? placements[0] : null;
       const hit = only ? await gbifMatch(only.name) : null;
-      const brief = hit?.usageKey ? await speciesBrief(hit.usageKey) : null;
+      const brief = hit?.usageKey ? await speciesBrief(hit.usageKey, locale) : null;
       const localPage = only && locale !== "en" ? await wikiSummary(only.name, locale) : null;
       const englishPage = only ? await wikiSummary(only.name, "en") : null;
       const sameLocal = Boolean(only && localPage && localPage.title.toLowerCase() === only.name.toLowerCase());
       const sameEnglish = Boolean(only && englishPage && englishPage.title.toLowerCase() === only.name.toLowerCase());
-      const extract = clip((sameLocal && localPage ? localPage.extract : "") || (sameEnglish && englishPage ? englishPage.extract : ""), 700);
-      const distribution = [brief?.distribution ?? "", brief?.endemic ? ENDEMIC[locale] : ""].filter(Boolean).join("; ");
+      const extract = clip(sameLocal && localPage ? localPage.extract : "", 700);
+      const distribution = [brief?.distribution ?? "", brief?.endemic ? ENDEMIC[locale] : ""].filter((part) => part && matchesLocale(part, locale)).join("; ");
       const record: LexiconRecord = {
         focus: "epithet",
         name: word,
