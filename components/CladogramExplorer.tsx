@@ -390,6 +390,7 @@ export function CladogramExplorer() {
   const familyFilterRef = useRef<HTMLInputElement>(null);
   const [searchNotice, setSearchNotice] = useState<string | null>(null);
   const familyListRef = useRef<HTMLDivElement>(null);
+  const familyPress = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const [tab, setTab] = useState<PanelTab>("overview");
   const [query, setQuery] = useState("");
   const [liveHits, setLiveHits] = useState<ResolvedSpecies[]>([]);
@@ -1989,15 +1990,28 @@ export function CladogramExplorer() {
           <div ref={familyListRef} className="w-full max-w-xs">
             {familyOpen ? (
               <div className="surface mb-2 flex max-h-72 flex-col overflow-hidden rounded-2xl">
-                <div className="shrink-0 border-b border-line p-2">
-                  <label htmlFor="family-filter" className="sr-only">
+                <form
+                  autoComplete="off"
+                  className="shrink-0 border-b border-line p-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (visibleFamilies[0]) selectFamily(visibleFamilies[0].id);
+                  }}
+                >
+                  <label htmlFor="clade-query" className="sr-only">
                     {t.cladogram.familyFilter}
                   </label>
                   <input
                     ref={familyFilterRef}
-                    id="family-filter"
+                    id="clade-query"
                     value={familyFilter}
+                    type="search"
+                    enterKeyHint="search"
+                    inputMode="search"
                     autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
                     placeholder={t.cladogram.familyFilter}
                     onChange={(event) => setFamilyFilter(event.target.value)}
                     onKeyDown={(event) => {
@@ -2009,11 +2023,24 @@ export function CladogramExplorer() {
                     }}
                     className="h-9 w-full rounded-full border border-line bg-cream px-3 text-sm text-ink outline-none placeholder:text-muted/80 focus:outline-none focus:ring-0"
                   />
-                </div>
+                </form>
                 <div
                   role="listbox"
                   aria-label={t.cladogram.familyMenu}
-                  className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth p-1"
+                  className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain p-1"
+                  style={{ touchAction: "pan-y", WebkitOverflowScrolling: "touch" }}
+                  onPointerDown={(event) => {
+                    event.stopPropagation();
+                    familyPress.current = { x: event.clientX, y: event.clientY, moved: false };
+                  }}
+                  onPointerMove={(event) => {
+                    const press = familyPress.current;
+                    if (!press) return;
+                    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) press.moved = true;
+                  }}
+                  onPointerCancel={() => {
+                    if (familyPress.current) familyPress.current.moved = true;
+                  }}
                 >
                   {visibleFamilies.map((family) => (
                     <button
@@ -2021,17 +2048,22 @@ export function CladogramExplorer() {
                       type="button"
                       role="option"
                       aria-selected={family.id === shownFamilyId}
-                      onPointerDown={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        selectFamily(family.id);
-                      }}
-                      className={`block w-full rounded-xl px-3 py-2 text-left text-sm ${
+                      className={`block w-full touch-pan-y rounded-xl px-3 py-2 text-left text-sm ${
                         family.id === shownFamilyId ? "font-semibold text-paper" : "text-ink"
                       }`}
                       style={{
+                        touchAction: "pan-y",
                         background: `color-mix(in srgb, ${familyColor(family.id) ?? "var(--leaf)"} ${family.id === shownFamilyId ? "46%" : "24%"}, ${family.id === shownFamilyId ? "#10211a" : "transparent"})`,
                         boxShadow: family.id === shownFamilyId ? `inset 4px 0 0 ${familyColor(family.id) ?? "var(--leaf)"}` : undefined,
+                      }}
+                      onClick={(event) => {
+                        if (familyPress.current?.moved) {
+                          event.preventDefault();
+                          familyPress.current = null;
+                          return;
+                        }
+                        familyPress.current = null;
+                        selectFamily(family.id);
                       }}
                     >
                       {family.name}

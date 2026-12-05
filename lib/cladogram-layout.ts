@@ -225,11 +225,13 @@ export function layoutTree(
   const LEAF_GAP = Math.max(96, Math.round(leafGapFor(countVisibleTips(roots[0])) * leafScale));
   let crownBaseY = Number.NEGATIVE_INFINITY;
 
-  function walk(taxon: TaxonRecord, parentMya: number, crownParentY: number | null): Built {
+  function walk(taxon: TaxonRecord, parentMya: number, crownParentY: number | null, siblingIndex = 0, siblingCount = 1): Built {
     if (taxon.mya > parentMya) {
       throw new Error(`Zeitfolge stimmt nicht: ${taxon.id} liegt vor dem Elternknoten.`);
     }
-    const y = crownParentY === null ? yAt(taxon.mya) : crownParentY - crownStep;
+    // Viele Geschwister sonst auf einer Linie: auf vier Etagen staffeln, kleine Gruppen wie bei Myrtaceae bleiben liegen.
+    const stair = crownParentY !== null && siblingCount >= 8 ? (siblingIndex % 4) * Math.round(crownStep * 0.55) : 0;
+    const y = crownParentY === null ? yAt(taxon.mya) : crownParentY - crownStep - stair;
     if (taxon.rank === "family") crownBaseY = Math.max(crownBaseY, y);
     const nextCrown = taxon.rank === "family" || crownParentY !== null ? y : null;
     const children = childList(taxon.id);
@@ -267,7 +269,12 @@ export function layoutTree(
       return { id: taxon.id, x, y };
     }
 
-    const built = children.map((child) => walk(child, taxon.mya, nextCrown));
+    let placedReal = 0;
+    const built = children.map((child) => {
+      const index = child.remainder ? 0 : placedReal++;
+      const count = child.remainder ? 1 : real.length;
+      return walk(child, taxon.mya, nextCrown, index, count);
+    });
     const x = (built[0].x + built[built.length - 1].x) / 2;
     nodes.push(toNode(taxon, x, y, false));
 
