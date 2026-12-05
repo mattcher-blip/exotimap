@@ -619,7 +619,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
             sx: item.sx,
             sy: item.sy,
             tier: species ? 0 : group ? 1 : 2,
-            sizes: species ? [shelf, 40, 32, 24] : group ? [40, 32, 24] : [32, 24],
+            sizes: species ? [shelf, 40, 32, 24, 18] : group ? [40, 32, 24, 18] : [32, 24, 18],
           },
         ];
       }),

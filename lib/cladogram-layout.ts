@@ -567,14 +567,15 @@ export type PackedPortrait = { id: string; x: number; y: number; size: number; s
  */
 function placePacked(
   item: { id: string; sx: number; sy: number },
-  attempt: { size: number; lane: number; shift: number },
+  attempt: { size: number; lane: number; shift: number; compact?: boolean },
   bounds: { width: number; height: number; bleedX: number; bleedY: number; bottom: number },
   spots: PackedBox[],
   labels: PackedLabel[],
   checkLabels: boolean,
+  pad = 4,
 ) {
   const footerTop = bounds.height - bounds.bottom;
-  let stem = 8 + attempt.lane * (attempt.size + 8);
+  let stem = attempt.compact ? 6 + attempt.lane * (attempt.size + 4) : 8 + attempt.lane * (attempt.size + 8);
   let box: PackedBox = {
     x: item.sx - attempt.size / 2 + Math.round(attempt.size * attempt.shift),
     y: item.sy - attempt.size - stem,
@@ -589,7 +590,7 @@ function placePacked(
   }
   if (box.x < -bounds.bleedX || box.x + attempt.size > bounds.width + bounds.bleedX) return null;
   if (box.y < -bounds.bleedY || item.sy > bounds.height + bounds.bleedY) return null;
-  if (spots.some((spot) => packedHits(box, spot))) return null;
+  if (spots.some((spot) => packedHits(box, spot, pad))) return null;
   if (
     checkLabels &&
     labels.some((label) => box.x < label.x + label.w && label.x < box.x + box.size && box.y < label.y + label.h && label.y < box.y + box.size)
@@ -612,12 +613,17 @@ export function packPortraitRows(
   for (const item of ranked) {
     const preferred = portraitLane(item.id);
     const lanes = [preferred, ...[0, 1, 2, 3].filter((lane) => lane !== preferred)];
-    const attempts: { size: number; lane: number; shift: number }[] = [];
+    const attempts: { size: number; lane: number; shift: number; compact?: boolean }[] = [];
     for (const size of item.sizes) {
       for (const lane of lanes) attempts.push({ size, lane, shift: lane === 0 ? -0.16 : lane === 1 ? 0.16 : 0 });
     }
     const small = item.sizes[item.sizes.length - 1] ?? 24;
     attempts.push({ size: small, lane: 0, shift: -0.62 }, { size: small, lane: 0, shift: 0.62 });
+    if (small <= 20) {
+      for (const shift of [-1.15, -0.7, 0.7, 1.15]) {
+        attempts.push({ size: small, lane: 0, shift, compact: true }, { size: small, lane: 1, shift, compact: true });
+      }
+    }
     for (const attempt of attempts) {
       const slot = placePacked(item, attempt, limit, spots, labels, true);
       if (!slot) continue;
@@ -641,6 +647,24 @@ export function packPortraitRows(
     attempts.push({ size: 24, lane: 0, shift: -0.62 }, { size: 24, lane: 0, shift: 0.62 });
     for (const attempt of attempts) {
       const slot = placePacked(item, attempt, limit, spots, labels, false);
+      if (!slot) continue;
+      spots.push({ x: slot.x, y: slot.y, size: slot.size });
+      placed.push(slot);
+      break;
+    }
+  }
+  const open = ranked.filter(
+    (item) => !seen.has(item.id) && !placed.some((slot) => slot.id === item.id) && item.sx >= -80 && item.sx <= limit.width + 80 && item.sy >= -80 && item.sy <= footerTop + 24,
+  );
+  for (const item of open) {
+    const attempts: { size: number; lane: number; shift: number; compact?: boolean }[] = [];
+    for (const size of [18, 16]) {
+      for (const lane of [0, 1]) {
+        for (const shift of [-1.2, -0.65, 0, 0.65, 1.2]) attempts.push({ size, lane, shift, compact: true });
+      }
+    }
+    for (const attempt of attempts) {
+      const slot = placePacked(item, attempt, limit, spots, labels, true, 2);
       if (!slot) continue;
       spots.push({ x: slot.x, y: slot.y, size: slot.size });
       placed.push(slot);

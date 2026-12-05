@@ -44,14 +44,14 @@ let portraitInflight = 0;
 const portraitQueue: Array<() => void> = [];
 
 function pumpPortraits() {
-  while (portraitInflight < 8 && portraitQueue.length > 0) {
+  while (portraitInflight < 12 && portraitQueue.length > 0) {
     const job = portraitQueue.shift();
     if (job) job();
   }
 }
 
 function portraitKey(name: string) {
-  return `v2:${name.toLowerCase()}`;
+  return `v3:${name.toLowerCase()}`;
 }
 
 function loadPortrait(name: string) {
@@ -66,7 +66,7 @@ function loadPortrait(name: string) {
   portraitWaiters.set(key, promise);
   portraitQueue.push(() => {
     portraitInflight += 1;
-    fetch(`/api/taxon-portrait?name=${encodeURIComponent(name)}`)
+    fetch(`/api/taxon-portrait?name=${encodeURIComponent(name)}&v=3`)
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { url?: unknown; source?: unknown; images?: unknown } | null) => {
         const source = data?.source === "Wikipedia" || data?.source === "GBIF" ? data.source : null;
