@@ -150,7 +150,7 @@ body {
   right: 18%;
   bottom: 16%;
   left: 18%;
-  height: 3px;
+  height: 4px;
   overflow: hidden;
   border-radius: 999px;
   background: color-mix(in srgb, var(--line) 75%, transparent);

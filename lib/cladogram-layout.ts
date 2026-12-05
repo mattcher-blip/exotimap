@@ -536,6 +536,8 @@ export function fadeIn(value: number, start: number, end: number) {
 export const PORTRAIT_SHELF_SIZE = 52;
 export const PORTRAIT_BLEED_X = 1100;
 export const PORTRAIT_BLEED_Y = 420;
+/** Unterkante der Kacheln bleibt über dem Familien-Auswahlbalken. */
+export const PORTRAIT_FOOTER = 96;
 
 type PackedBox = { x: number; y: number; size: number };
 type PackedLabel = { x: number; y: number; w: number; h: number };
@@ -556,12 +558,47 @@ export type PackedPortrait = { id: string; x: number; y: number; size: number; s
  * Vorschaubilder in zwei leicht versetzten Reihen.
  * Jede Art behält ihre Reihe, solange die Kachel keine andere Kachel und keinen Namen schneidet.
  */
+function placePacked(
+  item: { id: string; sx: number; sy: number },
+  attempt: { size: number; lane: number; shift: number },
+  bounds: { width: number; height: number; bleedX: number; bleedY: number; bottom: number },
+  spots: PackedBox[],
+  labels: PackedLabel[],
+  checkLabels: boolean,
+) {
+  const footerTop = bounds.height - bounds.bottom;
+  let stem = 8 + attempt.lane * (attempt.size + 8);
+  let box: PackedBox = {
+    x: item.sx - attempt.size / 2 + Math.round(attempt.size * attempt.shift),
+    y: item.sy - attempt.size - stem,
+    size: attempt.size,
+  };
+  if (bounds.bottom > 0 && box.y + box.size > footerTop && box.y < bounds.height) {
+    const lifted = footerTop - attempt.size;
+    const nextStem = item.sy - (lifted + attempt.size);
+    if (nextStem < 6 || nextStem > 88) return null;
+    stem = nextStem;
+    box = { ...box, y: lifted };
+  }
+  if (box.x < -bounds.bleedX || box.x + attempt.size > bounds.width + bounds.bleedX) return null;
+  if (box.y < -bounds.bleedY || item.sy > bounds.height + bounds.bleedY) return null;
+  if (spots.some((spot) => packedHits(box, spot))) return null;
+  if (
+    checkLabels &&
+    labels.some((label) => box.x < label.x + label.w && label.x < box.x + box.size && box.y < label.y + label.h && label.y < box.y + box.size)
+  ) {
+    return null;
+  }
+  return { id: item.id, x: box.x, y: box.y, size: attempt.size, stem };
+}
+
 export function packPortraitRows(
   items: { id: string; sx: number; sy: number; tier: number; sizes: number[] }[],
-  bounds: { width: number; height: number; bleedX: number; bleedY: number },
+  bounds: { width: number; height: number; bleedX: number; bleedY: number; bottom?: number },
   labels: PackedLabel[],
   reserved: PackedBox[] = [],
 ): PackedPortrait[] {
+  const limit = { ...bounds, bottom: bounds.bottom ?? 0 };
   const spots = [...reserved];
   const placed: PackedPortrait[] = [];
   const ranked = [...items].sort((a, b) => a.tier - b.tier || a.sx - b.sx || a.sy - b.sy);
@@ -572,25 +609,34 @@ export function packPortraitRows(
     for (const size of item.sizes) {
       for (const lane of lanes) attempts.push({ size, lane, shift: lane === 0 ? -0.16 : 0.16 });
     }
-    const small = item.sizes[item.sizes.length - 1] ?? PORTRAIT_SHELF_SIZE;
+    const small = item.sizes[item.sizes.length - 1] ?? 24;
     attempts.push({ size: small, lane: 0, shift: -0.62 }, { size: small, lane: 0, shift: 0.62 });
     for (const attempt of attempts) {
-      const shift = Math.round(attempt.size * attempt.shift);
-      const stem = 8 + attempt.lane * (attempt.size + 8);
-      const box = {
-        x: item.sx - attempt.size / 2 + shift,
-        y: item.sy - attempt.size - stem,
-        size: attempt.size,
-      };
-      if (box.x < -bounds.bleedX || box.x + attempt.size > bounds.width + bounds.bleedX) continue;
-      if (box.y < -bounds.bleedY || item.sy > bounds.height + bounds.bleedY) continue;
-      if (spots.some((spot) => packedHits(box, spot))) continue;
-      const hitsLabel = labels.some(
-        (label) => box.x < label.x + label.w && label.x < box.x + box.size && box.y < label.y + label.h && label.y < box.y + box.size,
-      );
-      if (hitsLabel) continue;
-      spots.push(box);
-      placed.push({ id: item.id, x: box.x, y: box.y, size: attempt.size, stem });
+      const slot = placePacked(item, attempt, limit, spots, labels, true);
+      if (!slot) continue;
+      spots.push({ x: slot.x, y: slot.y, size: slot.size });
+      placed.push(slot);
+      break;
+    }
+  }
+  const seen = new Set(placed.map((item) => item.id));
+  const footerTop = limit.height - limit.bottom;
+  const near = ranked.filter(
+    (item) => !seen.has(item.id) && item.sx >= -24 && item.sx <= limit.width + 24 && item.sy >= 0 && item.sy <= footerTop + 8,
+  );
+  for (const item of near) {
+    const preferred = portraitLane(item.id);
+    const lanes = preferred === 0 ? [0, 1] : [1, 0];
+    const attempts: { size: number; lane: number; shift: number }[] = [];
+    for (const size of [32, 24]) {
+      for (const lane of lanes) attempts.push({ size, lane, shift: lane === 0 ? -0.16 : 0.16 });
+    }
+    attempts.push({ size: 24, lane: 0, shift: -0.62 }, { size: 24, lane: 0, shift: 0.62 });
+    for (const attempt of attempts) {
+      const slot = placePacked(item, attempt, limit, spots, labels, false);
+      if (!slot) continue;
+      spots.push({ x: slot.x, y: slot.y, size: slot.size });
+      placed.push(slot);
       break;
     }
   }

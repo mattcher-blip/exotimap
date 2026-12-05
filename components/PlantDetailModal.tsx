@@ -44,7 +44,7 @@ let portraitInflight = 0;
 const portraitQueue: Array<() => void> = [];
 
 function pumpPortraits() {
-  while (portraitInflight < 6 && portraitQueue.length > 0) {
+  while (portraitInflight < 8 && portraitQueue.length > 0) {
     const job = portraitQueue.shift();
     if (job) job();
   }
@@ -153,6 +153,7 @@ export function TaxonPortrait({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const watchRef = useRef<IntersectionObserver | null>(null);
   const [near, setNear] = useState(eager);
+  if (eager && !near) setNear(true);
   const [failed, setFailed] = useState(false);
   const [localBroken, setLocalBroken] = useState(false);
   const [step, setStep] = useState(0);

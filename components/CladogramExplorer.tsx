@@ -40,6 +40,7 @@ import {
   packPortraitRows,
   PORTRAIT_BLEED_X,
   PORTRAIT_BLEED_Y,
+  PORTRAIT_FOOTER,
   PORTRAIT_SHELF_SIZE,
   lineageOf,
   pointAlong,
@@ -1399,17 +1400,28 @@ export function CladogramExplorer() {
       const sx = pinned.x * view.k + view.x;
       const sy = pinned.y * view.k + view.y;
       const record = taxonById(pinned.id);
-      if (record) {
-        reserved.push({ x: sx - size / 2, y: sy - size - 28, size });
+      const footerTop = (chartH > 0 ? chartH : 100000) - PORTRAIT_FOOTER;
+      let stem = 28;
+      let top = sy - size - stem;
+      if (top + size > footerTop) {
+        const lifted = footerTop - size;
+        const nextStem = sy - (lifted + size);
+        if (nextStem >= 6 && nextStem <= 96) {
+          top = lifted;
+          stem = nextStem;
+        }
+      }
+      if (record && top + size <= footerTop) {
+        reserved.push({ x: sx - size / 2, y: top, size });
         treePortraits.push({
           id: pinned.id,
           record,
           size,
-          stem: 28,
+          stem,
           accent: pointColor(pinned.id, pathIds.has(pinned.id), streetMode),
           label: `${t.cladogram.portrait}: ${displayName(pinned.name)}`,
           left: sx - size / 2,
-          top: sy - size - 28,
+          top,
         });
       }
     }
@@ -1427,7 +1439,7 @@ export function CladogramExplorer() {
             sx: node.x * view.k + view.x,
             sy: node.y * view.k + view.y,
             tier: species ? 0 : group ? 1 : 2,
-            sizes: species ? [shelf, 40, 32] : group ? [40, 32] : [32],
+            sizes: species ? [shelf, 40, 32, 24] : group ? [40, 32, 24] : [32, 24],
           },
         ];
       }),
@@ -1436,6 +1448,7 @@ export function CladogramExplorer() {
         height: chartH > 0 ? chartH : 100000,
         bleedX: PORTRAIT_BLEED_X,
         bleedY: PORTRAIT_BLEED_Y,
+        bottom: PORTRAIT_FOOTER,
       },
       labelColumns,
       reserved,
@@ -1901,7 +1914,7 @@ export function CladogramExplorer() {
                     accent={item.accent}
                     label={item.label}
                     pulse={item.id === streetId}
-                    eager
+                    eager={item.top + item.size > 0 && item.top < (chartH > 0 ? chartH : 100000) - PORTRAIT_FOOTER && item.left + item.size > 0 && (chartW <= 0 || item.left < chartW)}
                     onOpen={() => setDetailId(item.id)}
                   />
                 </div>

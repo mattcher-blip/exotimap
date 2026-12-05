@@ -19,6 +19,7 @@ import {
   pointAlong,
   PORTRAIT_BLEED_X,
   PORTRAIT_BLEED_Y,
+  PORTRAIT_FOOTER,
   PORTRAIT_SHELF_SIZE,
   streetRoute,
   type CladogramModel,
@@ -585,10 +586,22 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       const at = place(sphereOf(pinned.x, pinned.y, model));
       if (at.z > 0.02) {
         const tile = clamp(78 + camera.zoom * 7, 104, 148);
-        const stem = 28;
-        const box = { x: at.sx - tile / 2, y: at.sy - tile - stem, size: tile };
-        portraits.push({ id: pinned.id, sx: box.x, sy: box.y, size: tile, stem });
-        reserved.push(box);
+        let stem = 28;
+        let top = at.sy - tile - stem;
+        const footerTop = size.h - PORTRAIT_FOOTER;
+        if (top + tile > footerTop) {
+          const lifted = footerTop - tile;
+          const nextStem = at.sy - (lifted + tile);
+          if (nextStem >= 6 && nextStem <= 96) {
+            top = lifted;
+            stem = nextStem;
+          }
+        }
+        if (top + tile <= footerTop) {
+          const box = { x: at.sx - tile / 2, y: top, size: tile };
+          portraits.push({ id: pinned.id, sx: box.x, sy: box.y, size: tile, stem });
+          reserved.push(box);
+        }
       }
     }
     const shelf = PORTRAIT_SHELF_SIZE;
@@ -606,11 +619,11 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
             sx: item.sx,
             sy: item.sy,
             tier: species ? 0 : group ? 1 : 2,
-            sizes: species ? [shelf, 40, 32] : group ? [40, 32] : [32],
+            sizes: species ? [shelf, 40, 32, 24] : group ? [40, 32, 24] : [32, 24],
           },
         ];
       }),
-      { width: size.w, height: size.h, bleedX: PORTRAIT_BLEED_X, bleedY: PORTRAIT_BLEED_Y },
+      { width: size.w, height: size.h, bleedX: PORTRAIT_BLEED_X, bleedY: PORTRAIT_BLEED_Y, bottom: PORTRAIT_FOOTER },
       placed.map((label) => ({ x: label.sx - 12, y: label.sy, w: 24, h: label.span })),
       reserved,
     );
@@ -912,7 +925,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                     accent={pointColor(item.id, pathIds.has(item.id), streetMode)}
                     pulse={item.id === streetId}
                     label={`${portraitLabel}: ${displayName(record.name)}`}
-                    eager
+                    eager={item.sy + item.size > 0 && item.sy < size.h - PORTRAIT_FOOTER && item.sx + item.size > 0 && item.sx < size.w}
                     onOpen={() => onPortrait(item.id)}
                   />
                 </div>
