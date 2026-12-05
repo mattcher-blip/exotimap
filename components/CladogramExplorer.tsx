@@ -135,6 +135,10 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
+function portraitHits(a: { x: number; y: number; size: number }, b: { x: number; y: number; size: number }, pad = 6) {
+  return a.x < b.x + b.size + pad && b.x < a.x + a.size + pad && a.y < b.y + b.size + pad && b.y < a.y + a.size + pad;
+}
+
 function zoomAt(sx: number, sy: number, nextK: number, prev: View): View {
   const k = clamp(nextK, MIN_K, MAX_K);
   const wx = (sx - prev.x) / prev.k;
@@ -1369,27 +1373,35 @@ export function CladogramExplorer() {
   const onwardEdges = streetMode ? quietEdges.filter((edge) => onwardIds.has(edge.targetId)) : [];
   const backgroundEdges = streetMode ? quietEdges.filter((edge) => !onwardIds.has(edge.targetId)) : quietEdges;
   const orderedNodes = [...model.nodes].sort((a, b) => Number(a.tip) - Number(b.tip));
-  const treePortraits = orderedNodes.flatMap((node) => {
+  const portraitNodes = [...model.nodes].sort((a, b) => Number(b.tip) - Number(a.tip) || a.x - b.x);
+  const portraitSpots: { x: number; y: number; size: number }[] = [];
+  const chartW = sizeRef.current.w;
+  const treePortraits = portraitNodes.flatMap((node) => {
     const record = taxonById(node.id);
-    if (!record || record.remainder) return [];
+    if (!record || record.remainder || node.id === focusId || node.rank === "family") return [];
     const gap = model.leafGap * view.k;
-    const tipRoom = node.tip && gap >= 112;
+    const tipRoom = node.tip && gap >= 46;
     const branchRoom =
       !node.tip &&
-      node.id !== focusId &&
       visibleLabels.has(node.id) &&
-      view.k >= 0.5 &&
+      view.k >= 0.42 &&
       (record.rank === "subfamily" || record.rank === "genus" || record.rank === "clade");
     if (!tipRoom && !branchRoom) return [];
     const size =
       node.id === streetId && node.tip
         ? clamp(88 + view.k * 6, 104, 148)
         : node.tip
-          ? clamp(34 + view.k * 1.5, 34, 56)
+          ? clamp(30 + view.k * 2, 30, 52)
           : clamp(18 + view.k * 2, 18, 28);
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
-    const stem = node.tip ? 18 : 16;
+    const stem = node.tip ? 12 : 14;
+    const left = sx - size / 2;
+    const top = sy - size - stem;
+    if (top < 8 || (chartW > 0 && (left < 4 || left + size > chartW - 4))) return [];
+    const box = { x: left, y: top, size };
+    if (portraitSpots.some((spot) => portraitHits(box, spot))) return [];
+    portraitSpots.push(box);
     const accent = pointColor(node.id, pathIds.has(node.id), streetMode);
     return [
       {
@@ -1399,8 +1411,8 @@ export function CladogramExplorer() {
         stem,
         accent,
         label: `${t.cladogram.portrait}: ${displayName(node.name)}`,
-        left: sx - size / 2,
-        top: sy - size - stem,
+        left,
+        top,
       },
     ];
   });

@@ -47,6 +47,10 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
+function portraitHits(a: { x: number; y: number; size: number }, b: { x: number; y: number; size: number }, pad = 6) {
+  return a.x < b.x + b.size + pad && b.x < a.x + a.size + pad && a.y < b.y + b.size + pad && b.y < a.y + a.size + pad;
+}
+
 function sphereOf(x: number, y: number, model: CladogramModel): Sphere {
   const xSpan = Math.max(1, model.maxX - model.minX);
   const base = model.crownBaseY;
@@ -575,27 +579,37 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
 
   const portraits: { id: string; sx: number; sy: number; size: number; stem: number }[] = [];
   if (camera.zoom >= 0.92 || streetId) {
-    const spots: { sx: number; sy: number }[] = [];
-    const ranked = [...nodes].filter((item) => item.node.tip && !item.node.remainder);
-    const pinned = streetId ? model.nodes.find((node) => node.id === streetId && node.tip && !node.remainder) : undefined;
+    const spots: { x: number; y: number; size: number }[] = [];
+    const pinned = streetId ? model.nodes.find((node) => node.id === streetId && node.tip && !node.remainder && node.rank !== "family") : undefined;
     if (pinned) {
       const at = place(sphereOf(pinned.x, pinned.y, model));
       if (at.z > 0.02) {
         const tile = clamp(78 + camera.zoom * 7, 104, 148);
         const stem = 28;
-        portraits.push({ id: pinned.id, sx: at.sx - tile / 2, sy: at.sy - tile - stem, size: tile, stem });
-        spots.push({ sx: at.sx, sy: at.sy });
+        const box = { x: at.sx - tile / 2, y: at.sy - tile - stem, size: tile };
+        portraits.push({ id: pinned.id, sx: box.x, sy: box.y, size: tile, stem });
+        spots.push(box);
       }
     }
+    const ranked = [...nodes]
+      .filter((item) => item.node.tip && !item.node.remainder && item.node.rank !== "family" && item.node.id !== pinned?.id)
+      .sort((a, b) => a.sx - b.sx || a.sy - b.sy);
+    const preferred = clamp(24 + camera.zoom * 3.2, 26, 48);
     for (const item of ranked) {
-      if (portraits.some((itemPortrait) => itemPortrait.id === item.node.id)) continue;
-      const tile = clamp(22 + camera.zoom * 8, 22, 56);
-      const stem = Math.max(16, Math.min(78, item.sy - tile - 8));
-      const top = item.sy - tile - stem;
-      if (item.sx < 4 || item.sx > size.w - 4 || top < 4 || item.sy > size.h - 8 || item.sy < tile + 20) continue;
-      if (spots.some((spot) => Math.hypot(spot.sx - item.sx, spot.sy - item.sy) < tile + 36)) continue;
-      spots.push({ sx: item.sx, sy: item.sy });
-      portraits.push({ id: item.node.id, sx: item.sx - tile / 2, sy: top, size: tile, stem });
+      const room = item.sy - 6;
+      const stem = 10;
+      const tile = Math.min(preferred, room - stem);
+      if (tile < 24) continue;
+      const box = { x: item.sx - tile / 2, y: item.sy - tile - stem, size: tile };
+      if (box.x < 4 || box.x + tile > size.w - 4 || box.y < 4 || item.sy > size.h - 8) continue;
+      if (spots.some((spot) => portraitHits(box, spot))) continue;
+      const coversLabel = placed.some((label) => {
+        const column = { x: label.sx - 12, y: label.sy, size: Math.max(24, label.span) };
+        return box.x < column.x + 24 && column.x < box.x + tile && box.y < label.sy + label.span && label.sy < box.y + tile;
+      });
+      if (coversLabel) continue;
+      spots.push(box);
+      portraits.push({ id: item.node.id, sx: box.x, sy: box.y, size: tile, stem });
     }
   }
 
