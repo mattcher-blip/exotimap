@@ -316,7 +316,9 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
 
   useEffect(() => {
     if (rideRef.current || streetId || introRef.current !== 0 || size.w < 2 || size.h < 2 || adjustedRef.current) return;
-    const node = model.nodes.find((item) => item.rank === "family");
+    const node =
+      model.nodes.find((item) => item.id === selected && item.rank === "family") ??
+      model.nodes.find((item) => item.rank === "family");
     if (!node) return;
     if (introPlayed.current) {
       const target = openingCamera(sphereOf(node.x, node.y, model), size.w, size.h);
@@ -373,6 +375,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       setMarker(null);
       const from = cameraRef.current;
       const node =
+        modelRef.current.nodes.find((item) => item.id === selected && item.rank === "family") ??
         modelRef.current.nodes.find((item) => item.rank === "family") ??
         modelRef.current.nodes.find((item) => item.id === selected);
       const box = hostRef.current?.getBoundingClientRect();
@@ -581,16 +584,6 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
         const tile = clamp(78 + camera.zoom * 7, 104, 148);
         const stem = 28;
         portraits.push({ id: pinned.id, sx: at.sx - tile / 2, sy: at.sy - tile - stem, size: tile, stem });
-        spots.push({ sx: at.sx, sy: at.sy });
-      }
-    }
-    const focusNode = selected ? model.nodes.find((node) => node.id === selected && !node.tip && !node.remainder) : undefined;
-    if (focusNode) {
-      const at = place(sphereOf(focusNode.x, focusNode.y, model));
-      if (at.z > 0.02) {
-        const tile = clamp(76 + camera.zoom * 7, 100, 148);
-        const stem = 30;
-        portraits.push({ id: focusNode.id, sx: at.sx - tile / 2, sy: at.sy - tile - stem, size: tile, stem });
         spots.push({ sx: at.sx, sy: at.sy });
       }
     }

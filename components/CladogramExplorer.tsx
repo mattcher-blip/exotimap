@@ -875,22 +875,25 @@ export function CladogramExplorer() {
     else launchRide(id);
   }
 
-  function selectFamily(id: string) {
+  function playFamilyIntro(id: string) {
+    if (modeRef.current === "globe") {
+      globeRef.current?.intro(id);
+      return;
+    }
+    const { w, h } = sizeRef.current;
+    if (w > 0 && h > 0) playOpening(model, id, w, h);
+  }
+
+  function stageFamily(id: string) {
     keepSearchFrame.current = false;
+    pendingRide.current = null;
     cancelRide();
-    setFamilyOpen(false);
-    setSearchNotice(null);
-    setQuery("");
-    setSearchOpen(false);
-    setTab("overview");
     setStreetId(null);
     setSelected(null);
+    setDetailId(null);
+    setTab("overview");
     if (id === focusId && !loadingFamily) {
-      if (modeRef.current === "globe") globeRef.current?.lookAt(id, "overview");
-      else {
-        const { w, h } = sizeRef.current;
-        if (w > 0 && h > 0) animateTo(viewFrame(model, id, w, h));
-      }
+      playFamilyIntro(id);
       return;
     }
     if (modeRef.current === "globe") setGlobeTarget(id);
@@ -908,15 +911,21 @@ export function CladogramExplorer() {
     setLoadingFamily(id);
   }
 
+  function selectFamily(id: string) {
+    setFamilyOpen(false);
+    setSearchNotice(null);
+    setQuery("");
+    setSearchOpen(false);
+    stageFamily(id);
+  }
+
   function chooseHit(id: string, notice: string | null = null) {
     setSearchNotice(notice);
     setSearchOpen(false);
     const nextFocus = familyAncestor(id);
     if (nextFocus !== focusId) {
       setCollapsed(new Set());
-      keepSearchFrame.current = true;
-      pendingRide.current = id;
-      setFocusId(nextFocus);
+      stageFamily(nextFocus);
       return;
     }
     startRide(id);
@@ -946,8 +955,6 @@ export function CladogramExplorer() {
     for (const node of lineageOf(id)) {
       if (node.id !== id && next.delete(node.id)) opened = true;
     }
-    keepSearchFrame.current = true;
-    pendingRide.current = id;
     setCatalogVersion((version) => version + 1);
     setSearchNotice(null);
     setSearchOpen(false);
@@ -957,8 +964,11 @@ export function CladogramExplorer() {
     const nextFocus = familyAncestor(id);
     if (nextFocus !== focusId) {
       setCollapsed(next);
-      setFocusId(nextFocus);
+      stageFamily(nextFocus);
+      return;
     }
+    keepSearchFrame.current = true;
+    pendingRide.current = id;
   }
 
   function commitResolved(hit: ResolvedSpecies) {
@@ -1224,11 +1234,7 @@ export function CladogramExplorer() {
     const first = window.requestAnimationFrame(() => {
       second = window.requestAnimationFrame(() => {
         setLoadingFamily((current) => (current === family ? null : current));
-        if (modeRef.current === "globe") globeRef.current?.intro(family);
-        else {
-          const { w, h } = sizeRef.current;
-          if (w > 0 && h > 0) playOpening(model, family, w, h);
-        }
+        playFamilyIntro(family);
       });
     });
     return () => {
@@ -1368,22 +1374,19 @@ export function CladogramExplorer() {
     if (!record || record.remainder) return [];
     const gap = model.leafGap * view.k;
     const tipRoom = node.tip && gap >= 112;
-    const focusRoom = !node.tip && node.id === focusId;
     const branchRoom =
       !node.tip &&
-      !focusRoom &&
+      node.id !== focusId &&
       visibleLabels.has(node.id) &&
       view.k >= 0.5 &&
-      (record.rank === "family" || record.rank === "subfamily" || record.rank === "genus" || record.rank === "clade");
-    if (!tipRoom && !branchRoom && !focusRoom) return [];
+      (record.rank === "subfamily" || record.rank === "genus" || record.rank === "clade");
+    if (!tipRoom && !branchRoom) return [];
     const size =
       node.id === streetId && node.tip
         ? clamp(88 + view.k * 6, 104, 148)
         : node.tip
           ? clamp(34 + view.k * 1.5, 34, 56)
-          : node.id === focusId
-            ? clamp(30 + view.k * 3, 30, 46)
-            : clamp(18 + view.k * 2, 18, 28);
+          : clamp(18 + view.k * 2, 18, 28);
     const sx = node.x * view.k + view.x;
     const sy = node.y * view.k + view.y;
     const stem = node.tip ? 18 : 16;

@@ -15,7 +15,7 @@ export type Dictionary = {
   theme: string;
   light: string;
   dark: string;
-  nav: { main: string; home: string; cladogram: string; lexicon: string; grafting: string; sister: string; legal: string; impressum: string; privacy: string; skip: string };
+  nav: { main: string; home: string; cladogram: string; lexicon: string; grafting: string; sister: string; scan: string; legal: string; impressum: string; privacy: string; skip: string };
   footer: { about: string; sister: string };
   home: {
     eyebrow: string;
@@ -281,6 +281,7 @@ function de(): Dictionary {
       lexicon: "Lexikon",
       grafting: "Veredelung",
       sister: "FloraSpotter",
+      scan: "Scan",
       legal: "Rechtliches",
       impressum: "Impressum",
       privacy: "Datenschutz",
@@ -746,7 +747,7 @@ function en(): Dictionary {
     theme: "Appearance",
     light: "Light",
     dark: "Dark",
-    nav: { main: "Main", home: "Home", cladogram: "Cladogram", lexicon: "Lexicon", grafting: "Grafting", sister: "FloraSpotter", legal: "Legal", impressum: "Legal notice", privacy: "Privacy", skip: "Skip to content" },
+    nav: { main: "Main", home: "Home", cladogram: "Cladogram", lexicon: "Lexicon", grafting: "Grafting", sister: "FloraSpotter", scan: "Scan", legal: "Legal", impressum: "Legal notice", privacy: "Privacy", skip: "Skip to content" },
     footer: { about: `Information site of Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Sister project for discovering and mapping plants:" },
     home: {
       eyebrow: "Land plants · Myrtaceae · Time",
@@ -1088,7 +1089,7 @@ function pt(): Dictionary {
     theme: "Aparência",
     light: "Claro",
     dark: "Escuro",
-    nav: { main: "Principal", home: "Início", cladogram: "Cladograma", lexicon: "Léxico", grafting: "Enxertia", sister: "FloraSpotter", legal: "Informação legal", impressum: "Aviso legal", privacy: "Privacidade", skip: "Ir para o conteúdo" },
+    nav: { main: "Principal", home: "Início", cladogram: "Cladograma", lexicon: "Léxico", grafting: "Enxertia", sister: "FloraSpotter", scan: "Scan", legal: "Informação legal", impressum: "Aviso legal", privacy: "Privacidade", skip: "Ir para o conteúdo" },
     footer: { about: `Sítio informativo da Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Projeto irmão para descobrir e mapear plantas:" },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tempo",
@@ -1420,7 +1421,7 @@ function es(): Dictionary {
     theme: "Apariencia",
     light: "Claro",
     dark: "Oscuro",
-    nav: { main: "Principal", home: "Inicio", cladogram: "Cladograma", lexicon: "Léxico", grafting: "Injerto", sister: "FloraSpotter", legal: "Información legal", impressum: "Aviso legal", privacy: "Privacidad", skip: "Ir al contenido" },
+    nav: { main: "Principal", home: "Inicio", cladogram: "Cladograma", lexicon: "Léxico", grafting: "Injerto", sister: "FloraSpotter", scan: "Scan", legal: "Información legal", impressum: "Aviso legal", privacy: "Privacidad", skip: "Ir al contenido" },
     footer: { about: `Sitio informativo de Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Proyecto hermano para descubrir y cartografiar plantas:" },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tiempo",
@@ -1752,7 +1753,7 @@ function fr(): Dictionary {
     theme: "Apparence",
     light: "Clair",
     dark: "Sombre",
-    nav: { main: "Principal", home: "Accueil", cladogram: "Cladogramme", lexicon: "Lexique", grafting: "Greffe", sister: "FloraSpotter", legal: "Mentions", impressum: "Mentions légales", privacy: "Confidentialité", skip: "Aller au contenu" },
+    nav: { main: "Principal", home: "Accueil", cladogram: "Cladogramme", lexicon: "Lexique", grafting: "Greffe", sister: "FloraSpotter", scan: "Scan", legal: "Mentions", impressum: "Mentions légales", privacy: "Confidentialité", skip: "Aller au contenu" },
     footer: { about: `Site d’information d’Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Projet jumeau pour découvrir et cartographier les plantes :" },
     home: {
       eyebrow: "Plantes terrestres · Myrtaceae · Temps",
@@ -2084,7 +2085,7 @@ function it(): Dictionary {
     theme: "Aspetto",
     light: "Chiaro",
     dark: "Scuro",
-    nav: { main: "Principale", home: "Inizio", cladogram: "Cladogramma", lexicon: "Lessico", grafting: "Innesto", sister: "FloraSpotter", legal: "Note legali", impressum: "Note legali", privacy: "Privacy", skip: "Vai al contenuto" },
+    nav: { main: "Principale", home: "Inizio", cladogram: "Cladogramma", lexicon: "Lessico", grafting: "Innesto", sister: "FloraSpotter", scan: "Scan", legal: "Note legali", impressum: "Note legali", privacy: "Privacy", skip: "Vai al contenuto" },
     footer: { about: `Sito informativo di Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Progetto gemello per scoprire e mappare le piante:" },
     home: {
       eyebrow: "Piante terrestri · Myrtaceae · Tempo",

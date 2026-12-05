@@ -49,11 +49,12 @@ export function MobileNav() {
                 onClick={() => setScanOpen(true)}
                 aria-label={t.scan.open}
                 title={t.scan.open}
-                className="relative flex flex-1 items-center justify-center"
+                className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted transition-colors hover:text-ink"
               >
-                <span className="absolute -top-7 flex h-14 w-14 items-center justify-center rounded-full border-4 border-cream bg-forest text-paper shadow-lg transition-transform active:scale-95">
-                  <ScanIcon className="h-6 w-6" />
+                <span className="text-base leading-none text-[var(--chart-street)]" aria-hidden="true">
+                  <ScanIcon className="h-4 w-4" />
                 </span>
+                {t.nav.scan}
               </button>
             ) : (
               <Link
