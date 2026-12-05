@@ -38,6 +38,27 @@ type DossierSectionId =
   | "care";
 type DossierSection = { id: DossierSectionId; text: string };
 
+function floraSpotterMapUrl(name: string) {
+  const term = name.replace(/\s+/g, " ").trim();
+  if (term.length < 2) return "";
+  return `https://www.floraspotter.com/app?view=map&search=${encodeURIComponent(term)}`;
+}
+
+function FloraSpotterLink({ name, label }: { name: string; label: string }) {
+  const href = floraSpotterMapUrl(name);
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="mt-4 inline-flex rounded-full bg-forest px-4 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-forest-mid"
+    >
+      {label}
+    </a>
+  );
+}
+
 const portraitMemory = new Map<string, PortraitHit | null>();
 const portraitWaiters = new Map<string, Promise<PortraitHit | null>>();
 let portraitInflight = 0;
@@ -528,6 +549,7 @@ export function PlantDetailModal({
                 ) : null}
               </figure>
             ) : null}
+            <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} />
             {notice ? <p className="mt-4 text-sm text-gold">{notice}</p> : null}
             <div className="mt-5 space-y-4">
               {externalCards.length > 0 ? (
@@ -723,6 +745,7 @@ export function PlantDetailModal({
               </div>
             ) : null}
           </figure>
+          <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} />
           <div className="mt-5 space-y-4">
             {path.length > 1 ? (
               <section>

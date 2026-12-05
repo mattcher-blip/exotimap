@@ -76,7 +76,7 @@ export function HomeView() {
                   <p className="mt-1 line-clamp-2 text-xs leading-snug text-white/80">{tile.text}</p>
                 </span>
                 {tile.soon ? (
-                  <span className="absolute right-3 bottom-3 z-10 rounded-full border border-white/25 bg-black/55 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white/90">
+                  <span className="pointer-events-none absolute top-1/2 left-1/2 z-20 w-[145%] -translate-x-1/2 -translate-y-1/2 -rotate-12 bg-[var(--chart-street)] py-2 text-center text-sm font-extrabold tracking-[0.18em] text-white uppercase shadow-[0_12px_28px_rgba(0,0,0,0.45)] sm:text-base">
                     {t.home.tiles.comingSoon}
                   </span>
                 ) : null}
