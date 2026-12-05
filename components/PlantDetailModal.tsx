@@ -137,6 +137,7 @@ export function TaxonPortrait({
   stem = 0,
   pulse = false,
   direct = false,
+  eager = false,
 }: {
   taxon: TaxonRecord;
   size: number;
@@ -147,10 +148,11 @@ export function TaxonPortrait({
   stem?: number;
   pulse?: boolean;
   direct?: boolean;
+  eager?: boolean;
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const watchRef = useRef<IntersectionObserver | null>(null);
-  const [near, setNear] = useState(false);
+  const [near, setNear] = useState(eager);
   const [failed, setFailed] = useState(false);
   const [localBroken, setLocalBroken] = useState(false);
   const [step, setStep] = useState(0);

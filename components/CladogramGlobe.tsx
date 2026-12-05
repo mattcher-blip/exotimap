@@ -15,7 +15,11 @@ import {
   introClock,
   labelPriority,
   openingRide,
+  packPortraitRows,
   pointAlong,
+  PORTRAIT_BLEED_X,
+  PORTRAIT_BLEED_Y,
+  PORTRAIT_SHELF_SIZE,
   streetRoute,
   type CladogramModel,
   type Point,
@@ -46,15 +50,6 @@ const LON_SPAN = 2.5;
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
-
-function portraitHits(a: { x: number; y: number; size: number }, b: { x: number; y: number; size: number }, pad = 6) {
-  return a.x < b.x + b.size + pad && b.x < a.x + a.size + pad && a.y < b.y + b.size + pad && b.y < a.y + a.size + pad;
-}
-
-/** Bilder bleiben links und rechts montiert, bis sie weit aus dem Ausschnitt sind. */
-const PORTRAIT_BLEED_X = 640;
-const PORTRAIT_BLEED_Y = 280;
-const PORTRAIT_ROW_GAP = 8;
 
 function sphereOf(x: number, y: number, model: CladogramModel): Sphere {
   const xSpan = Math.max(1, model.maxX - model.minX);
@@ -584,7 +579,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
 
   const portraits: { id: string; sx: number; sy: number; size: number; stem: number }[] = [];
   if (camera.zoom >= 0.92 || streetId) {
-    const spots: { x: number; y: number; size: number }[] = [];
+    const reserved: { x: number; y: number; size: number }[] = [];
     const pinned = streetId ? model.nodes.find((node) => node.id === streetId && node.tip && !node.remainder && node.rank !== "family") : undefined;
     if (pinned) {
       const at = place(sphereOf(pinned.x, pinned.y, model));
@@ -593,31 +588,33 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
         const stem = 28;
         const box = { x: at.sx - tile / 2, y: at.sy - tile - stem, size: tile };
         portraits.push({ id: pinned.id, sx: box.x, sy: box.y, size: tile, stem });
-        spots.push(box);
+        reserved.push(box);
       }
     }
-    const ranked = [...nodes]
-      .filter((item) => item.node.tip && !item.node.remainder && item.node.rank !== "family" && item.node.id !== pinned?.id)
-      .sort((a, b) => a.sx - b.sx || a.sy - b.sy);
-    const preferred = clamp(24 + camera.zoom * 3.2, 26, 48);
-    ranked.forEach((item, index) => {
-      const lanes = index % 2 === 0 ? [0, 1] : [1, 0];
-      for (const lane of lanes) {
-        const shift = lane === 0 ? -Math.round(preferred * 0.14) : Math.round(preferred * 0.14);
-        const stem = 10 + lane * (preferred + PORTRAIT_ROW_GAP);
-        const tile = preferred;
-        const box = { x: item.sx - tile / 2 + shift, y: item.sy - tile - stem, size: tile };
-        if (box.x < -PORTRAIT_BLEED_X || box.x + tile > size.w + PORTRAIT_BLEED_X || box.y < -PORTRAIT_BLEED_Y || item.sy > size.h + PORTRAIT_BLEED_Y) continue;
-        if (spots.some((spot) => portraitHits(box, spot))) continue;
-        const coversLabel = placed.some((label) => {
-          return box.x < label.sx + 12 && label.sx - 12 < box.x + tile && box.y < label.sy + label.span && label.sy < box.y + tile;
-        });
-        if (coversLabel) continue;
-        spots.push(box);
-        portraits.push({ id: item.node.id, sx: box.x, sy: box.y, size: tile, stem });
-        return;
-      }
-    });
+    const shelf = PORTRAIT_SHELF_SIZE;
+    const packed = packPortraitRows(
+      nodes.flatMap((item) => {
+        const node = item.node;
+        if (node.remainder || node.rank === "family" || node.id === pinned?.id) return [];
+        const species = node.rank === "species";
+        const group = node.rank === "genus" || node.rank === "subgenus" || node.rank === "section" || node.rank === "subfamily";
+        const clade = node.rank === "clade";
+        if (!species && !group && !clade) return [];
+        return [
+          {
+            id: node.id,
+            sx: item.sx,
+            sy: item.sy,
+            tier: species ? 0 : group ? 1 : 2,
+            sizes: species ? [shelf, 40, 32] : group ? [40, 32] : [32],
+          },
+        ];
+      }),
+      { width: size.w, height: size.h, bleedX: PORTRAIT_BLEED_X, bleedY: PORTRAIT_BLEED_Y },
+      placed.map((label) => ({ x: label.sx - 12, y: label.sy, w: 24, h: label.span })),
+      reserved,
+    );
+    for (const item of packed) portraits.push({ id: item.id, sx: item.x, sy: item.y, size: item.size, stem: item.stem });
   }
 
   const markerPoint = marker ? place(marker) : null;
@@ -915,6 +912,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                     accent={pointColor(item.id, pathIds.has(item.id), streetMode)}
                     pulse={item.id === streetId}
                     label={`${portraitLabel}: ${displayName(record.name)}`}
+                    eager
                     onOpen={() => onPortrait(item.id)}
                   />
                 </div>

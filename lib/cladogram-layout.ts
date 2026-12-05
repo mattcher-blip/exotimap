@@ -532,6 +532,71 @@ export function fadeIn(value: number, start: number, end: number) {
   return t * t * (3 - 2 * t);
 }
 
+/** Gleicher Kachelmaßstab wie im Arten-Overlay, danach kleinere Stufen, wenn der Platz fehlt. */
+export const PORTRAIT_SHELF_SIZE = 52;
+export const PORTRAIT_BLEED_X = 1100;
+export const PORTRAIT_BLEED_Y = 420;
+
+type PackedBox = { x: number; y: number; size: number };
+type PackedLabel = { x: number; y: number; w: number; h: number };
+
+function packedHits(a: PackedBox, b: PackedBox, pad = 4) {
+  return a.x < b.x + b.size + pad && b.x < a.x + a.size + pad && a.y < b.y + b.size + pad && b.y < a.y + a.size + pad;
+}
+
+function portraitLane(id: string) {
+  let hash = 0;
+  for (let index = 0; index < id.length; index += 1) hash = (hash * 33 + id.charCodeAt(index)) >>> 0;
+  return hash % 2;
+}
+
+export type PackedPortrait = { id: string; x: number; y: number; size: number; stem: number };
+
+/**
+ * Vorschaubilder in zwei leicht versetzten Reihen.
+ * Jede Art behält ihre Reihe, solange die Kachel keine andere Kachel und keinen Namen schneidet.
+ */
+export function packPortraitRows(
+  items: { id: string; sx: number; sy: number; tier: number; sizes: number[] }[],
+  bounds: { width: number; height: number; bleedX: number; bleedY: number },
+  labels: PackedLabel[],
+  reserved: PackedBox[] = [],
+): PackedPortrait[] {
+  const spots = [...reserved];
+  const placed: PackedPortrait[] = [];
+  const ranked = [...items].sort((a, b) => a.tier - b.tier || a.sx - b.sx || a.sy - b.sy);
+  for (const item of ranked) {
+    const preferred = portraitLane(item.id);
+    const lanes = preferred === 0 ? [0, 1] : [1, 0];
+    const attempts: { size: number; lane: number; shift: number }[] = [];
+    for (const size of item.sizes) {
+      for (const lane of lanes) attempts.push({ size, lane, shift: lane === 0 ? -0.16 : 0.16 });
+    }
+    const small = item.sizes[item.sizes.length - 1] ?? PORTRAIT_SHELF_SIZE;
+    attempts.push({ size: small, lane: 0, shift: -0.62 }, { size: small, lane: 0, shift: 0.62 });
+    for (const attempt of attempts) {
+      const shift = Math.round(attempt.size * attempt.shift);
+      const stem = 8 + attempt.lane * (attempt.size + 8);
+      const box = {
+        x: item.sx - attempt.size / 2 + shift,
+        y: item.sy - attempt.size - stem,
+        size: attempt.size,
+      };
+      if (box.x < -bounds.bleedX || box.x + attempt.size > bounds.width + bounds.bleedX) continue;
+      if (box.y < -bounds.bleedY || item.sy > bounds.height + bounds.bleedY) continue;
+      if (spots.some((spot) => packedHits(box, spot))) continue;
+      const hitsLabel = labels.some(
+        (label) => box.x < label.x + label.w && label.x < box.x + box.size && box.y < label.y + label.h && label.y < box.y + box.size,
+      );
+      if (hitsLabel) continue;
+      spots.push(box);
+      placed.push({ id: item.id, x: box.x, y: box.y, size: attempt.size, stem });
+      break;
+    }
+  }
+  return placed;
+}
+
 export function wantsLabel(node: CladeNode, scale: number, highlighted = false) {
   const priority = labelPriority(node, highlighted);
   if (priority >= 84) return true;
