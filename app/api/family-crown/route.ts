@@ -1,9 +1,9 @@
-export const maxDuration = 20;
+export const maxDuration = 40;
 
 const BACKBONE = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c";
 const UA = "Exotimap/0.1 (cladogram family crown; https://www.exotimap.com)";
-const MAX_GENERA = 14;
-const SPECIES_PER_GENUS = 8;
+const MAX_GENERA = 28;
+const SPECIES_PER_GENUS = 6;
 
 type GbifTaxon = {
   key?: number;
@@ -120,7 +120,7 @@ export async function GET(request: Request) {
   const family = url.searchParams.get("family")?.trim() ?? "";
   if (!/^[A-Z][A-Za-z-]{2,40}$/.test(family)) return Response.json({ nodes: [] });
   const prefer = preferNames(url.searchParams.get("prefer") ?? "");
-  const cacheKey = `${family.toLowerCase()}|${prefer.map((item) => item.toLowerCase()).sort().join(",")}`;
+  const cacheKey = `v2|${family.toLowerCase()}|${prefer.map((item) => item.toLowerCase()).sort().join(",")}`;
   const cached = cache.get(cacheKey);
   if (cached) {
     return Response.json({ nodes: cached }, { headers: { "Cache-Control": "public, max-age=86400" } });
@@ -145,23 +145,21 @@ export async function GET(request: Request) {
   const groups = direct.filter((row) => row.rank === "SUBFAMILY" || row.rank === "TRIBE" || row.rank === "SUBTRIBE");
   let genera = direct.filter((row) => genusName(row));
   const nodes: CrownNode[] = [];
-  if (groups.length > 0 && genera.length === 0) {
-    const ranked = [...groups].sort((a, b) => (b.numDescendants ?? 0) - (a.numDescendants ?? 0)).slice(0, 8);
-    for (const group of ranked) {
-      const name = group.canonicalName?.trim() ?? "";
-      const groupKey = group.usageKey ?? group.key;
-      if (!name || !groupKey) continue;
-      nodes.push({
-        name,
-        rank: group.rank === "SUBFAMILY" ? "subfamily" : "clade",
-        parent: familyName,
-        usageKey: groupKey,
-      });
-      const nested = await childrenOf(groupKey, "GENUS");
-      for (const genus of nested) {
-        if (!genusName(genus)) continue;
-        genera.push({ ...genus, parentKey: groupKey });
-      }
+  const rankedGroups = [...groups].sort((a, b) => (b.numDescendants ?? 0) - (a.numDescendants ?? 0)).slice(0, 8);
+  for (const group of rankedGroups) {
+    const name = group.canonicalName?.trim() ?? "";
+    const groupKey = group.usageKey ?? group.key;
+    if (!name || !groupKey) continue;
+    nodes.push({
+      name,
+      rank: group.rank === "SUBFAMILY" ? "subfamily" : "clade",
+      parent: familyName,
+      usageKey: groupKey,
+    });
+    const nested = await childrenOf(groupKey, "GENUS");
+    for (const genus of nested) {
+      if (!genusName(genus)) continue;
+      genera.push({ ...genus, parentKey: groupKey });
     }
   }
   const groupByKey = new Map<number, string>();
@@ -173,7 +171,7 @@ export async function GET(request: Request) {
   }
   const wanted = new Set(prefer.map((item) => item.toLowerCase()));
   const picked = genera
-    .filter((row) => genusName(row) && ((row.numDescendants ?? 0) > 0 || wanted.has(genusName(row).toLowerCase())))
+    .filter((row) => genusName(row))
     .sort((a, b) => {
       const aPrefer = wanted.has(genusName(a).toLowerCase()) ? 1 : 0;
       const bPrefer = wanted.has(genusName(b).toLowerCase()) ? 1 : 0;
@@ -189,7 +187,13 @@ export async function GET(request: Request) {
     nodes.push({ name, rank: "genus", parent, usageKey });
   }
   const species = (await pool(picked, 6, speciesOf)).flat();
-  nodes.push(...species);
+  const seenSpecies = new Set<string>();
+  for (const node of species) {
+    const key = node.name.toLowerCase();
+    if (seenSpecies.has(key)) continue;
+    seenSpecies.add(key);
+    nodes.push(node);
+  }
   cache.set(cacheKey, nodes);
   return Response.json(
     { nodes },

@@ -1214,7 +1214,7 @@ export function CladogramExplorer() {
     const minDelay = new Promise((resolve) => window.setTimeout(resolve, 1400));
     const crown = Promise.race([
       crownRef.current,
-      new Promise<CrownNode[]>((resolve) => window.setTimeout(() => resolve([]), 12000)),
+      new Promise<CrownNode[]>((resolve) => window.setTimeout(() => resolve([]), 18000)),
     ]);
     void Promise.all([crown, minDelay]).then(([nodes]) => {
       if (cancelled) return;

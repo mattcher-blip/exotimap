@@ -399,6 +399,8 @@ export function PlantDetailModal({
   const taxon = (taxonId ? taxonById(taxonId) : undefined) ?? (named?.exact ? named.taxon ?? undefined : undefined);
   const [failed, setFailed] = useState(false);
   const [shot, setShot] = useState(0);
+  const [lexicon, setLexicon] = useState<LexiconExplanation | null>(null);
+  const [lexiconPending, setLexiconPending] = useState(false);
   const accent = taxon ? markColor(taxon.id) : null;
   const local = taxon ? taxonImage(taxon) : undefined;
   const portraitName = taxon?.name || lookupName;
@@ -408,6 +410,28 @@ export function PlantDetailModal({
     setFailed(false);
     setShot(0);
   }, [taxonId, lookupName]);
+  useEffect(() => {
+    const name = taxon?.name?.trim();
+    if (!name) return;
+    let cancel = false;
+    setLexicon(null);
+    setLexiconPending(true);
+    fetch(`/api/lexicon-lookup?q=${encodeURIComponent(name)}&locale=${encodeURIComponent(locale)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: LexiconExplanation | null) => {
+        if (cancel) return;
+        setLexicon(data && typeof data.definition === "string" ? data : null);
+      })
+      .catch(() => {
+        if (!cancel) setLexicon(null);
+      })
+      .finally(() => {
+        if (!cancel) setLexiconPending(false);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [taxon?.name, locale]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -548,7 +572,9 @@ export function PlantDetailModal({
     : undefined;
   const names = localName && localName !== taxon.name && localName !== common ? [localName] : [];
   const wiki = new Map(dossier.map((section) => [section.id, section.text]));
-  const description = wiki.get("morphology") ?? features;
+  const lexiconText = (value?: string) => (value && matchesLocale(value, locale) ? value : undefined);
+  const lexiconDefinition = lexiconText(lexicon?.definition);
+  const description = wiki.get("morphology") || features || lexiconDefinition;
   const fruitText = wiki.get("fruit") ?? fruit;
   const temperature = wiki.get("temperature") ?? (locale === "de" ? taxon.minTempC : undefined);
   const sectionTitle: Record<DossierSectionId, string> = {
@@ -569,6 +595,12 @@ export function PlantDetailModal({
   };
   const fields: { id: string; title: string; text?: string }[] = [
     { id: "description", title: sectionTitle.morphology, text: description },
+    { id: "placement", title: t.lexicon.sections.placement, text: lexiconText(lexicon?.context) },
+    {
+      id: "examples",
+      title: t.lexicon.sections.examples,
+      text: lexicon?.examples?.filter((item) => matchesLocale(item, locale)).join(" "),
+    },
     { id: "growth", title: t.panel.growth, text: growth },
     { id: "leaves", title: sectionTitle.leaves, text: wiki.get("leaves") },
     { id: "flowers", title: sectionTitle.flowers, text: wiki.get("flowers") },
@@ -592,20 +624,28 @@ export function PlantDetailModal({
     (wikiDistribution && matchesLocale(wikiDistribution, locale) ? wikiDistribution : undefined) ?? (locale === "de" ? taxon.origin : undefined),
   );
   const habit = brief(growth);
+  const lexiconDistribution = lexiconText(lexicon?.profile?.distribution);
+  const lexiconSize = lexiconText(lexicon?.profile?.size);
   const cards = [
-    family ? { label: t.lexicon.dossier.family, value: family.name } : null,
-    distribution ? { label: t.lexicon.dossier.distribution, value: distribution } : null,
-    habit ? { label: t.lexicon.dossier.size, value: habit } : null,
-  ].filter((card): card is { label: string; value: string } => Boolean(card));
-  const shots = local
-    ? [{ url: local, source: undefined as "Wikipedia" | "GBIF" | undefined }]
-    : failed
-      ? []
-      : remote?.images?.length
-        ? remote.images
-        : remote
-          ? [{ url: remote.url, source: remote.source }]
-          : [];
+    family ? { label: t.lexicon.dossier.family, value: family.name } : lexiconText(lexicon?.profile?.family) ? { label: t.lexicon.dossier.family, value: lexiconText(lexicon?.profile?.family) ?? "" } : null,
+    distribution ? { label: t.lexicon.dossier.distribution, value: distribution } : lexiconDistribution ? { label: t.lexicon.dossier.distribution, value: lexiconDistribution } : null,
+    habit ? { label: t.lexicon.dossier.size, value: habit } : lexiconSize ? { label: t.lexicon.dossier.size, value: lexiconSize } : null,
+    typeof lexicon?.profile?.acceptedSpecies === "number"
+      ? { label: t.lexicon.dossier.accepted, value: String(lexicon.profile.acceptedSpecies) }
+      : null,
+  ].filter((card): card is { label: string; value: string } => Boolean(card?.value));
+  const shots: { url: string; source?: "Wikipedia" | "GBIF" }[] = [];
+  const addShot = (url?: string | null, source?: "Wikipedia" | "GBIF") => {
+    if (!url || shots.some((item) => item.url === url)) return;
+    shots.push({ url, source });
+  };
+  if (local && !failed) addShot(local);
+  if (!local || failed) {
+    for (const image of remote?.images ?? []) addShot(image.url, image.source);
+    addShot(remote?.url, remote?.source);
+    for (const image of lexicon?.images ?? []) addShot(image.url);
+    addShot(lexicon?.imageUrl);
+  }
   const current = shots[Math.min(shot, Math.max(0, shots.length - 1))];
   const shownFields = fields.filter(
     (field) => field.text && matchesLocale(field.text, locale) && !(field.id === "growth" && field.text === description),
@@ -733,9 +773,17 @@ export function PlantDetailModal({
                 ))}
                 {dossier.length > 0 ? <p className="text-xs leading-relaxed text-muted">{t.panel.wikiSource}</p> : null}
               </div>
+            ) : lexiconPending ? (
+              <p className="border-t border-line pt-4 text-sm text-muted">{t.lexicon.analyzing}</p>
             ) : (
               <p className="border-t border-line pt-4 text-sm text-muted">{t.panel.empty}</p>
             )}
+            {lexicon?.species?.length ? (
+              <Section title={t.lexicon.dossier.species}>{lexicon.species.slice(0, 12).join(", ")}</Section>
+            ) : null}
+            {lexicon?.record?.vernacular?.length ? (
+              <Section title={t.panel.names}>{lexicon.record.vernacular.slice(0, 8).join(" · ")}</Section>
+            ) : null}
             {taxon.graftingNotes && locale === "de" ? <Section title={t.panel.graft}>{taxon.graftingNotes}</Section> : null}
             <p className="text-xs leading-relaxed text-muted">{t.panel.disclaimer}</p>
           </div>

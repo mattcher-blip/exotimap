@@ -555,7 +555,7 @@ function portraitLane(id: string) {
 export type PackedPortrait = { id: string; x: number; y: number; size: number; stem: number };
 
 /**
- * Vorschaubilder in zwei leicht versetzten Reihen.
+ * Vorschaubilder in versetzten Reihen, bei dichten Familien auch in weiteren Lagen.
  * Jede Art behält ihre Reihe, solange die Kachel keine andere Kachel und keinen Namen schneidet.
  */
 function placePacked(
@@ -604,10 +604,10 @@ export function packPortraitRows(
   const ranked = [...items].sort((a, b) => a.tier - b.tier || a.sx - b.sx || a.sy - b.sy);
   for (const item of ranked) {
     const preferred = portraitLane(item.id);
-    const lanes = preferred === 0 ? [0, 1] : [1, 0];
+    const lanes = [preferred, ...[0, 1, 2, 3].filter((lane) => lane !== preferred)];
     const attempts: { size: number; lane: number; shift: number }[] = [];
     for (const size of item.sizes) {
-      for (const lane of lanes) attempts.push({ size, lane, shift: lane === 0 ? -0.16 : 0.16 });
+      for (const lane of lanes) attempts.push({ size, lane, shift: lane === 0 ? -0.16 : lane === 1 ? 0.16 : 0 });
     }
     const small = item.sizes[item.sizes.length - 1] ?? 24;
     attempts.push({ size: small, lane: 0, shift: -0.62 }, { size: small, lane: 0, shift: 0.62 });
@@ -626,10 +626,10 @@ export function packPortraitRows(
   );
   for (const item of near) {
     const preferred = portraitLane(item.id);
-    const lanes = preferred === 0 ? [0, 1] : [1, 0];
+    const lanes = [preferred, ...[0, 1, 2, 3].filter((lane) => lane !== preferred)];
     const attempts: { size: number; lane: number; shift: number }[] = [];
     for (const size of [32, 24]) {
-      for (const lane of lanes) attempts.push({ size, lane, shift: lane === 0 ? -0.16 : 0.16 });
+      for (const lane of lanes) attempts.push({ size, lane, shift: lane === 0 ? -0.16 : lane === 1 ? 0.16 : 0 });
     }
     attempts.push({ size: 24, lane: 0, shift: -0.62 }, { size: 24, lane: 0, shift: 0.62 });
     for (const attempt of attempts) {

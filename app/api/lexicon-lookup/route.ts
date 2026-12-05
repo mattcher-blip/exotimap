@@ -512,6 +512,21 @@ async function askModel(query: string, locale: Locale, base: LexiconExplanation,
   return { reason: "Die Modellantwort enthielt keinen verwertbaren Text." };
 }
 
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const locale = url.searchParams.get("locale");
+  const query = clip(url.searchParams.get("q") ?? "", 80);
+  if (!locale || !isLocale(locale) || !query) return Response.json({ error: "invalid" }, { status: 400 });
+  const entry = findEntry(query, locale);
+  const base = explainLocally(query, locale);
+  try {
+    const enriched = await enrichLexicon(query, locale, base, entry);
+    return Response.json(enriched, { headers: { "Cache-Control": "public, max-age=3600" } });
+  } catch {
+    return Response.json({ error: "lookup" }, { status: 502 });
+  }
+}
+
 export async function POST(request: Request) {
   let body: { query?: unknown; locale?: unknown; id?: unknown };
   try {
