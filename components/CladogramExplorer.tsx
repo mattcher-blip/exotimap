@@ -139,6 +139,11 @@ function portraitHits(a: { x: number; y: number; size: number }, b: { x: number;
   return a.x < b.x + b.size + pad && b.x < a.x + a.size + pad && a.y < b.y + b.size + pad && b.y < a.y + a.size + pad;
 }
 
+/** Bilder bleiben links und rechts montiert, bis sie weit aus dem Ausschnitt sind. */
+const PORTRAIT_BLEED_X = 640;
+const PORTRAIT_BLEED_Y = 280;
+const PORTRAIT_ROW_GAP = 8;
+
 function zoomAt(sx: number, sy: number, nextK: number, prev: View): View {
   const k = clamp(nextK, MIN_K, MAX_K);
   const wx = (sx - prev.x) / prev.k;
@@ -1376,9 +1381,62 @@ export function CladogramExplorer() {
   const portraitNodes = [...model.nodes].sort((a, b) => Number(b.tip) - Number(a.tip) || a.x - b.x);
   const portraitSpots: { x: number; y: number; size: number }[] = [];
   const chartW = sizeRef.current.w;
-  const treePortraits = portraitNodes.flatMap((node) => {
+  const chartH = sizeRef.current.h;
+  const labelColumns = model.nodes.flatMap((node) => {
+    if (!visibleLabels.has(node.id)) return [];
+    const sx = node.x * view.k + view.x;
+    const sy = node.y * view.k + view.y;
+    return [{ x: sx - 12, y: sy, w: 24, h: 18 + displayName(node.name).length * 7.2 }];
+  });
+  const treePortraits: {
+    id: string;
+    record: NonNullable<ReturnType<typeof taxonById>>;
+    size: number;
+    stem: number;
+    accent: string;
+    label: string;
+    left: number;
+    top: number;
+  }[] = [];
+  const placeTreePortrait = (node: (typeof portraitNodes)[number], size: number, stem: number, shift: number) => {
     const record = taxonById(node.id);
-    if (!record || record.remainder || node.id === focusId || node.rank === "family") return [];
+    if (!record) return false;
+    const sx = node.x * view.k + view.x;
+    const sy = node.y * view.k + view.y;
+    const left = sx - size / 2 + shift;
+    const top = sy - size - stem;
+    if (top < -PORTRAIT_BLEED_Y || (chartH > 0 && sy > chartH + PORTRAIT_BLEED_Y)) return false;
+    if (chartW > 0 && (left < -PORTRAIT_BLEED_X || left + size > chartW + PORTRAIT_BLEED_X)) return false;
+    const box = { x: left, y: top, size };
+    if (portraitSpots.some((spot) => portraitHits(box, spot))) return false;
+    const coversLabel = labelColumns.some(
+      (label) => box.x < label.x + label.w && label.x < box.x + size && box.y < label.y + label.h && label.y < box.y + size,
+    );
+    if (coversLabel) return false;
+    portraitSpots.push(box);
+    treePortraits.push({
+      id: node.id,
+      record,
+      size,
+      stem,
+      accent: pointColor(node.id, pathIds.has(node.id), streetMode),
+      label: `${t.cladogram.portrait}: ${displayName(node.name)}`,
+      left,
+      top,
+    });
+    return true;
+  };
+  let pinnedId: string | undefined;
+  for (const node of portraitNodes) {
+    if (node.id !== streetId || !node.tip || node.remainder || node.rank === "family") continue;
+    const size = clamp(88 + view.k * 6, 104, 148);
+    if (placeTreePortrait(node, size, 28, 0)) pinnedId = node.id;
+    break;
+  }
+  const laneNodes = portraitNodes.filter((node) => node.id !== pinnedId);
+  laneNodes.forEach((node, index) => {
+    const record = taxonById(node.id);
+    if (!record || record.remainder || node.id === focusId || node.rank === "family") return;
     const gap = model.leafGap * view.k;
     const tipRoom = node.tip && gap >= 46;
     const branchRoom =
@@ -1386,35 +1444,14 @@ export function CladogramExplorer() {
       visibleLabels.has(node.id) &&
       view.k >= 0.42 &&
       (record.rank === "subfamily" || record.rank === "genus" || record.rank === "clade");
-    if (!tipRoom && !branchRoom) return [];
-    const size =
-      node.id === streetId && node.tip
-        ? clamp(88 + view.k * 6, 104, 148)
-        : node.tip
-          ? clamp(30 + view.k * 2, 30, 52)
-          : clamp(18 + view.k * 2, 18, 28);
-    const sx = node.x * view.k + view.x;
-    const sy = node.y * view.k + view.y;
-    const stem = node.tip ? 12 : 14;
-    const left = sx - size / 2;
-    const top = sy - size - stem;
-    if (top < 8 || (chartW > 0 && (left < 4 || left + size > chartW - 4))) return [];
-    const box = { x: left, y: top, size };
-    if (portraitSpots.some((spot) => portraitHits(box, spot))) return [];
-    portraitSpots.push(box);
-    const accent = pointColor(node.id, pathIds.has(node.id), streetMode);
-    return [
-      {
-        id: node.id,
-        record,
-        size,
-        stem,
-        accent,
-        label: `${t.cladogram.portrait}: ${displayName(node.name)}`,
-        left,
-        top,
-      },
-    ];
+    if (!tipRoom && !branchRoom) return;
+    const size = node.tip ? clamp(30 + view.k * 2, 30, 52) : clamp(18 + view.k * 2, 18, 28);
+    const lanes = index % 2 === 0 ? [0, 1] : [1, 0];
+    for (const lane of lanes) {
+      const shift = lane === 0 ? -Math.round(size * 0.14) : Math.round(size * 0.14);
+      const stem = (node.tip ? 12 : 14) + lane * (size + PORTRAIT_ROW_GAP);
+      if (placeTreePortrait(node, size, stem, shift)) return;
+    }
   });
   const counterFade = fadeIn(view.k, COUNTER_SCALE_IN, COUNTER_SCALE_FULL);
   const stroke = 1.35 / view.k;

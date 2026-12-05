@@ -44,7 +44,7 @@ let portraitInflight = 0;
 const portraitQueue: Array<() => void> = [];
 
 function pumpPortraits() {
-  while (portraitInflight < 3 && portraitQueue.length > 0) {
+  while (portraitInflight < 6 && portraitQueue.length > 0) {
     const job = portraitQueue.shift();
     if (job) job();
   }
@@ -152,31 +152,56 @@ export function TaxonPortrait({
   const watchRef = useRef<IntersectionObserver | null>(null);
   const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [localBroken, setLocalBroken] = useState(false);
+  const [step, setStep] = useState(0);
   const [shown, setShown] = useState(false);
   const color = accent ?? markColor(taxon.id) ?? "var(--line)";
   const local = taxonImage(taxon);
   const eligible = PORTRAIT_RANKS.has(taxon.rank);
-  const lookup = useTaxonPortrait(taxon.name, near && !local && eligible);
+  const lookup = useTaxonPortrait(taxon.name, near && eligible && (!local || localBroken));
   const remote = lookup.hit;
-  const src = local || (!failed ? remote?.url : undefined);
+  const urls: string[] = [];
+  if (local && !localBroken) urls.push(local);
+  if (remote) {
+    if (!urls.includes(remote.url)) urls.push(remote.url);
+    for (const image of remote.images) {
+      if (!urls.includes(image.url)) urls.push(image.url);
+    }
+  }
+  const seenTaxon = useRef(taxon.id);
+  if (seenTaxon.current !== taxon.id) {
+    seenTaxon.current = taxon.id;
+    if (step) setStep(0);
+    if (failed) setFailed(false);
+    if (localBroken) setLocalBroken(false);
+    if (shown) setShown(false);
+  }
+  const src = failed ? undefined : urls[step];
   const seenSrc = useRef(src);
   if (seenSrc.current !== src) {
     seenSrc.current = src;
     if (shown) setShown(false);
-    if (failed) setFailed(false);
   }
-  const pending = !local && eligible && near && !lookup.settled && !failed;
-  const visible = !failed && (Boolean(local) || Boolean(src) || pending);
+  const waitingRemote = eligible && near && (!local || localBroken) && !lookup.settled;
+  const pending = !failed && !src && waitingRemote;
+  const visible = !failed && (Boolean(src) || pending);
   const loading = pending || (Boolean(src) && !shown && !failed);
   function watch(node: HTMLElement | null) {
     watchRef.current?.disconnect();
     watchRef.current = null;
     if (!node) return;
+    let root: HTMLElement | null = node.parentElement;
+    while (root && root !== document.body) {
+      const style = getComputedStyle(root);
+      if (/(auto|scroll|hidden)/.test(style.overflowX) || /(auto|scroll|hidden)/.test(style.overflowY)) break;
+      root = root.parentElement;
+    }
+    if (root === document.body) root = null;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) setNear(true);
       },
-      { rootMargin: "160px" },
+      { root, rootMargin: "320px 720px" },
     );
     observer.observe(node);
     watchRef.current = observer;
@@ -241,8 +266,17 @@ export function TaxonPortrait({
               }}
               onLoad={() => setShown(true)}
               onError={() => {
-                setFailed(true);
                 setShown(false);
+                if (local && !localBroken && urls[step] === local) {
+                  setLocalBroken(true);
+                  setStep(0);
+                  return;
+                }
+                if (step + 1 < urls.length) {
+                  setStep((value) => value + 1);
+                  return;
+                }
+                setFailed(true);
               }}
             />
           ) : null}

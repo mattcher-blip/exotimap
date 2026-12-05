@@ -51,6 +51,11 @@ function portraitHits(a: { x: number; y: number; size: number }, b: { x: number;
   return a.x < b.x + b.size + pad && b.x < a.x + a.size + pad && a.y < b.y + b.size + pad && b.y < a.y + a.size + pad;
 }
 
+/** Bilder bleiben links und rechts montiert, bis sie weit aus dem Ausschnitt sind. */
+const PORTRAIT_BLEED_X = 640;
+const PORTRAIT_BLEED_Y = 280;
+const PORTRAIT_ROW_GAP = 8;
+
 function sphereOf(x: number, y: number, model: CladogramModel): Sphere {
   const xSpan = Math.max(1, model.maxX - model.minX);
   const base = model.crownBaseY;
@@ -547,7 +552,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   const nodes = size.w
     ? model.nodes
         .map((node) => ({ node, ...place(sphereOf(node.x, node.y, model)) }))
-        .filter((item) => item.z > 0.05 && item.sx > -280 && item.sx < size.w + 280 && item.sy > -280 && item.sy < size.h + 280)
+        .filter((item) => item.z > 0.05 && item.sx > -PORTRAIT_BLEED_X && item.sx < size.w + PORTRAIT_BLEED_X && item.sy > -PORTRAIT_BLEED_Y && item.sy < size.h + PORTRAIT_BLEED_Y)
         .sort((a, b) => a.z - b.z)
     : [];
 
@@ -595,22 +600,24 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       .filter((item) => item.node.tip && !item.node.remainder && item.node.rank !== "family" && item.node.id !== pinned?.id)
       .sort((a, b) => a.sx - b.sx || a.sy - b.sy);
     const preferred = clamp(24 + camera.zoom * 3.2, 26, 48);
-    for (const item of ranked) {
-      const room = item.sy - 6;
-      const stem = 10;
-      const tile = Math.min(preferred, room - stem);
-      if (tile < 24) continue;
-      const box = { x: item.sx - tile / 2, y: item.sy - tile - stem, size: tile };
-      if (box.x < 4 || box.x + tile > size.w - 4 || box.y < 4 || item.sy > size.h - 8) continue;
-      if (spots.some((spot) => portraitHits(box, spot))) continue;
-      const coversLabel = placed.some((label) => {
-        const column = { x: label.sx - 12, y: label.sy, size: Math.max(24, label.span) };
-        return box.x < column.x + 24 && column.x < box.x + tile && box.y < label.sy + label.span && label.sy < box.y + tile;
-      });
-      if (coversLabel) continue;
-      spots.push(box);
-      portraits.push({ id: item.node.id, sx: box.x, sy: box.y, size: tile, stem });
-    }
+    ranked.forEach((item, index) => {
+      const lanes = index % 2 === 0 ? [0, 1] : [1, 0];
+      for (const lane of lanes) {
+        const shift = lane === 0 ? -Math.round(preferred * 0.14) : Math.round(preferred * 0.14);
+        const stem = 10 + lane * (preferred + PORTRAIT_ROW_GAP);
+        const tile = preferred;
+        const box = { x: item.sx - tile / 2 + shift, y: item.sy - tile - stem, size: tile };
+        if (box.x < -PORTRAIT_BLEED_X || box.x + tile > size.w + PORTRAIT_BLEED_X || box.y < -PORTRAIT_BLEED_Y || item.sy > size.h + PORTRAIT_BLEED_Y) continue;
+        if (spots.some((spot) => portraitHits(box, spot))) continue;
+        const coversLabel = placed.some((label) => {
+          return box.x < label.sx + 12 && label.sx - 12 < box.x + tile && box.y < label.sy + label.span && label.sy < box.y + tile;
+        });
+        if (coversLabel) continue;
+        spots.push(box);
+        portraits.push({ id: item.node.id, sx: box.x, sy: box.y, size: tile, stem });
+        return;
+      }
+    });
   }
 
   const markerPoint = marker ? place(marker) : null;
