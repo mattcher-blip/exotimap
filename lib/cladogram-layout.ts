@@ -605,6 +605,7 @@ export function packPortraitRows(
   bounds: { width: number; height: number; bleedX: number; bleedY: number; bottom?: number },
   labels: PackedLabel[],
   reserved: PackedBox[] = [],
+  relaxLabels = true,
 ): PackedPortrait[] {
   const limit = { ...bounds, bottom: bounds.bottom ?? 0 };
   const spots = [...reserved];
@@ -634,9 +635,11 @@ export function packPortraitRows(
   }
   const seen = new Set(placed.map((item) => item.id));
   const footerTop = limit.height - limit.bottom;
-  const near = ranked.filter(
-    (item) => !seen.has(item.id) && item.sx >= -24 && item.sx <= limit.width + 24 && item.sy >= 0 && item.sy <= footerTop + 8,
-  );
+  const near = relaxLabels
+    ? ranked.filter(
+        (item) => !seen.has(item.id) && item.sx >= -24 && item.sx <= limit.width + 24 && item.sy >= 0 && item.sy <= footerTop + 8,
+      )
+    : [];
   for (const item of near) {
     const preferred = portraitLane(item.id);
     const lanes = [preferred, ...[0, 1, 2, 3].filter((lane) => lane !== preferred)];

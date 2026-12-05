@@ -1393,7 +1393,7 @@ export function CladogramExplorer() {
     left: number;
     top: number;
   }[] = [];
-  if (view.k >= 0.34) {
+  if (view.k >= 0.2) {
     const reserved: { x: number; y: number; size: number }[] = [];
     const pinned = streetId ? model.nodes.find((node) => node.id === streetId && node.tip && !node.remainder && node.rank !== "family") : undefined;
     if (pinned) {
@@ -1426,7 +1426,8 @@ export function CladogramExplorer() {
         });
       }
     }
-    const shelf = PORTRAIT_SHELF_SIZE;
+    const opened = view.k >= 0.34;
+    const shelf = opened ? PORTRAIT_SHELF_SIZE : 36;
     const packed = packPortraitRows(
       model.nodes.flatMap((node) => {
         if (node.remainder || node.rank === "family" || node.id === pinned?.id) return [];
@@ -1440,7 +1441,7 @@ export function CladogramExplorer() {
             sx: node.x * view.k + view.x,
             sy: node.y * view.k + view.y,
             tier: species ? 0 : group ? 1 : 2,
-            sizes: species ? [shelf, 40, 32, 24, 18] : group ? [40, 32, 24, 18] : [32, 24, 18],
+            sizes: species ? (opened ? [shelf, 40, 32, 24, 18] : [shelf, 32, 24, 18]) : group ? (opened ? [40, 32, 24, 18] : [32, 24, 18]) : [32, 24, 18],
           },
         ];
       }),
@@ -1453,6 +1454,7 @@ export function CladogramExplorer() {
       },
       labelColumns,
       reserved,
+      opened,
     );
     for (const item of packed) {
       const record = taxonById(item.id);
