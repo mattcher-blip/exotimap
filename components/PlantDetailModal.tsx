@@ -432,27 +432,44 @@ export function PlantDetailModal({
     setShot(0);
   }, [taxonId, lookupName]);
   useEffect(() => {
-    const name = taxon?.name?.trim();
-    if (!name) return;
+    const plant = taxon;
+    const name = plant?.name?.trim();
+    if (!plant || !name) return;
     let cancel = false;
     setLexicon(null);
     setLexiconPending(true);
-    fetch(`/api/lexicon-lookup?q=${encodeURIComponent(name)}&locale=${encodeURIComponent(locale)}`)
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: LexiconExplanation | null) => {
+    const apply = (data: LexiconExplanation | null) => {
+      if (!cancel) setLexicon(data && typeof data.definition === "string" ? data : null);
+    };
+    const loadFacts = () =>
+      fetch(`/api/lexicon-lookup?q=${encodeURIComponent(name)}&locale=${encodeURIComponent(locale)}`)
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: LexiconExplanation | null) => apply(data))
+        .catch(() => apply(null));
+    const id = plant.id.length <= 40 ? plant.id : undefined;
+    void (async () => {
+      try {
+        const response = await fetch("/api/lexicon-lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: name, locale, id }),
+        });
         if (cancel) return;
-        setLexicon(data && typeof data.definition === "string" ? data : null);
-      })
-      .catch(() => {
-        if (!cancel) setLexicon(null);
-      })
-      .finally(() => {
+        if (response.ok) {
+          apply((await response.json()) as LexiconExplanation);
+          return;
+        }
+        await loadFacts();
+      } catch {
+        if (!cancel) await loadFacts();
+      } finally {
         if (!cancel) setLexiconPending(false);
-      });
+      }
+    })();
     return () => {
       cancel = true;
     };
-  }, [taxon?.name, locale]);
+  }, [locale, taxon?.id, taxon?.name]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
