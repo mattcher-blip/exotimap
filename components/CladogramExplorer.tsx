@@ -969,6 +969,7 @@ export function CladogramExplorer() {
     if (nextFocus !== focusId) {
       setCollapsed(new Set());
       stageFamily(nextFocus);
+      pendingRide.current = id;
       return;
     }
     startRide(id);

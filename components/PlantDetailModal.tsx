@@ -8,7 +8,6 @@ import { markColor } from "@/lib/familyColor";
 import { resolveTaxonQuery } from "@/lib/cladogramData";
 import type { LexiconExplanation } from "@/lib/lexiconCatalog";
 import { matchesLocale } from "@/lib/proseLanguage";
-import { fill } from "@/lib/i18n";
 import { synonymsOfAccepted } from "@/lib/taxonSynonyms";
 import {
   commonName,
@@ -889,6 +888,7 @@ export function PlantDetailModal({
     ? taxon.commonNames?.[locale as UiLang]
     : undefined;
   const names = localName && localName !== taxon.name && localName !== common ? [localName] : [];
+  const listedSynonyms = [...new Set([...(taxon.synonyms ?? []), ...synonymsOfAccepted(taxon.name)])];
   const wiki = new Map(dossier.map((section) => [section.id, section.text]));
   const lexiconText = (value?: string) => (value && matchesLocale(value, locale) ? value : undefined);
   const lexiconDefinition = lexiconText(lexicon?.definition);
@@ -1022,15 +1022,18 @@ export function PlantDetailModal({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
           <div className="space-y-4">
-            {synonymsOfAccepted(taxon.name).map((row) => (
-              <p
-                key={row.synonym}
-                role="status"
-                className="rounded-2xl border border-[#d3e4ae] bg-[#f4f8e8] px-3 py-2.5 text-sm leading-relaxed text-[#1d3b2c]"
-              >
-                {fill(t.cladogram.synonymHit, { query: row.synonym, name: taxon.name })}
-              </p>
-            ))}
+            {listedSynonyms.length > 0 ? (
+              <section>
+                <h3 className="text-xs font-semibold tracking-[0.12em] text-[#0c5c38] uppercase">{t.panel.synonyms}</h3>
+                <ul className="mt-2 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
+                  {listedSynonyms.map((name) => (
+                    <li key={name} className="rounded-full border border-[#c5e0d0] bg-white px-2.5 py-1 text-xs text-[#1d3b2c] italic">
+                      {name}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
             {path.length > 1 ? (
               <section>
                 <h3 className="text-xs font-semibold tracking-[0.12em] text-[#0c5c38] uppercase">{t.cladogram.taxonomy}</h3>
@@ -1097,9 +1100,6 @@ export function PlantDetailModal({
               </Section>
             ) : null}
             {names.length > 0 ? <Section title={t.panel.names}>{names.join(" · ")}</Section> : null}
-            {taxon.synonyms && taxon.synonyms.length > 0 ? (
-              <Section title={t.panel.synonyms}>{taxon.synonyms.join(", ")}</Section>
-            ) : null}
             {taxon.mya > 0 ? <p className="text-sm text-[#3d5c4c]">{t.panel.age.replace("{n}", String(taxon.mya))}</p> : null}
             {plantAnalysis.map((section) => (
               <Section key={section.id} title={section.title}>

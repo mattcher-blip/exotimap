@@ -5,7 +5,7 @@
 
 import { attachFamilyFans } from "@/lib/familyFans";
 import { EXTRA_NODES, FAMILY_REPARENT } from "@/lib/plantFamilies";
-import { exactSynonym, foldTaxonName, TAXON_SYNONYMS } from "@/lib/taxonSynonyms";
+import { acceptedNamesMatchingSynonym, exactSynonym, foldTaxonName } from "@/lib/taxonSynonyms";
 
 export type TaxonRank =
   | "clade"
@@ -2612,15 +2612,11 @@ export function searchTaxa(query: string, limit = 8) {
     })
     .filter((entry): entry is { taxon: TaxonRecord; rank: number } => entry !== null);
   const seen = new Set(found.map((entry) => entry.taxon.id));
-  const folded = foldTaxonName(query);
-  if (folded.length >= 3) {
-    for (const row of TAXON_SYNONYMS) {
-      if (!foldTaxonName(row.synonym).includes(folded)) continue;
-      const taxon = taxonByFoldedName(row.accepted);
-      if (!taxon || seen.has(taxon.id)) continue;
-      seen.add(taxon.id);
-      found.push({ taxon, rank: 0 });
-    }
+  for (const acceptedName of acceptedNamesMatchingSynonym(query)) {
+    const taxon = taxonByFoldedName(acceptedName);
+    if (!taxon || seen.has(taxon.id)) continue;
+    seen.add(taxon.id);
+    found.push({ taxon, rank: 0 });
   }
   return found
     .sort((a, b) => a.rank - b.rank || a.taxon.name.localeCompare(b.taxon.name, "de"))
