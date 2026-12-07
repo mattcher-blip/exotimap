@@ -75,15 +75,19 @@ export function HomeView() {
                   <img
                     src={tile.blend}
                     alt=""
-                    className="absolute inset-0 h-full w-full object-cover object-[72%_center] opacity-70 mix-blend-overlay transition duration-700 group-hover:scale-[1.04]"
+                    className="absolute inset-0 h-full w-full object-cover object-[78%_center] transition duration-700 group-hover:scale-[1.04]"
                     style={{
-                      maskImage: "radial-gradient(120% 95% at 74% 58%, #000 18%, transparent 76%)",
-                      WebkitMaskImage: "radial-gradient(120% 95% at 74% 58%, #000 18%, transparent 76%)",
+                      maskImage: "linear-gradient(90deg, transparent 0%, transparent 16%, rgba(0,0,0,0.28) 34%, rgba(0,0,0,0.72) 48%, #000 62%, #000 100%)",
+                      WebkitMaskImage: "linear-gradient(90deg, transparent 0%, transparent 16%, rgba(0,0,0,0.28) 34%, rgba(0,0,0,0.72) 48%, #000 62%, #000 100%)",
                     }}
                   />
                 ) : null}
                 <span
-                  className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,9,0.86)_0%,rgba(7,11,9,0.42)_28%,rgba(7,11,9,0.12)_52%,transparent_70%)]"
+                  className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,9,0.9)_0%,rgba(7,11,9,0.55)_32%,transparent_64%)]"
+                  style={{
+                    maskImage: "linear-gradient(90deg, #000 0%, #000 28%, transparent 52%)",
+                    WebkitMaskImage: "linear-gradient(90deg, #000 0%, #000 28%, transparent 52%)",
+                  }}
                   aria-hidden="true"
                 />
                 <span className="relative z-10 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
