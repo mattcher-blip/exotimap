@@ -19,7 +19,7 @@ export function HomeView() {
     {
       href: "/lexikon",
       external: false,
-      image: "/tiles/tile-lexicon.jpg",
+      image: "/tiles/tile-lexicon-botany.jpg",
       lead: t.home.tiles.lexiconLead,
       accent: t.home.tiles.lexiconAccent,
       accentClass: "text-forest",
