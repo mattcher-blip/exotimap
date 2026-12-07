@@ -159,6 +159,7 @@ export type Dictionary = {
     searchPlaceholder: string;
     noHit: string;
     nearestHit: string;
+    synonymHit: string;
     resolving: string;
     missingFamily: string;
     moreSpecies: string;
@@ -598,6 +599,7 @@ function de(): Dictionary {
       searchPlaceholder: "Familie, Gattung oder Artname suchen …",
       noHit: "Kein Treffer im Beispielkladogramm.",
       nearestHit: "Nächster Treffer: {name}",
+      synonymHit: "{query} ist ein Synonym von {name}.",
       resolving: "Taxonomie wird gesucht …",
       missingFamily: "Die Familie {name} kommt in diesem Kladogramm nicht vor.",
       moreSpecies: "Weitere {n} Arten laden",
@@ -1158,6 +1160,7 @@ function en(): Dictionary {
       searchPlaceholder: "Search for a family, genus or species …",
       noHit: "No match in this sample cladogram.",
       nearestHit: "Nearest match: {name}",
+      synonymHit: "{query} is a synonym of {name}.",
       resolving: "Looking up the taxonomy …",
       missingFamily: "The family {name} is not in this cladogram.",
       moreSpecies: "Load {n} more species",
@@ -1607,6 +1610,7 @@ function pt(): Dictionary {
       searchPlaceholder: "Procurar família, género ou espécie …",
       noHit: "Nenhuma correspondência neste cladograma de exemplo.",
       nearestHit: "Correspondência mais próxima: {name}",
+      synonymHit: "{query} é um sinónimo de {name}.",
       resolving: "A procurar a taxonomia …",
       missingFamily: "A família {name} não faz parte deste cladograma.",
       moreSpecies: "Carregar mais {n} espécies",
@@ -2056,6 +2060,7 @@ function es(): Dictionary {
       searchPlaceholder: "Buscar familia, género o especie …",
       noHit: "Ninguna coincidencia en este cladograma de ejemplo.",
       nearestHit: "Coincidencia más próxima: {name}",
+      synonymHit: "{query} es un sinónimo de {name}.",
       resolving: "Buscando la taxonomía …",
       missingFamily: "La familia {name} no está en este cladograma.",
       moreSpecies: "Cargar {n} especies más",
@@ -2505,6 +2510,7 @@ function fr(): Dictionary {
       searchPlaceholder: "Chercher une famille, un genre ou une espèce …",
       noHit: "Aucun résultat dans ce cladogramme d’exemple.",
       nearestHit: "Correspondance la plus proche : {name}",
+      synonymHit: "{query} est un synonyme de {name}.",
       resolving: "Recherche de la taxonomie …",
       missingFamily: "La famille {name} ne figure pas dans ce cladogramme.",
       moreSpecies: "Charger {n} espèces de plus",
@@ -2954,6 +2960,7 @@ function it(): Dictionary {
       searchPlaceholder: "Cerca famiglia, genere o specie …",
       noHit: "Nessun risultato in questo cladogramma di esempio.",
       nearestHit: "Corrispondenza più vicina: {name}",
+      synonymHit: "{query} è un sinonimo di {name}.",
       resolving: "Ricerca della tassonomia …",
       missingFamily: "La famiglia {name} non è presente in questo cladogramma.",
       moreSpecies: "Carica altre {n} specie",

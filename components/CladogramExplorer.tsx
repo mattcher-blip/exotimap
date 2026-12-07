@@ -27,6 +27,7 @@ import {
   type UiLang,
 } from "@/lib/cladogramData";
 import { binomialPrefix } from "@/lib/taxonResolve";
+import { synonymHint } from "@/lib/taxonSynonyms";
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
   descendantIds,
@@ -443,7 +444,8 @@ export function CladogramExplorer() {
     if (!name) return;
     const match = resolveTaxonQuery(name);
     if (match.exact && match.taxon) {
-      chooseHit(match.taxon.id);
+      const link = synonymHint(name, match.taxon.name);
+      chooseHit(match.taxon.id, link ? fill(t.cladogram.synonymHit, { query: link.synonym, name: match.taxon.name }) : null);
       return;
     }
     const prefix = binomialPrefix(name);
@@ -1053,7 +1055,8 @@ export function CladogramExplorer() {
     if (!clean) return;
     const match = resolveTaxonQuery(clean);
     if (match.exact && match.taxon) {
-      chooseHit(match.taxon.id);
+      const link = synonymHint(clean, match.taxon.name);
+      chooseHit(match.taxon.id, link ? fill(t.cladogram.synonymHit, { query: link.synonym, name: match.taxon.name }) : null);
       return;
     }
     const prefix = binomialPrefix(clean);
@@ -1586,7 +1589,9 @@ export function CladogramExplorer() {
                   role="listbox"
                   className="surface absolute top-[calc(100%+0.4rem)] z-40 max-h-72 w-full overflow-auto rounded-2xl p-1"
                 >
-                  {results.map((taxon, index) => (
+                  {results.map((taxon, index) => {
+                    const link = synonymHint(query, taxon.name);
+                    return (
                     <li key={taxon.id} role="presentation">
                       <button
                         type="button"
@@ -1594,7 +1599,7 @@ export function CladogramExplorer() {
                         aria-selected={index === activeHit}
                         onMouseDown={(event) => event.preventDefault()}
                         onMouseEnter={() => setActiveHit(index)}
-                        onClick={() => chooseHit(taxon.id)}
+                        onClick={() => chooseHit(taxon.id, link ? fill(t.cladogram.synonymHit, { query: link.synonym, name: taxon.name }) : null)}
                         className={`flex w-full flex-col rounded-xl px-3 py-2 text-left ${
                           index === activeHit ? "bg-sage" : "hover:bg-sage/70"
                         }`}
@@ -1602,12 +1607,19 @@ export function CladogramExplorer() {
                         <span className={`text-sm text-forest ${italicName(taxon.rank) ? "italic" : ""}`}>
                           {taxon.name}
                         </span>
-                        <span className="text-xs text-muted">
-                          {commonName(taxon, locale) !== taxon.name ? commonName(taxon, locale) : (taxon.cladeLabel ?? t.ranks[taxon.rank] ?? taxon.rank)}
-                        </span>
+                        {link ? (
+                          <span className="text-xs leading-snug text-ink">
+                            {fill(t.cladogram.synonymHit, { query: link.synonym, name: taxon.name })}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted">
+                            {commonName(taxon, locale) !== taxon.name ? commonName(taxon, locale) : (taxon.cladeLabel ?? t.ranks[taxon.rank] ?? taxon.rank)}
+                          </span>
+                        )}
                       </button>
                     </li>
-                  ))}
+                    );
+                  })}
                   {liveVisible.map((hit, index) => {
                     const option = results.length + index;
                     return (

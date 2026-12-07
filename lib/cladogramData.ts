@@ -5,6 +5,7 @@
 
 import { attachFamilyFans } from "@/lib/familyFans";
 import { EXTRA_NODES, FAMILY_REPARENT } from "@/lib/plantFamilies";
+import { exactSynonym, foldTaxonName, TAXON_SYNONYMS } from "@/lib/taxonSynonyms";
 
 export type TaxonRank =
   | "clade"
@@ -2553,7 +2554,18 @@ function editDistance(left: string, right: string) {
   return grid[left.length][right.length];
 }
 
+function taxonByFoldedName(name: string) {
+  const needle = foldTaxonName(name);
+  if (!needle) return null;
+  return taxaCatalog().find((taxon) => !taxon.remainder && !taxon.shelf && foldTaxonName(taxon.name) === needle) ?? null;
+}
+
 export function resolveTaxonQuery(query: string): { taxon: TaxonRecord | null; exact: boolean } {
+  const alias = exactSynonym(query);
+  if (alias) {
+    const accepted = taxonByFoldedName(alias.accepted);
+    if (accepted) return { taxon: accepted, exact: true };
+  }
   const needle = query.trim().toLowerCase();
   if (!needle) return { taxon: null, exact: false };
   const hits = searchTaxa(query, 12);
@@ -2582,7 +2594,7 @@ export function resolveTaxonQuery(query: string): { taxon: TaxonRecord | null; e
 export function searchTaxa(query: string, limit = 8) {
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
-  return taxaCatalog()
+  const found = taxaCatalog()
     .map((taxon) => {
       const fields = [
         taxon.name,
@@ -2598,7 +2610,19 @@ export function searchTaxa(query: string, limit = 8) {
       const rank = fields.some((field) => field.toLowerCase().startsWith(needle)) ? 0 : 1;
       return { taxon, rank };
     })
-    .filter((entry): entry is { taxon: TaxonRecord; rank: number } => entry !== null)
+    .filter((entry): entry is { taxon: TaxonRecord; rank: number } => entry !== null);
+  const seen = new Set(found.map((entry) => entry.taxon.id));
+  const folded = foldTaxonName(query);
+  if (folded.length >= 3) {
+    for (const row of TAXON_SYNONYMS) {
+      if (!foldTaxonName(row.synonym).includes(folded)) continue;
+      const taxon = taxonByFoldedName(row.accepted);
+      if (!taxon || seen.has(taxon.id)) continue;
+      seen.add(taxon.id);
+      found.push({ taxon, rank: 0 });
+    }
+  }
+  return found
     .sort((a, b) => a.rank - b.rank || a.taxon.name.localeCompare(b.taxon.name, "de"))
     .slice(0, limit)
     .map((entry) => entry.taxon);

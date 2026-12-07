@@ -8,6 +8,8 @@ import { markColor } from "@/lib/familyColor";
 import { resolveTaxonQuery } from "@/lib/cladogramData";
 import type { LexiconExplanation } from "@/lib/lexiconCatalog";
 import { matchesLocale } from "@/lib/proseLanguage";
+import { fill } from "@/lib/i18n";
+import { synonymsOfAccepted } from "@/lib/taxonSynonyms";
 import {
   commonName,
   italicName,
@@ -1020,6 +1022,15 @@ export function PlantDetailModal({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
           <div className="space-y-4">
+            {synonymsOfAccepted(taxon.name).map((row) => (
+              <p
+                key={row.synonym}
+                role="status"
+                className="rounded-2xl border border-[#d3e4ae] bg-[#f4f8e8] px-3 py-2.5 text-sm leading-relaxed text-[#1d3b2c]"
+              >
+                {fill(t.cladogram.synonymHit, { query: row.synonym, name: taxon.name })}
+              </p>
+            ))}
             {path.length > 1 ? (
               <section>
                 <h3 className="text-xs font-semibold tracking-[0.12em] text-[#0c5c38] uppercase">{t.cladogram.taxonomy}</h3>
