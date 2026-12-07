@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MobileNav } from "@/components/MobileNav";
 import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
@@ -49,6 +49,7 @@ import {
   type CladogramModel,
   type Point,
 } from "@/lib/cladogram-layout";
+import { CladogramGuide, cladogramGuideHidden } from "@/components/CladogramGuide";
 import { CladogramGlobe, type GlobeHandle } from "@/components/CladogramGlobe";
 import { GenusShelf } from "@/components/GenusShelf";
 import { TaxonPanel, type PanelTab } from "@/components/TaxonPanel";
@@ -370,6 +371,14 @@ export function CladogramExplorer() {
   const rideOnTree = useRef(false);
   const enteredTree = useRef(false);
   const introRunning = useRef(false);
+  const guideSettled = useRef(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const revealGuide = useCallback(() => {
+    if (guideSettled.current) return;
+    guideSettled.current = true;
+    if (cladogramGuideHidden()) return;
+    setGuideOpen(true);
+  }, []);
   const introPoints = useRef<Point[] | null>(null);
   const introOrangeRef = useRef(0);
   const [introOrange, setIntroOrange] = useState(0);
@@ -505,7 +514,8 @@ export function CladogramExplorer() {
     setView(next);
   }
 
-  function cancelAnim() {
+  function cancelAnim(settleIntro = true) {
+    const opening = introRunning.current;
     introRunning.current = false;
     if (animRef.current) {
       cancelAnimationFrame(animRef.current);
@@ -516,6 +526,7 @@ export function CladogramExplorer() {
       introOrangeRef.current = 0;
       setIntroOrange(0);
     }
+    if (opening && settleIntro) revealGuide();
   }
 
   function animateTo(target: View, ms = 340, onDone?: () => void) {
@@ -536,9 +547,10 @@ export function CladogramExplorer() {
       introOrangeRef.current = 0;
       setIntroOrange(0);
       commit(end);
+      revealGuide();
       return;
     }
-    cancelAnim();
+    cancelAnim(false);
     introRunning.current = true;
     treeAdjusted.current = true;
     introPoints.current = points;
@@ -583,6 +595,7 @@ export function CladogramExplorer() {
         paintOrange(0);
         animRef.current = 0;
         commit(end);
+        revealGuide();
       }
     };
     commit(frameOf(tip, startK));
@@ -1644,6 +1657,7 @@ export function CladogramExplorer() {
             onToggle={toggleBranch}
             onProgress={(progress) => setMarker({ x: 0, y: 0, t: progress })}
             onDone={(id) => arrive(id, true)}
+            onIntroEnd={revealGuide}
           />
         ) : null}
         {mode === "tree" ? (
@@ -2107,6 +2121,7 @@ export function CladogramExplorer() {
             onToggleBranch={isCollapsible(selectedTaxon.id) ? () => toggleBranch(selectedTaxon.id) : undefined}
           />
         ) : null}
+        <CladogramGuide open={guideOpen} suspendEscape={Boolean(detailId)} onClose={() => setGuideOpen(false)} />
       </div>
       {shelfGenus ? (
         <GenusShelf

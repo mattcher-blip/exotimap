@@ -177,6 +177,9 @@ export type Dictionary = {
     millionYears: string;
     species: string;
     groups: string;
+    guideTitle: string;
+    guideText: string;
+    guideDismiss: string;
   };
   panel: {
     close: string;
@@ -534,6 +537,10 @@ function de(): Dictionary {
       millionYears: "Mio Jahre",
       species: "+{n} Arten",
       groups: "+{n} Zweige",
+      guideTitle: "Was ist ein Kladogramm?",
+      guideText:
+        "Ein Kladogramm zeigt die stammesgeschichtliche Verwandtschaft. Linien, die sich weiter oben gabeln, sind näher verwandt als Linien, die sich schon an der Basis trennen. Diese Nähe ist eine Brücke zur Veredelung: Zweige, die nah beieinander liegen, passen oft besser zusammen. Ob eine Verbindung gelingt, entscheiden trotzdem Verträglichkeit, Unterlage und Pflege.",
+      guideDismiss: "Nicht mehr anzeigen",
     },
     panel: {
       close: "Schließen",
@@ -986,6 +993,10 @@ function en(): Dictionary {
       millionYears: "Myr",
       species: "+{n} species",
       groups: "+{n} branches",
+      guideTitle: "What is a cladogram?",
+      guideText:
+        "A cladogram shows evolutionary relationship. Lines that fork further up are more closely related than lines that split at the base. That closeness is a bridge to grafting: branches that sit near each other often join more readily. Whether a graft takes still depends on compatibility, the rootstock and care.",
+      guideDismiss: "Don’t show again",
     },
     panel: {
       close: "Close",
@@ -1331,6 +1342,10 @@ function pt(): Dictionary {
       millionYears: "Mi anos",
       species: "+{n} espécies",
       groups: "+{n} ramos",
+      guideTitle: "O que é um cladograma?",
+      guideText:
+        "Um cladograma mostra o parentesco evolutivo. Linhas que se bifurcam mais acima são mais próximas do que linhas que se separam já na base. Essa proximidade é uma ponte para a enxertia: ramos próximos costumam unir-se melhor. Se a união resulta, decidem ainda a compatibilidade, o porta-enxerto e os cuidados.",
+      guideDismiss: "Não mostrar novamente",
     },
     panel: {
       close: "Fechar",
@@ -1676,6 +1691,10 @@ function es(): Dictionary {
       millionYears: "Ma",
       species: "+{n} especies",
       groups: "+{n} ramas",
+      guideTitle: "¿Qué es un cladograma?",
+      guideText:
+        "Un cladograma muestra el parentesco evolutivo. Las líneas que se bifurcan más arriba están más emparentadas que las que se separan ya en la base. Esa cercanía es un puente hacia el injerto: las ramas próximas suelen unirse mejor. Que la unión prenda lo deciden aun así la compatibilidad, el portainjerto y los cuidados.",
+      guideDismiss: "No volver a mostrar",
     },
     panel: {
       close: "Cerrar",
@@ -2021,6 +2040,10 @@ function fr(): Dictionary {
       millionYears: "Ma",
       species: "+{n} espèces",
       groups: "+{n} rameaux",
+      guideTitle: "Qu’est-ce qu’un cladogramme ?",
+      guideText:
+        "Un cladogramme montre la parenté évolutive. Les lignées qui se séparent plus haut sont plus proches que celles qui divergent dès la base. Cette proximité est un pont vers la greffe : des rameaux voisins s’unissent souvent mieux. La prise dépend tout de même de la compatibilité, du porte-greffe et des soins.",
+      guideDismiss: "Ne plus afficher",
     },
     panel: {
       close: "Fermer",
@@ -2366,6 +2389,10 @@ function it(): Dictionary {
       millionYears: "Ma",
       species: "+{n} specie",
       groups: "+{n} rami",
+      guideTitle: "Che cos’è un cladogramma?",
+      guideText:
+        "Un cladogramma mostra la parentela evolutiva. Le linee che si biforcano più in alto sono più affini di quelle che si separano già alla base. Questa vicinanza è un ponte verso l’innesto: rami vicini spesso si uniscono meglio. Se l’unione attecchisce, lo decidono comunque compatibilità, portainnesto e cura.",
+      guideDismiss: "Non mostrare più",
     },
     panel: {
       close: "Chiudi",

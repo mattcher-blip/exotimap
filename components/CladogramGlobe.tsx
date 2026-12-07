@@ -173,10 +173,11 @@ type GlobeProps = {
   onToggle: (id: string) => void;
   onProgress: (t: number) => void;
   onDone: (id: string) => void;
+  onIntroEnd?: () => void;
 };
 
 export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function CladogramGlobe(
-  { model, streetId, focusTarget, selected, pathIds, species, groups, label, portraitLabel, onOpen, onPortrait, onToggle, onProgress, onDone },
+  { model, streetId, focusTarget, selected, pathIds, species, groups, label, portraitLabel, onOpen, onPortrait, onToggle, onProgress, onDone, onIntroEnd },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -186,9 +187,10 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   const cameraRef = useRef(camera);
   const adjustedRef = useRef(false);
   const modelRef = useRef(model);
-  const callbacks = useRef({ onOpen, onToggle, onProgress, onDone, onPortrait });
+  const callbacks = useRef({ onOpen, onToggle, onProgress, onDone, onPortrait, onIntroEnd });
   const motionRef = useRef(0);
   const introRef = useRef(0);
+  const openingActive = useRef(false);
   const introPlayed = useRef(false);
   const introPoints = useRef<Point[] | null>(null);
   const introOrangeRef = useRef(0);
@@ -211,8 +213,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
   modelRef.current = model;
 
   useEffect(() => {
-    callbacks.current = { onOpen, onToggle, onProgress, onDone, onPortrait };
-  }, [onOpen, onToggle, onProgress, onDone, onPortrait]);
+    callbacks.current = { onOpen, onToggle, onProgress, onDone, onPortrait, onIntroEnd };
+  }, [onOpen, onToggle, onProgress, onDone, onPortrait, onIntroEnd]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -241,7 +243,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     };
   }, []);
 
-  function stopMotion() {
+  function stopMotion(notifyIntro = true) {
+    const opening = openingActive.current;
     introRef.current += 1;
     if (motionRef.current) cancelAnimationFrame(motionRef.current);
     motionRef.current = 0;
@@ -250,6 +253,9 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       introOrangeRef.current = 0;
       setIntroOrange(0);
     }
+    if (!opening) return;
+    openingActive.current = false;
+    if (notifyIntro) callbacks.current.onIntroEnd?.();
   }
 
   function applyCamera(next: Camera) {
@@ -265,14 +271,16 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     const height = box?.height || size.h || 640;
     if (!node) return;
     const target = openingCamera(sphereOf(node.x, node.y, currentModel), width, height);
-    stopMotion();
+    stopMotion(false);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const points = openingRide(currentModel, node.id);
     if (reduced || points.length < 2) {
       applyCamera(target);
+      callbacks.current.onIntroEnd?.();
       return;
     }
     const token = introRef.current;
+    openingActive.current = true;
     const startZoom = clamp(Math.min(width, height) / 160, 4.2, 5.4);
     const tip = points[0];
     const familyPoint = points[points.length - 1];
@@ -310,10 +318,12 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       }
       if (!clock.done) motionRef.current = requestAnimationFrame(step);
       else {
+        openingActive.current = false;
         introRef.current = 0;
         introPoints.current = null;
         paintOrange(0);
         applyCamera(target);
+        callbacks.current.onIntroEnd?.();
       }
     };
     motionRef.current = requestAnimationFrame(step);
