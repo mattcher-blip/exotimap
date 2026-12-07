@@ -38,8 +38,24 @@ type DossierSectionId =
   | "care";
 type DossierSection = { id: DossierSectionId; text: string };
 
+/** FloraSpotter-Karte: `view=map` plus `search` mit dem nackten wissenschaftlichen Namen. */
 function floraSpotterMapUrl(name: string) {
-  const term = name.replace(/\s+/g, " ").trim();
+  const bare = name
+    .replace(/\s*\([^)]*\)\s*/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const parts = bare.split(" ");
+  const genus = parts[0] ?? "";
+  const epithet = parts[1] ?? "";
+  let term = bare;
+  if (/^[A-Z]/.test(genus) && /^[a-z]/.test(epithet)) {
+    const rank = parts[2]?.replace(/\.$/, "").toLowerCase();
+    const infra = parts[3] ?? "";
+    term =
+      (rank === "subsp" || rank === "ssp" || rank === "var" || rank === "subvar" || rank === "f") && /^[a-z]/.test(infra)
+        ? `${genus} ${epithet} ${parts[2]} ${infra}`
+        : `${genus} ${epithet}`;
+  }
   if (term.length < 2) return "";
   return `https://www.floraspotter.com/app?view=map&search=${encodeURIComponent(term)}`;
 }
