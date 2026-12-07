@@ -165,7 +165,7 @@ body {
 
 .guide-scroll {
   scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: #7eae93 transparent;
 }
 
 .guide-scroll::-webkit-scrollbar {
@@ -179,7 +179,7 @@ body {
 .guide-scroll::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 999px;
-  background: var(--line);
+  background: #7eae93;
   background-clip: padding-box;
 }
 
