@@ -378,7 +378,7 @@ function grounded(base: LexiconExplanation): AiNote | null {
   return {
     meaning: base.definition,
     botanicalContext: base.context,
-    examples: base.examples.length ? base.examples : [base.definition],
+    examples: base.examples,
     isTaxonOrEpithet: true,
   };
 }

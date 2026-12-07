@@ -559,15 +559,15 @@ function speciesAccount(locale: Locale, record: LexiconRecord) {
     family: record.family ? fill(copy.inFamily, { family: record.family }) : "",
   });
   const distribution = record.distribution && matchesLocale(record.distribution, locale) ? record.distribution : "";
-  const facts = [
-    distribution ? fill(copy.area, { area: distribution }) : "",
+  const area = distribution ? fill(copy.area, { area: distribution }) : "";
+  const examples = [
     record.basionym ? fill(copy.basionym, { name: record.basionym }) : "",
     record.vernacular?.length ? fill(copy.vernacular, { names: record.vernacular.join(", ") }) : "",
   ].filter(Boolean);
   return {
     definition: lead,
-    context: clip(facts.join(" "), 900) || lead,
-    examples: facts.slice(0, 3).length ? facts.slice(0, 3) : [lead],
+    context: area,
+    examples,
   };
 }
 

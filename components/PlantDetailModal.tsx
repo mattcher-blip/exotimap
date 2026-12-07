@@ -52,10 +52,10 @@ function AnalysisProgress({ labels }: { labels: readonly string[] }) {
   }, [labels]);
   const width = [32, 64, 88][Math.min(step, 2)] ?? 88;
   return (
-    <div className="rounded-2xl border border-line bg-cream px-4 py-3" role="status" aria-live="polite">
-      <p className="text-sm font-medium text-ink">{labels[step] ?? labels[0]}</p>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
-        <div className="h-full rounded-full bg-forest transition-[width] duration-700 ease-out" style={{ width: `${width}%` }} />
+    <div className="rounded-2xl border border-[#c5e0d0] bg-white px-4 py-3" role="status" aria-live="polite">
+      <p className="text-sm font-medium text-[#163328]">{labels[step] ?? labels[0]}</p>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#d7eee2]" aria-hidden="true">
+        <div className="h-full rounded-full bg-[#0c6e42] transition-[width] duration-700 ease-out" style={{ width: `${width}%` }} />
       </div>
     </div>
   );
@@ -83,12 +83,12 @@ function FloraSpotterLink({ name, label, hint }: { name: string; label: string; 
   if (!href) return null;
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm leading-relaxed text-muted">{hint}</p>
+      <p className="text-sm leading-relaxed text-[#3d5c4c]">{hint}</p>
       <a
         href={href}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-forest px-4 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-forest-mid"
+        className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#0c6e42] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#148554]"
       >
         {label}
       </a>
@@ -225,7 +225,6 @@ function ModalImage({
   alt,
   pendingLabel,
   emptyLabel,
-  accent,
   onError,
 }: {
   pending: boolean;
@@ -233,7 +232,6 @@ function ModalImage({
   alt: string;
   pendingLabel: string;
   emptyLabel: string;
-  accent?: string | null;
   onError?: () => void;
 }) {
   const [phase, setPhase] = useState<"load" | "ready" | "error">(src ? "load" : "error");
@@ -252,21 +250,21 @@ function ModalImage({
     }, 6000);
     return () => window.clearTimeout(timer);
   }, [phase, src]);
-  const frame = "flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 rounded-3xl border-2 bg-cream px-6 text-center";
   const waiting = pending || Boolean(src && phase === "load");
   const showImage = Boolean(src) && phase === "ready";
   return (
     <div className="relative">
-      {waiting ? (
-        <div role="status" aria-live="polite" className={frame} style={{ borderColor: accent ?? "var(--line)" }}>
-          <p className="text-sm font-medium text-ink">{pendingLabel}</p>
-        </div>
-      ) : null}
-      {!waiting && !showImage ? (
-        <div className={`${frame} text-leaf`} style={{ borderColor: accent ?? "var(--line)" }}>
-          <LeafMark className="h-14 w-14" />
-          <p className="text-sm text-muted">{emptyLabel}</p>
-        </div>
+      {!showImage ? (
+        <p role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-[#3d5c4c]">
+          {waiting ? (
+            pendingLabel
+          ) : (
+            <>
+              <LeafMark className="h-5 w-5 shrink-0 text-[#0c6e42]" />
+              {emptyLabel}
+            </>
+          )}
+        </p>
       ) : null}
       {src && phase !== "error" ? (
         <img
@@ -274,10 +272,9 @@ function ModalImage({
           alt={showImage ? alt : ""}
           className={
             showImage
-              ? "aspect-[4/3] w-full rounded-3xl border-2 object-cover opacity-100 transition-opacity duration-300"
-              : "pointer-events-none absolute inset-0 h-full w-full opacity-0"
+              ? "aspect-[4/3] w-full rounded-3xl border border-[#c5e0d0] object-cover opacity-100 transition-opacity duration-300"
+              : "pointer-events-none absolute h-px w-px opacity-0"
           }
-          style={showImage ? { borderColor: accent ?? "var(--line)" } : undefined}
           onLoad={() => setPhase("ready")}
           onError={() => {
             setPhase("error");
@@ -552,10 +549,65 @@ function brief(text: string | undefined, max = 160) {
 function Section({ title, children }: { title: string; children: string }) {
   return (
     <section>
-      <h3 className="text-xs font-semibold tracking-[0.12em] text-leaf uppercase">{title}</h3>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink">{children}</p>
+      <h3 className="text-xs font-semibold tracking-[0.12em] text-[#0c5c38] uppercase">{title}</h3>
+      <p className="mt-1.5 text-sm leading-relaxed text-[#1d3b2c]">{children}</p>
     </section>
   );
+}
+
+function foldProse(text: string) {
+  return text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ß/g, "ss")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function sameStory(candidate: string, prior: string) {
+  const next = foldProse(candidate);
+  const item = foldProse(prior);
+  if (!next || !item) return false;
+  if (next === item) return true;
+  const [short, long] = next.length < item.length ? [next, item] : [item, next];
+  if (short.length < 24 || !long.includes(short)) return false;
+  return short.length / long.length > 0.62;
+}
+
+function dropAreaSentences(text: string) {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter(
+      (part) =>
+        !/^(das areal umfasst|the range includes|a área inclui|a area inclui|el área incluye|el area incluye|l['’]aire comprend|l['’]areale (include|comprende))\b/i.test(
+          part.trim(),
+        ),
+    )
+    .join(" ")
+    .trim();
+}
+
+function freshProse(text: string, seen: string[]) {
+  const parts = text
+    .split(/(?<=[.!?])\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const pieces = parts.length > 0 ? parts : [text.trim()];
+  return pieces.filter((part) => !seen.some((item) => sameStory(part, item))).join(" ");
+}
+
+function distinctSections<T extends { text?: string }>(sections: T[], prior: string[]) {
+  const seen = [...prior];
+  const kept: T[] = [];
+  for (const section of sections) {
+    const text = freshProse(section.text ?? "", seen).trim();
+    if (!text) continue;
+    kept.push({ ...section, text });
+    seen.push(text);
+  }
+  return kept;
 }
 
 export function PlantDetailModal({
@@ -582,7 +634,6 @@ export function PlantDetailModal({
   const [shot, setShot] = useState(0);
   const [lexicon, setLexicon] = useState<LexiconExplanation | null>(null);
   const [lexiconPending, setLexiconPending] = useState(false);
-  const accent = taxon ? markColor(taxon.id) : null;
   const local = taxon ? taxonImage(taxon) : undefined;
   const portraitName = taxon?.name || lookupName;
   const portrait = useModalPortrait(
@@ -702,6 +753,21 @@ export function PlantDetailModal({
       },
       ...wikiFields,
     ].filter((field) => field.text && field.text.trim().length > 0);
+    const spokenAnalysis = distinctSections(
+      analysisSections(explanation?.analysis, t.lexicon.analysis, locale),
+      externalCards.map((card) => card.value),
+    );
+    const rangeShown = externalCards.some((card) => card.label === t.lexicon.dossier.distribution);
+    const spokenFields = distinctSections(
+      proseFields
+        .filter((field) => spokenAnalysis.length === 0 || !["description", "placement", "examples"].includes(field.id))
+        .map((field) =>
+          rangeShown && ["description", "placement", "examples"].includes(field.id)
+            ? { ...field, text: dropAreaSentences(field.text ?? "") }
+            : field,
+        ),
+      [...externalCards.map((card) => card.value), ...spokenAnalysis.map((section) => section.text)],
+    );
     const heading = explanation?.term || title || lookupName;
     return (
       <div
@@ -713,22 +779,35 @@ export function PlantDetailModal({
           aria-modal="true"
           aria-busy={loading}
           aria-labelledby={titleId}
-          className="surface mt-1 flex h-[min(42rem,calc(100dvh-6.5rem))] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-line shadow-2xl"
+          className="mt-1 flex h-[min(42rem,calc(100dvh-6.5rem))] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-[#c5e0d0] bg-[#f7fbf6] text-[#163328] shadow-[0_28px_70px_-20px_rgba(10,42,28,0.45)]"
         >
-          <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+          <div className="flex items-start justify-between gap-3 border-b border-[#d5e7dc] px-5 py-4">
             <div className="min-w-0">
-              <p className="text-xs font-semibold tracking-[0.14em] text-leaf uppercase">{t.lexicon.modalLabel}</p>
-              <h2 id={titleId} className={`mt-1 text-2xl font-semibold tracking-tight text-balance text-ink ${explanation?.italic ? "italic" : ""}`}>
+              <p className="inline-flex items-center rounded-full bg-[#dff6e9] px-2.5 py-1 text-xs font-semibold tracking-[0.14em] text-[#0c5c38] uppercase">{t.lexicon.modalLabel}</p>
+              <h2 id={titleId} className={`mt-2 text-2xl font-semibold tracking-tight text-balance text-[#10281c] ${explanation?.italic ? "italic" : ""}`}>
                 {heading}
               </h2>
             </div>
-            <button type="button" onClick={onClose} className="shrink-0 rounded-full border border-line px-3 py-1.5 text-sm font-semibold text-forest hover:border-forest">
+            <button type="button" onClick={onClose} className="shrink-0 rounded-full border border-[#b7d7c6] bg-white px-3 py-1.5 text-sm font-semibold text-[#0c5c38] hover:border-[#0c5c38] hover:bg-[#e7f6ee]">
               {t.panel.close}
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
             {loading ? <AnalysisProgress labels={t.lexicon.progress} /> : null}
-            <figure className={loading ? "mt-4" : undefined}>
+            {externalCards.length > 0 ? (
+              <section className={loading ? "mt-4" : undefined}>
+                <h3 className="text-xs font-semibold tracking-[0.12em] text-[#0c5c38] uppercase">{t.lexicon.dossier.profile}</h3>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {externalCards.map((card) => (
+                    <div key={card.label} className="rounded-2xl border border-[#c5e0d0] bg-white px-3 py-2.5">
+                      <p className="text-xs font-semibold text-[#3d5c4c]">{card.label}</p>
+                      <p className="mt-1 text-sm leading-relaxed text-[#1d3b2c]">{card.value}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+            <figure className="mt-5">
               <ModalImage
                 pending={!picture && !portrait.settled && externalImages.length === 0}
                 src={picture?.url}
@@ -737,54 +816,39 @@ export function PlantDetailModal({
                 emptyLabel={t.cladogram.noPortrait}
                 onError={() => setFailed(true)}
               />
-              {picture?.source ? <figcaption className="mt-2 text-xs text-muted">{picture.source}</figcaption> : null}
+              {picture?.source ? <figcaption className="mt-2 text-xs text-[#3d5c4c]">{picture.source}</figcaption> : null}
               {pictures.length > 1 ? (
                 <div className="mt-3 flex gap-2 overflow-x-auto">
                   {pictures.map((image, index) => (
-                    <button key={image.url} type="button" onClick={() => setShot(index)} className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${index === Math.min(shot, pictures.length - 1) ? "border-forest" : "border-line"}`}>
+                    <button key={image.url} type="button" onClick={() => setShot(index)} className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${index === Math.min(shot, pictures.length - 1) ? "border-[#0c6e42]" : "border-[#c5e0d0]"}`}>
                       <img src={image.url} alt="" className="h-full w-full object-cover" />
                     </button>
                   ))}
                 </div>
               ) : null}
             </figure>
-            {notice ? <p className="mt-4 text-sm text-gold">{notice}</p> : null}
+            {notice ? <p className="mt-4 text-sm text-[#8a5a12]">{notice}</p> : null}
             <div className="mt-5 space-y-4">
-              {externalCards.length > 0 ? (
-                <section>
-                  <h3 className="text-xs font-semibold tracking-[0.12em] text-leaf uppercase">{t.lexicon.dossier.profile}</h3>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                    {externalCards.map((card) => (
-                      <div key={card.label} className="rounded-2xl border border-line bg-cream px-3 py-2.5">
-                        <p className="text-xs font-semibold text-muted">{card.label}</p>
-                        <p className="mt-1 text-sm leading-relaxed text-ink">{card.value}</p>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-              {analysisSections(explanation?.analysis, t.lexicon.analysis, locale).map((section) => (
+              {spokenAnalysis.map((section) => (
                 <Section key={section.id} title={section.title}>
                   {section.text}
                 </Section>
               ))}
-              {proseFields
-                .filter((field) => !explanation?.analysis || !["description", "placement", "examples"].includes(field.id))
-                .map((field) => (
-                  <Section key={field.id} title={field.title}>
-                    {field.text ?? ""}
-                  </Section>
-                ))}
+              {spokenFields.map((field) => (
+                <Section key={field.id} title={field.title}>
+                  {field.text ?? ""}
+                </Section>
+              ))}
               {explanation?.species?.length ? (
                 <Section title={t.lexicon.dossier.species}>{explanation.species.slice(0, 12).join(", ")}</Section>
               ) : null}
               {!loading && !dossierState.settled ? (
-                <p className="text-sm text-muted" role="status">
+                <p className="text-sm text-[#3d5c4c]" role="status">
                   {t.panel.infoGathering}
                 </p>
               ) : null}
               {!loading && dossierState.settled ? (
-                <div className="border-t border-line pt-4">
+                <div className="border-t border-[#d5e7dc] pt-4">
                   <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} />
                 </div>
               ) : null}
@@ -886,9 +950,24 @@ export function PlantDetailModal({
   const shownFields = fields.filter(
     (field) => field.text && matchesLocale(field.text, locale) && !(field.id === "growth" && field.text === description),
   );
-  const plantAnalysis = analysisSections(lexicon?.analysis, t.lexicon.analysis, locale);
-  const extraFields = shownFields.filter((field) => plantAnalysis.length === 0 || !["description", "placement", "examples"].includes(field.id));
   const visibleCards = cards.filter((card) => matchesLocale(card.value, locale));
+  const rangeShown = visibleCards.some((card) => card.label === t.lexicon.dossier.distribution);
+  const plantAnalysis = distinctSections(analysisSections(lexicon?.analysis, t.lexicon.analysis, locale), visibleCards.map((card) => card.value));
+  const extraFields = distinctSections(
+    shownFields
+      .filter(
+        (field) =>
+          (plantAnalysis.length === 0 || !["description", "placement", "examples"].includes(field.id)) &&
+          !(rangeShown && field.id === "distribution"),
+      )
+      .map((field) =>
+        rangeShown && ["description", "placement", "examples"].includes(field.id)
+          ? { ...field, text: dropAreaSentences(field.text ?? "") }
+          : field,
+      ),
+    [...visibleCards.map((card) => card.value), ...plantAnalysis.map((section) => section.text)],
+  );
+  const shownProse = [...visibleCards.map((card) => card.value), ...plantAnalysis.map((section) => section.text), ...extraFields.map((field) => field.text ?? "")];
 
   return (
     <div
@@ -899,52 +978,79 @@ export function PlantDetailModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="surface mt-1 flex h-[min(42rem,calc(100dvh-6.5rem))] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-line shadow-2xl"
+        className="mt-1 flex h-[min(42rem,calc(100dvh-6.5rem))] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-[#c5e0d0] bg-[#f7fbf6] text-[#163328] shadow-[0_28px_70px_-20px_rgba(10,42,28,0.45)]"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[#d5e7dc] px-5 py-4">
           <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-[0.14em] text-leaf uppercase">{rank}</p>
+            <p className="inline-flex items-center rounded-full bg-[#dff6e9] px-2.5 py-1 text-xs font-semibold tracking-[0.14em] text-[#0c5c38] uppercase">{rank}</p>
             <h2
               id={titleId}
-              className={`mt-1 text-2xl font-semibold tracking-tight text-balance text-ink ${italicName(taxon.rank) ? "italic" : ""}`}
+              className={`mt-2 text-2xl font-semibold tracking-tight text-balance text-[#10281c] ${italicName(taxon.rank) ? "italic" : ""}`}
             >
               {taxon.name}
             </h2>
-            {common !== taxon.name ? <p className="mt-1 text-sm text-muted">{common}</p> : null}
+            {common !== taxon.name ? <p className="mt-1 text-sm text-[#3d5c4c]">{common}</p> : null}
             {taxon.dwc?.scientificNameAuthorship ? (
-              <p className="mt-1 text-sm text-muted">{taxon.dwc.scientificNameAuthorship}</p>
+              <p className="mt-1 text-sm text-[#3d5c4c]">{taxon.dwc.scientificNameAuthorship}</p>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded-full border border-line px-3 py-1.5 text-sm font-semibold text-forest hover:border-forest"
+            className="shrink-0 rounded-full border border-[#b7d7c6] bg-white px-3 py-1.5 text-sm font-semibold text-[#0c5c38] hover:border-[#0c5c38] hover:bg-[#e7f6ee]"
           >
             {t.panel.close}
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
-          <figure>
+          <div className="space-y-4">
+            {path.length > 1 ? (
+              <section>
+                <h3 className="text-xs font-semibold tracking-[0.12em] text-[#0c5c38] uppercase">{t.cladogram.taxonomy}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#1d3b2c]">
+                  {path.map((item, index) => (
+                    <span key={item.id}>
+                      {index > 0 ? <span className="text-[#6a8a78]"> › </span> : null}
+                      <span className={italicName(item.rank) ? "italic" : ""}>{item.name}</span>
+                    </span>
+                  ))}
+                </p>
+              </section>
+            ) : null}
+            {visibleCards.length > 0 ? (
+              <section>
+                <h3 className="text-xs font-semibold tracking-[0.12em] text-[#0c5c38] uppercase">{t.lexicon.dossier.profile}</h3>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {visibleCards.map((card) => (
+                    <div key={card.label} className="rounded-2xl border border-[#c5e0d0] bg-white px-3 py-2.5">
+                      <p className="text-xs font-semibold text-[#3d5c4c]">{card.label}</p>
+                      <p className="mt-1 text-sm leading-relaxed text-[#1d3b2c]">{card.value}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </div>
+          <figure className="mt-5">
             <ModalImage
               pending={!current && !portrait.settled && (!local || failed)}
               src={current?.url}
               alt={taxon.name}
               pendingLabel={t.panel.imageLoading}
               emptyLabel={t.cladogram.noPortrait}
-              accent={accent}
               onError={() => setFailed(true)}
             />
-            {current?.source && !local ? <figcaption className="mt-2 text-xs text-muted">{current.source}</figcaption> : null}
+            {current?.source && !local ? <figcaption className="mt-2 text-xs text-[#3d5c4c]">{current.source}</figcaption> : null}
             {shots.length > 1 ? (
               <div className="mt-3">
-                <p className="text-xs font-semibold tracking-[0.12em] text-leaf uppercase">{t.lexicon.dossier.gallery}</p>
+                <p className="text-xs font-semibold tracking-[0.12em] text-[#0c5c38] uppercase">{t.lexicon.dossier.gallery}</p>
                 <div className="mt-2 flex gap-2 overflow-x-auto">
                   {shots.map((image, index) => (
                     <button
                       key={image.url}
                       type="button"
                       onClick={() => setShot(index)}
-                      className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${index === Math.min(shot, shots.length - 1) ? "border-forest" : "border-line"}`}
+                      className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${index === Math.min(shot, shots.length - 1) ? "border-[#0c6e42]" : "border-[#c5e0d0]"}`}
                     >
                       <img src={image.url} alt="" className="h-full w-full object-cover" />
                     </button>
@@ -954,32 +1060,6 @@ export function PlantDetailModal({
             ) : null}
           </figure>
           <div className="mt-5 space-y-4">
-            {path.length > 1 ? (
-              <section>
-                <h3 className="text-xs font-semibold tracking-[0.12em] text-leaf uppercase">{t.cladogram.taxonomy}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink">
-                  {path.map((item, index) => (
-                    <span key={item.id}>
-                      {index > 0 ? <span className="text-muted"> › </span> : null}
-                      <span className={italicName(item.rank) ? "italic" : ""}>{item.name}</span>
-                    </span>
-                  ))}
-                </p>
-              </section>
-            ) : null}
-            {visibleCards.length > 0 ? (
-              <section>
-                <h3 className="text-xs font-semibold tracking-[0.12em] text-leaf uppercase">{t.lexicon.dossier.profile}</h3>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {visibleCards.map((card) => (
-                    <div key={card.label} className="rounded-2xl border border-line bg-cream px-3 py-2.5">
-                      <p className="text-xs font-semibold text-muted">{card.label}</p>
-                      <p className="mt-1 text-sm leading-relaxed text-ink">{card.value}</p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ) : null}
             {taxon.dwc?.taxonomicStatus ? (
               <Section title={t.panel.dwcStatus}>
                 {taxon.dwc.taxonomicStatus === "accepted"
@@ -993,38 +1073,39 @@ export function PlantDetailModal({
             {taxon.synonyms && taxon.synonyms.length > 0 ? (
               <Section title={t.panel.synonyms}>{taxon.synonyms.join(", ")}</Section>
             ) : null}
-            {taxon.mya > 0 ? <p className="text-sm text-muted">{t.panel.age.replace("{n}", String(taxon.mya))}</p> : null}
+            {taxon.mya > 0 ? <p className="text-sm text-[#3d5c4c]">{t.panel.age.replace("{n}", String(taxon.mya))}</p> : null}
             {plantAnalysis.map((section) => (
               <Section key={section.id} title={section.title}>
                 {section.text}
               </Section>
             ))}
             {extraFields.length > 0 ? (
-              <div className="space-y-4 border-t border-line pt-4">
+              <div className="space-y-4 border-t border-[#d5e7dc] pt-4">
                 {extraFields.map((field) => (
                   <Section key={field.id} title={field.title}>
                     {field.text ?? ""}
                   </Section>
                 ))}
-                {dossier.length > 0 ? <p className="text-xs leading-relaxed text-muted">{t.panel.wikiSource}</p> : null}
+                {dossier.length > 0 ? <p className="text-xs leading-relaxed text-[#3d5c4c]">{t.panel.wikiSource}</p> : null}
               </div>
             ) : null}
             {lexicon?.species?.length ? (
               <Section title={t.lexicon.dossier.species}>{lexicon.species.slice(0, 12).join(", ")}</Section>
             ) : null}
-            {lexicon?.record?.vernacular?.length ? (
+            {lexicon?.record?.vernacular?.length &&
+            !shownProse.some((item) => sameStory(lexicon.record?.vernacular?.slice(0, 8).join(" · ") ?? "", item)) ? (
               <Section title={t.panel.names}>{lexicon.record.vernacular.slice(0, 8).join(" · ")}</Section>
             ) : null}
             {taxon.graftingNotes && locale === "de" ? <Section title={t.panel.graft}>{taxon.graftingNotes}</Section> : null}
             {lexiconPending || !dossierState.settled ? (
-              <p className="text-sm text-muted" role="status">
+              <p className="text-sm text-[#3d5c4c]" role="status">
                 {t.panel.infoGathering}
               </p>
             ) : extraFields.length === 0 && plantAnalysis.length === 0 && visibleCards.length === 0 ? (
-              <p className="border-t border-line pt-4 text-sm text-muted">{t.panel.empty}</p>
+              <p className="border-t border-[#d5e7dc] pt-4 text-sm text-[#3d5c4c]">{t.panel.empty}</p>
             ) : null}
             {!lexiconPending && dossierState.settled ? (
-              <div className="border-t border-line pt-4">
+              <div className="border-t border-[#d5e7dc] pt-4">
                 <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} />
               </div>
             ) : null}
