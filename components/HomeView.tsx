@@ -97,6 +97,14 @@ export function HomeView() {
                   </h2>
                   <p className="mt-1 line-clamp-2 text-xs leading-snug text-white/80">{tile.text}</p>
                 </span>
+                {tile.href === "/kladogramm" ? (
+                  <span className="absolute right-4 bottom-4 z-10 inline-flex min-h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-semibold text-paper shadow-[0_12px_28px_-10px_rgba(0,0,0,0.75)] transition-colors group-hover:bg-forest-mid sm:right-5 sm:bottom-5">
+                    {t.home.open}
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </span>
+                ) : null}
               </>
             );
             const className =
