@@ -122,7 +122,7 @@ export function CladogramGuide({
 
   return (
     <div
-      className="absolute inset-0 z-40 flex items-center justify-center bg-black/55 px-4 py-6"
+      className="fixed inset-0 z-[55] flex items-start justify-center bg-black/55 px-4 pt-16 pb-20"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -131,7 +131,7 @@ export function CladogramGuide({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative flex max-h-[84vh] w-full max-w-3xl flex-col overflow-hidden rounded-[1.9rem] border border-[#c5e0d0] bg-[#f7fbf6] text-[#163328] shadow-[0_28px_70px_-20px_rgba(10,42,28,0.45)]"
+        className="relative flex min-h-0 max-h-[calc(100dvh-9rem)] w-full max-w-3xl flex-col overflow-hidden rounded-[1.9rem] border border-[#c5e0d0] bg-[#f7fbf6] text-[#163328] shadow-[0_28px_70px_-20px_rgba(10,42,28,0.45)]"
       >
         <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 pb-3 sm:px-6">
           <div className="min-w-0">
@@ -151,7 +151,7 @@ export function CladogramGuide({
             ×
           </button>
         </div>
-        <div className="guide-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-4 sm:px-6">
+        <div className="guide-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 sm:px-6">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
             <GuideCard
               icon={<ForkIcon />}

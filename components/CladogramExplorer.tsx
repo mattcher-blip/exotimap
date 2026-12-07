@@ -29,6 +29,7 @@ import {
 import { binomialPrefix } from "@/lib/taxonResolve";
 import { foldTaxonName, synonymHint } from "@/lib/taxonSynonyms";
 import { exactVernacular, vernacularHint } from "@/lib/vernacularNames";
+import { clearScanFocus, takeScanFocus } from "@/lib/scanFocus";
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
   descendantIds,
@@ -353,6 +354,8 @@ export function CladogramExplorer() {
   const globeRef = useRef<GlobeHandle>(null);
   const [globeTarget, setGlobeTarget] = useState<string | null>(null);
   const modeRef = useRef<CladogramView>("globe");
+  const focusIdRef = useRef(START_FAMILY);
+  const scanTargetRef = useRef<string | null>(null);
   const globeRiding = useRef(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ dist: number; cx: number; cy: number } | null>(null);
@@ -419,6 +422,7 @@ export function CladogramExplorer() {
   const [mode, setMode] = useState<CladogramView>("globe");
   const [modeReady, setModeReady] = useState(false);
   modeRef.current = mode;
+  focusIdRef.current = focusId;
   const [stations, setStations] = useState<RideStation[]>([]);
   const [marker, setMarker] = useState<{ x: number; y: number; t: number } | null>(null);
 
@@ -472,6 +476,22 @@ export function CladogramExplorer() {
     if (match.taxon) chooseHit(match.taxon.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modeReady]);
+
+  useEffect(() => {
+    if (!modeReady) return;
+    const onScan = (event: Event) => {
+      const name = (event as CustomEvent<{ name?: string }>).detail?.name?.trim();
+      if (!name) return;
+      clearScanFocus();
+      void focusScannedName(name);
+    };
+    window.addEventListener("exotimap-scan", onScan);
+    const pending = takeScanFocus();
+    if (pending) void focusScannedName(pending);
+    return () => window.removeEventListener("exotimap-scan", onScan);
+    // focusScannedName liest den aktuellen Fokus über Refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modeReady, locale]);
 
   const model = useMemo(
     () => layoutTree(collapsed, focusId, mode === "tree" ? { leaf: 0.5, crown: 1.38, time: 1.22 } : undefined),
@@ -650,6 +670,16 @@ export function CladogramExplorer() {
     return { x: clientX - rect.left, y: clientY - rect.top };
   }
 
+  function openScanDetail(id: string) {
+    if (scanTargetRef.current === id) {
+      scanTargetRef.current = null;
+      streetIdRef.current = null;
+      setStreetId(null);
+      setSearchHitId(null);
+    }
+    setDetailId(id);
+  }
+
   function focusNode(id: string, nextTab: PanelTab = "overview") {
     const record = taxonById(id);
     if (record?.remainder && record.parentId) {
@@ -659,9 +689,12 @@ export function CladogramExplorer() {
     }
     pendingRide.current = null;
     cancelRide();
+    const fromScan = scanTargetRef.current === id;
+    if (scanTargetRef.current) scanTargetRef.current = null;
     setSelected(null);
     setDetailId(id);
-    setStreetId(id);
+    if (fromScan) streetIdRef.current = null;
+    setStreetId(fromScan ? null : id);
     setSearchHitId(null);
     setGraftMode(false);
     setTab(nextTab);
@@ -886,6 +919,7 @@ export function CladogramExplorer() {
   }
 
   function restoreOpeningView() {
+    scanTargetRef.current = null;
     cancelRide();
     setSearchHitId(null);
     setGraftMode(false);
@@ -916,6 +950,16 @@ export function CladogramExplorer() {
 
   function changeMode(next: CladogramView) {
     if (next === modeRef.current) return;
+    const scanned = scanTargetRef.current;
+    scanTargetRef.current = null;
+    if (scanned) {
+      cancelRide();
+      setSearchHitId(null);
+      setSearchNotice(null);
+      if (next === "tree") enteredTree.current = true;
+      setMode(next);
+      return;
+    }
     const target = streetId ?? selected;
     const taxon = target ? taxonById(target) : undefined;
     const rideTo = next === "tree" && Boolean(target && taxon && taxon.rank !== "family");
@@ -986,6 +1030,7 @@ export function CladogramExplorer() {
   }
 
   function selectFamily(id: string) {
+    scanTargetRef.current = null;
     setFamilyOpen(false);
     setSearchNotice(null);
     setQuery("");
@@ -1004,6 +1049,88 @@ export function CladogramExplorer() {
       return;
     }
     startRide(id);
+  }
+
+  function focusOnGlobe(id: string, notice: string | null) {
+    scanTargetRef.current = id;
+    const switching = modeRef.current !== "globe";
+    modeRef.current = "globe";
+    if (switching) setMode("globe");
+    setSearchNotice(notice);
+    setSearchOpen(false);
+    setQuery("");
+    const nextFocus = familyAncestor(id);
+    if (nextFocus !== focusIdRef.current) {
+      setCollapsed(new Set());
+      stageFamily(nextFocus);
+      pendingRide.current = id;
+      return;
+    }
+    if (switching || !globeRef.current) {
+      pendingRide.current = id;
+      return;
+    }
+    startRide(id);
+  }
+
+  function placedScan(query: string, taxonName: string) {
+    const note = taxonSearchNote(query, taxonName);
+    return note ?? fill(t.cladogram.scanPlaced, { query, name: taxonName });
+  }
+
+  function sameFoldedName(left: string | undefined, right: string) {
+    return Boolean(left) && foldTaxonName(left ?? "") === foldTaxonName(right);
+  }
+
+  async function focusScannedName(raw: string) {
+    const clean = raw.trim();
+    if (!clean) return;
+    const spoken = exactVernacular(clean);
+    const scientific = spoken?.taxon ?? clean;
+    const direct = resolveTaxonQuery(scientific);
+    if (direct.exact && direct.taxon) {
+      const note = taxonSearchNote(clean, direct.taxon.name) ?? fill(t.cladogram.scanFound, { name: direct.taxon.name });
+      focusOnGlobe(direct.taxon.id, note);
+      return;
+    }
+    const genusToken = scientific.split(/\s+/)[0] ?? "";
+    if (genusToken && !sameFoldedName(genusToken, scientific)) {
+      const genus = resolveTaxonQuery(genusToken);
+      if (
+        genus.exact &&
+        genus.taxon &&
+        sameFoldedName(genus.taxon.name, genusToken) &&
+        (genus.taxon.rank === "genus" || genus.taxon.rank === "family")
+      ) {
+        focusOnGlobe(genus.taxon.id, placedScan(clean, genus.taxon.name));
+        return;
+      }
+    }
+    const prefix = binomialPrefix(scientific);
+    if (!prefix) {
+      setSearchNotice(fill(t.cladogram.scanFound, { name: clean }));
+      return;
+    }
+    try {
+      const hit = await loadResolved(prefix.prefix);
+      if (!hit) {
+        setSearchNotice(t.cladogram.noHit);
+        return;
+      }
+      const genusNode = resolveTaxonQuery(hit.genus);
+      if (genusNode.exact && genusNode.taxon && sameFoldedName(genusNode.taxon.name, hit.genus) && genusNode.taxon.rank === "genus") {
+        focusOnGlobe(genusNode.taxon.id, placedScan(clean, genusNode.taxon.name));
+        return;
+      }
+      const familyNode = resolveTaxonQuery(hit.family);
+      if (familyNode.exact && familyNode.taxon && familyNode.taxon.rank === "family" && sameFoldedName(familyNode.taxon.name, hit.family)) {
+        focusOnGlobe(familyNode.taxon.id, placedScan(clean, familyNode.taxon.name));
+        return;
+      }
+      setSearchNotice(fill(t.cladogram.missingFamily, { name: hit.family }));
+    } catch {
+      setSearchNotice(t.cladogram.noHit);
+    }
   }
 
   function revealResolved(id: string) {
@@ -1771,7 +1898,7 @@ export function CladogramExplorer() {
             label={t.cladogram.globeLabel}
             portraitLabel={t.cladogram.portrait}
             onOpen={focusNode}
-            onPortrait={setDetailId}
+            onPortrait={openScanDetail}
             onToggle={toggleBranch}
             onProgress={(progress) => setMarker({ x: 0, y: 0, t: progress })}
             onDone={(id) => arrive(id, true)}
@@ -2057,7 +2184,7 @@ export function CladogramExplorer() {
                     pulse={item.id === streetId || graftIds.has(item.id)}
                     pulseTone={item.id === streetId ? "search" : "graft"}
                     eager={item.top + item.size > 0 && item.top < (chartH > 0 ? chartH : 100000) - PORTRAIT_FOOTER && item.left + item.size > 0 && (chartW <= 0 || item.left < chartW)}
-                    onOpen={() => setDetailId(item.id)}
+                    onOpen={() => openScanDetail(item.id)}
                   />
                 </div>
               ))}

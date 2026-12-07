@@ -161,6 +161,8 @@ export type Dictionary = {
     nearestHit: string;
     synonymHit: string;
     vernacularHit: string;
+    scanFound: string;
+    scanPlaced: string;
     resolving: string;
     missingFamily: string;
     moreSpecies: string;
@@ -602,6 +604,8 @@ function de(): Dictionary {
       nearestHit: "Nächster Treffer: {name}",
       synonymHit: "{query} ist ein Synonym von {name}.",
       vernacularHit: "{query} ist ein Trivialname für {name}.",
+      scanFound: "Erkannt: {name}.",
+      scanPlaced: "Erkannt: {query}. Im Kladogramm: {name}.",
       resolving: "Taxonomie wird gesucht …",
       missingFamily: "Die Familie {name} kommt in diesem Kladogramm nicht vor.",
       moreSpecies: "Weitere {n} Arten laden",
@@ -1164,6 +1168,8 @@ function en(): Dictionary {
       nearestHit: "Nearest match: {name}",
       synonymHit: "{query} is a synonym of {name}.",
       vernacularHit: "{query} is a common name for {name}.",
+      scanFound: "Recognized: {name}.",
+      scanPlaced: "Recognized: {query}. Shown in the cladogram: {name}.",
       resolving: "Looking up the taxonomy …",
       missingFamily: "The family {name} is not in this cladogram.",
       moreSpecies: "Load {n} more species",
@@ -1615,6 +1621,8 @@ function pt(): Dictionary {
       nearestHit: "Correspondência mais próxima: {name}",
       synonymHit: "{query} é um sinónimo de {name}.",
       vernacularHit: "{query} é um nome comum de {name}.",
+      scanFound: "Reconhecido: {name}.",
+      scanPlaced: "Reconhecido: {query}. No cladograma: {name}.",
       resolving: "A procurar a taxonomia …",
       missingFamily: "A família {name} não faz parte deste cladograma.",
       moreSpecies: "Carregar mais {n} espécies",
@@ -2066,6 +2074,8 @@ function es(): Dictionary {
       nearestHit: "Coincidencia más próxima: {name}",
       synonymHit: "{query} es un sinónimo de {name}.",
       vernacularHit: "{query} es un nombre común de {name}.",
+      scanFound: "Reconocido: {name}.",
+      scanPlaced: "Reconocido: {query}. En el cladograma: {name}.",
       resolving: "Buscando la taxonomía …",
       missingFamily: "La familia {name} no está en este cladograma.",
       moreSpecies: "Cargar {n} especies más",
@@ -2517,6 +2527,8 @@ function fr(): Dictionary {
       nearestHit: "Correspondance la plus proche : {name}",
       synonymHit: "{query} est un synonyme de {name}.",
       vernacularHit: "{query} est un nom vernaculaire de {name}.",
+      scanFound: "Reconnu : {name}.",
+      scanPlaced: "Reconnu : {query}. Dans le cladogramme : {name}.",
       resolving: "Recherche de la taxonomie …",
       missingFamily: "La famille {name} ne figure pas dans ce cladogramme.",
       moreSpecies: "Charger {n} espèces de plus",
@@ -2968,6 +2980,8 @@ function it(): Dictionary {
       nearestHit: "Corrispondenza più vicina: {name}",
       synonymHit: "{query} è un sinonimo di {name}.",
       vernacularHit: "{query} è un nome comune di {name}.",
+      scanFound: "Riconosciuto: {name}.",
+      scanPlaced: "Riconosciuto: {query}. Nel cladogramma: {name}.",
       resolving: "Ricerca della tassonomia …",
       missingFamily: "La famiglia {name} non è presente in questo cladogramma.",
       moreSpecies: "Carica altre {n} specie",

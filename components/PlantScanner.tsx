@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { PlantDetailModal } from "@/components/PlantDetailModal";
 import { usePrefs } from "@/components/Preferences";
 import { resolveTaxonQuery } from "@/lib/cladogramData";
+import { requestScanFocus } from "@/lib/scanFocus";
 import type { IdentifyHit } from "@/app/api/plant-identify/route";
 
 type Stage = "pick" | "analyzing" | "result" | "error";
@@ -15,6 +16,7 @@ const FLORASPOTTER_SEARCH = "https://www.floraspotter.com/app?search=";
 export function PlantScanner({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { locale, t } = usePrefs();
   const router = useRouter();
+  const pathname = usePathname();
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
   const requestRef = useRef(0);
@@ -88,9 +90,9 @@ export function PlantScanner({ open, onClose }: { open: boolean; onClose: () => 
         setStage("error");
         return;
       }
-      setHits([payload.hit, ...(payload.alternatives ?? [])].slice(0, 4));
-      setActive(0);
-      setStage("result");
+      requestScanFocus(payload.hit.scientificName);
+      if (!pathname.startsWith("/kladogramm")) router.push(`/kladogramm?lang=${locale}`);
+      close();
     } catch {
       if (ticket !== requestRef.current) return;
       setError(t.lexicon.error);
