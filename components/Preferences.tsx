@@ -57,7 +57,11 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
           ? copy.meta.lexicon
           : pathname === "/veredeln"
             ? copy.meta.grafting
-            : pathname === "/impressum"
+            : pathname === "/garten-check"
+              ? copy.meta.garden
+              : pathname === "/spotter-entdecker"
+                ? copy.meta.spotter
+                : pathname === "/impressum"
               ? copy.meta.impressum
               : pathname === "/datenschutz"
                 ? copy.meta.privacy

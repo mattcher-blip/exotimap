@@ -26,23 +26,22 @@ export function HomeView() {
       text: t.home.tiles.lexiconText,
     },
     {
-      href: "/veredeln",
+      href: "/garten-check",
       external: false,
-      image: "/grafting/whip.jpg",
-      lead: t.home.tiles.graftLead,
-      accent: t.home.tiles.graftAccent,
+      image: "/tiles/tile-garden.jpg",
+      lead: t.home.tiles.gardenLead,
+      accent: t.home.tiles.gardenAccent,
       accentClass: "text-forest",
-      text: t.home.tiles.graftText,
+      text: t.home.tiles.gardenText,
     },
     {
-      href: "",
+      href: "/spotter-entdecker",
       external: false,
-      soon: true,
-      image: "/tiles/tile-floraspotter.jpg",
-      lead: t.home.tiles.sisterLead,
-      accent: t.home.tiles.sisterAccent,
+      image: "/tiles/tile-spotter.jpg",
+      lead: t.home.tiles.spotterLead,
+      accent: t.home.tiles.spotterAccent,
       accentClass: "text-leaf",
-      text: t.home.tiles.sisterText,
+      text: t.home.tiles.spotterText,
     },
   ];
 
@@ -62,7 +61,7 @@ export function HomeView() {
                 <img
                   src={tile.image}
                   alt=""
-                  className={`absolute inset-0 h-full w-full object-cover${tile.soon ? "" : " transition duration-700 group-hover:scale-[1.04]"}`}
+                  className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
                 />
                 <span
                   className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,9,0.82)_0%,rgba(7,11,9,0.28)_36%,transparent_62%)]"
@@ -75,11 +74,6 @@ export function HomeView() {
                   </h2>
                   <p className="mt-1 line-clamp-2 text-xs leading-snug text-white/80">{tile.text}</p>
                 </span>
-                {tile.soon ? (
-                  <span className="pointer-events-none absolute top-1/2 left-1/2 z-20 w-[145%] -translate-x-1/2 -translate-y-1/2 -rotate-12 bg-[var(--chart-street)] py-2 text-center text-sm font-extrabold tracking-[0.18em] text-white uppercase shadow-[0_12px_28px_rgba(0,0,0,0.45)] sm:text-base">
-                    {t.home.tiles.comingSoon}
-                  </span>
-                ) : null}
               </>
             );
             const className =

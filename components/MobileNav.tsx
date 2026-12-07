@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { PlantScanner } from "@/components/PlantScanner";
 import { usePrefs } from "@/components/Preferences";
 
@@ -22,38 +22,20 @@ export function MobileNav() {
   const pathname = usePathname();
   const { t } = usePrefs();
   const [scanOpen, setScanOpen] = useState(false);
-  const [soon, setSoon] = useState(false);
-  const soonTimer = useRef(0);
-
-  useEffect(() => () => window.clearTimeout(soonTimer.current), []);
-
-  function showSoon() {
-    setSoon(true);
-    window.clearTimeout(soonTimer.current);
-    soonTimer.current = window.setTimeout(() => setSoon(false), 2400);
-  }
 
   if (pathname === "/") return null;
 
-  const items: ({ href: string; label: string; soon?: boolean } | null)[] = [
+  const items: ({ href: string; label: string } | null)[] = [
     { href: "/kladogramm", label: t.nav.cladogram },
     { href: "/lexikon", label: t.nav.lexicon },
     null,
-    { href: "/veredeln", label: t.nav.grafting },
-    { href: "", label: t.nav.sister, soon: true },
+    { href: "/garten-check", label: t.nav.garden },
+    { href: "/spotter-entdecker", label: t.nav.discover },
   ];
 
   return (
     <>
       <div aria-hidden="true" className={`${SPACER_H} w-full shrink-0 md:hidden`} />
-      {soon ? (
-        <p
-          role="status"
-          className="fixed inset-x-0 bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-50 mx-auto w-fit max-w-[90vw] rounded-full bg-ink px-4 py-2 text-center text-sm font-semibold text-paper shadow-lg"
-        >
-          {t.home.tiles.comingSoon}
-        </p>
-      ) : null}
       <nav
         aria-label={t.nav.main}
         className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-cream/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden ${NAV_H}`}
@@ -75,19 +57,6 @@ export function MobileNav() {
                 {t.nav.scan}
               </button>
             ) : (
-              item.soon ? (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={showSoon}
-                  className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted transition-colors hover:text-ink"
-                >
-                  <span className="text-base leading-none" aria-hidden="true">
-                    ✦
-                  </span>
-                  {item.label}
-                </button>
-              ) : (
               <Link
                 key={item.href}
                 href={item.href}
@@ -96,11 +65,10 @@ export function MobileNav() {
                 }`}
               >
                 <span className="text-base leading-none" aria-hidden="true">
-                  {index === 0 ? "♣" : index === 1 ? "❧" : index === 3 ? "✂" : "✦"}
+                  {index === 0 ? "♣" : index === 1 ? "❧" : index === 3 ? "❄" : "◎"}
                 </span>
                 {item.label}
               </Link>
-              )
             ),
           )}
         </div>

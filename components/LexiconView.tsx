@@ -24,6 +24,20 @@ export function LexiconView() {
   const searchId = useId();
   const requestRef = useRef(0);
 
+  const openedQuery = useRef(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q")?.trim();
+    if (!q || openedQuery.current) return;
+    const wanted = params.get("lang") || window.localStorage.getItem("exotimap-lang");
+    if (wanted && wanted !== locale) return;
+    openedQuery.current = true;
+    setQuery(q);
+    if (!openKnown(q)) void lookup(q);
+    // The deep link should open once, after the chosen language is known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale]);
+
   useEffect(() => {
     if (!modal.open) return;
     const previous = document.body.style.overflow;

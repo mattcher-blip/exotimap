@@ -15,7 +15,7 @@ export type Dictionary = {
   theme: string;
   light: string;
   dark: string;
-  nav: { main: string; home: string; cladogram: string; lexicon: string; grafting: string; sister: string; scan: string; legal: string; impressum: string; privacy: string; skip: string };
+  nav: { main: string; home: string; cladogram: string; lexicon: string; grafting: string; garden: string; discover: string; sister: string; scan: string; legal: string; impressum: string; privacy: string; skip: string };
   footer: { about: string; sister: string };
   home: {
     eyebrow: string;
@@ -41,6 +41,12 @@ export type Dictionary = {
       sisterLead: string;
       sisterAccent: string;
       sisterText: string;
+      gardenLead: string;
+      gardenAccent: string;
+      gardenText: string;
+      spotterLead: string;
+      spotterAccent: string;
+      spotterText: string;
       comingSoon: string;
     };
     heroLabel: string;
@@ -53,7 +59,7 @@ export type Dictionary = {
     seeds: string;
     gymno: string;
   };
-  meta: { home: string; cladogram: string; lexicon: string; grafting: string; impressum: string; privacy: string };
+  meta: { home: string; cladogram: string; lexicon: string; grafting: string; garden: string; spotter: string; impressum: string; privacy: string };
   grafting: {
     eyebrow: string;
     title: string;
@@ -243,6 +249,56 @@ export type Dictionary = {
   ranks: Record<string, string>;
   graftStatus: Record<string, string>;
   vigor: Record<string, string>;
+  garden: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    note: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    siteLabel: string;
+    coldLabel: string;
+    all: string;
+    sites: { garden: string; winter: string; greenhouse: string; balcony: string };
+    cold: { hardy: string; light: string; frostFree: string; tropical: string };
+    savedOnly: string;
+    save: string;
+    saved: string;
+    empty: string;
+    frostLine: string;
+    family: string;
+    lexicon: string;
+    cladogram: string;
+    floraTitle: string;
+    floraText: string;
+    floraExplore: string;
+    floraMap: string;
+  };
+  spotter: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    launch: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    regionLabel: string;
+    themeLabel: string;
+    all: string;
+    regions: { southAmerica: string; mediterranean: string; eastAsia: string; southeastAsia: string; oceania: string; africa: string; macaronesia: string };
+    themes: { forest: string; coast: string; mountain: string; dry: string; island: string };
+    savedOnly: string;
+    save: string;
+    saved: string;
+    empty: string;
+    origin: string;
+    trait: string;
+    lexicon: string;
+    cladogram: string;
+    floraTitle: string;
+    floraText: string;
+    floraMap: string;
+    floraSpot: string;
+  };
   scan: {
     open: string;
     title: string;
@@ -294,6 +350,8 @@ function de(): Dictionary {
       cladogram: "Kladogramm",
       lexicon: "Lexikon",
       grafting: "Veredelung",
+      garden: "Klima",
+      discover: "Spotter",
       sister: "FloraSpotter",
       scan: "Scan",
       legal: "Rechtliches",
@@ -345,6 +403,12 @@ function de(): Dictionary {
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Pflanzen entdecken und kartieren.",
+        gardenLead: "Klima & ",
+        gardenAccent: "Garten-Check",
+        gardenText: "Frost, Standort und Kultur auf einen Blick.",
+        spotterLead: "Spotter-",
+        spotterAccent: "Entdecker",
+        spotterText: "Regionen, Lebensräume und seltene Highlights.",
         comingSoon: "Coming soon",
       },
       heroLabel: "Stilisiertes Kladogramm von den Landpflanzen bis zu den Myrtengewächsen",
@@ -362,6 +426,8 @@ function de(): Dictionary {
       cladogram: "Kladogramm — exotimap",
       lexicon: "Lexikon — exotimap",
       grafting: "Veredeln — exotimap",
+      garden: "Klima & Garten-Check — exotimap",
+      spotter: "Spotter-Entdecker — exotimap",
       impressum: "Impressum — exotimap",
       privacy: "Datenschutz — exotimap",
     },
@@ -639,6 +705,64 @@ function de(): Dictionary {
     },
     graftStatus: { proven: "erprobt", experimental: "Versuch", incompatible: "ungeeignet" },
     vigor: { dwarfing: "schwacher Wuchs", neutral: "neutraler Wuchs", vigorous: "starker Wuchs" },
+    garden: {
+      eyebrow: "Standort · Frost · Kultur",
+      title: "Klima & Garten-Check",
+      lead: "Eine kuratierte Orientierung, welche Arten im Garten, Wintergarten, Gewächshaus oder auf dem Balkon eher passen. Ohne Konto und ohne Datenbank.",
+      note: "Die Temperaturen sind Orientierungswerte für kurze Kälte bei etablierten Pflanzen, keine Frostgarantie. Sorte, Nässe, Wind und der konkrete Standort bleiben entscheidend.",
+      searchLabel: "Art suchen",
+      searchPlaceholder: "Name, Familie oder Hinweis …",
+      siteLabel: "Standort",
+      coldLabel: "Kälte",
+      all: "Alle",
+      sites: { garden: "Garten", winter: "Wintergarten", greenhouse: "Gewächshaus", balcony: "Balkon" },
+      cold: { hardy: "winterhart", light: "leichter Frost", frostFree: "frostfrei", tropical: "Warmhaus" },
+      savedOnly: "Nur Merkliste",
+      save: "Merken",
+      saved: "Gemerkt",
+      empty: "Keine Art passt zu diesem Filter.",
+      frostLine: "Frost, Orientierung: etwa {c} °C",
+      family: "Familie {name}",
+      lexicon: "Im Lexikon",
+      cladogram: "Im Kladogramm",
+      floraTitle: "Standorte in FloraSpotter",
+      floraText: "Über FloraSpotter lassen sich echte Fundorte in vergleichbaren Klimaten ansehen und eigene Pflanzen auf der Karte festhalten.",
+      floraExplore: "Funde auf der Karte",
+      floraMap: "Eigene Pflanzen kartieren",
+    },
+    spotter: {
+      eyebrow: "Region · Lebensraum · Highlight",
+      title: "Spotter-Entdecker",
+      lead: "Kuratierte Regionen, Lebensräume und Pflanzen, die dort besonders auffallen. Ohne Konto und ohne Datenbank.",
+      launch: "Der öffentliche Start der FloraSpotter-App steht noch bevor. Die Links öffnen schon die Karte, damit Funde und eigene Pflanzen einen Ort bekommen.",
+      searchLabel: "Region oder Pflanze suchen",
+      searchPlaceholder: "Ort, Art oder Lebensraum …",
+      regionLabel: "Region",
+      themeLabel: "Lebensraum",
+      all: "Alle",
+      regions: {
+        southAmerica: "Südamerika",
+        mediterranean: "Mittelmeer",
+        eastAsia: "Ostasien",
+        southeastAsia: "Südostasien",
+        oceania: "Ozeanien",
+        africa: "Afrika",
+        macaronesia: "Makaronesien",
+      },
+      themes: { forest: "Wald", coast: "Küste", mountain: "Berg", dry: "Trocken", island: "Insel" },
+      savedOnly: "Nur Merkliste",
+      save: "Merken",
+      saved: "Gemerkt",
+      empty: "Kein Highlight passt zu diesem Filter.",
+      origin: "Herkunft",
+      trait: "Besonderheit",
+      lexicon: "Im Lexikon",
+      cladogram: "Im Kladogramm",
+      floraTitle: "Funde mit FloraSpotter kartieren",
+      floraText: "FloraSpotter ist die App zum Festhalten eigener Funde und zum Entdecken von Pflanzen-Spots auf der Karte.",
+      floraMap: "Eigene Funde kartieren",
+      floraSpot: "Diesen Spot auf der Karte suchen",
+    },
     scan: {
       open: "Pflanze scannen",
       title: "Pflanzen-Scanner",
@@ -797,7 +921,7 @@ function en(): Dictionary {
     theme: "Appearance",
     light: "Light",
     dark: "Dark",
-    nav: { main: "Main", home: "Home", cladogram: "Cladogram", lexicon: "Lexicon", grafting: "Grafting", sister: "FloraSpotter", scan: "Scan", legal: "Legal", impressum: "Legal notice", privacy: "Privacy", skip: "Skip to content" },
+    nav: { main: "Main", home: "Home", cladogram: "Cladogram", lexicon: "Lexicon", grafting: "Grafting", garden: "Climate", discover: "Spotter", sister: "FloraSpotter", scan: "Scan", legal: "Legal", impressum: "Legal notice", privacy: "Privacy", skip: "Skip to content" },
     footer: { about: `Information site of Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Sister project for discovering and mapping plants:" },
     home: {
       eyebrow: "Land plants · Myrtaceae · Time",
@@ -830,6 +954,12 @@ function en(): Dictionary {
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Discover and map plants.",
+        gardenLead: "Climate & ",
+        gardenAccent: "Garden Check",
+        gardenText: "Frost, site and cultivation at a glance.",
+        spotterLead: "Spotter ",
+        spotterAccent: "Explorer",
+        spotterText: "Regions, habitats and rare highlights.",
         comingSoon: "Coming soon",
       },
       heroLabel: "Stylised cladogram from the land plants to the myrtle family",
@@ -847,6 +977,8 @@ function en(): Dictionary {
       cladogram: "Cladogram — exotimap",
       lexicon: "Lexicon — exotimap",
       grafting: "Grafting — exotimap",
+      garden: "Climate & Garden Check — exotimap",
+      spotter: "Spotter Explorer — exotimap",
       impressum: "Legal notice — exotimap",
       privacy: "Privacy — exotimap",
     },
@@ -1098,6 +1230,64 @@ function en(): Dictionary {
     ranks: { domain: "Domain", kingdom: "Kingdom", phylum: "Phylum", class: "Class", order: "Order", family: "Family", subfamily: "Subfamily", tribe: "Tribe", subtribe: "Subtribe", genus: "Genus", subgenus: "Subgenus", section: "Section", clade: "Clade", species: "Species" },
     graftStatus: { proven: "proven", experimental: "trial", incompatible: "incompatible" },
     vigor: { dwarfing: "dwarfing", neutral: "neutral vigour", vigorous: "vigorous" },
+    garden: {
+      eyebrow: "Site · frost · cultivation",
+      title: "Climate & Garden Check",
+      lead: "A curated guide to which plants suit a garden, winter garden, greenhouse or balcony. No account and no database.",
+      note: "The temperatures are a guide for a short cold spell on established plants, not a frost guarantee. Cultivar, wet soil, wind and the actual site still decide.",
+      searchLabel: "Search a plant",
+      searchPlaceholder: "Name, family or note …",
+      siteLabel: "Site",
+      coldLabel: "Cold",
+      all: "All",
+      sites: { garden: "Garden", winter: "Winter garden", greenhouse: "Greenhouse", balcony: "Balcony" },
+      cold: { hardy: "hardy", light: "light frost", frostFree: "frost-free", tropical: "warm house" },
+      savedOnly: "Saved only",
+      save: "Save",
+      saved: "Saved",
+      empty: "No plant matches this filter.",
+      frostLine: "Frost, as a guide: about {c} °C",
+      family: "Family {name}",
+      lexicon: "In the lexicon",
+      cladogram: "In the cladogram",
+      floraTitle: "Places on FloraSpotter",
+      floraText: "FloraSpotter is where real sites in a similar climate can be explored and your own plants mapped.",
+      floraExplore: "Finds on the map",
+      floraMap: "Map your own plants",
+    },
+    spotter: {
+      eyebrow: "Region · habitat · highlight",
+      title: "Spotter Explorer",
+      lead: "Curated regions, habitats and plants that stand out there. No account and no database.",
+      launch: "The public launch of the FloraSpotter app is still ahead. The links already open the map, so finds and your own plants have a place.",
+      searchLabel: "Search a region or plant",
+      searchPlaceholder: "Place, species or habitat …",
+      regionLabel: "Region",
+      themeLabel: "Habitat",
+      all: "All",
+      regions: {
+        southAmerica: "South America",
+        mediterranean: "Mediterranean",
+        eastAsia: "East Asia",
+        southeastAsia: "Southeast Asia",
+        oceania: "Oceania",
+        africa: "Africa",
+        macaronesia: "Macaronesia",
+      },
+      themes: { forest: "Forest", coast: "Coast", mountain: "Mountain", dry: "Dry", island: "Island" },
+      savedOnly: "Saved only",
+      save: "Save",
+      saved: "Saved",
+      empty: "No highlight matches this filter.",
+      origin: "Origin",
+      trait: "Notable trait",
+      lexicon: "In the lexicon",
+      cladogram: "In the cladogram",
+      floraTitle: "Map finds with FloraSpotter",
+      floraText: "FloraSpotter is the app for recording your own finds and for discovering plant spots on the map.",
+      floraMap: "Map your own finds",
+      floraSpot: "Look up this spot on the map",
+    },
     scan: {
       open: "Scan a plant",
       title: "Plant scanner",
@@ -1175,7 +1365,7 @@ function pt(): Dictionary {
     theme: "Aparência",
     light: "Claro",
     dark: "Escuro",
-    nav: { main: "Principal", home: "Início", cladogram: "Cladograma", lexicon: "Léxico", grafting: "Enxertia", sister: "FloraSpotter", scan: "Scan", legal: "Informação legal", impressum: "Aviso legal", privacy: "Privacidade", skip: "Ir para o conteúdo" },
+    nav: { main: "Principal", home: "Início", cladogram: "Cladograma", lexicon: "Léxico", grafting: "Enxertia", garden: "Clima", discover: "Spotter", sister: "FloraSpotter", scan: "Scan", legal: "Informação legal", impressum: "Aviso legal", privacy: "Privacidade", skip: "Ir para o conteúdo" },
     footer: { about: `Sítio informativo da Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Projeto irmão para descobrir e mapear plantas:" },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tempo",
@@ -1205,6 +1395,12 @@ function pt(): Dictionary {
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Descobrir e mapear plantas.",
+        gardenLead: "Clima e ",
+        gardenAccent: "Jardim",
+        gardenText: "Geada, local e cultivo num relance.",
+        spotterLead: "Explorador ",
+        spotterAccent: "Spotter",
+        spotterText: "Regiões, habitats e destaques raros.",
         comingSoon: "Coming soon",
       },
       heroLabel: "Cladograma estilizado das plantas terrestres até às mirtáceas",
@@ -1217,7 +1413,7 @@ function pt(): Dictionary {
       seeds: "Plantas com semente",
       gymno: "Gimnospérmicas",
     },
-    meta: { home: "exotimap — cladograma das plantas terrestres e das mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", grafting: "Enxertia — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidade — exotimap" },
+    meta: { home: "exotimap — cladograma das plantas terrestres e das mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", grafting: "Enxertia — exotimap", garden: "Clima e jardim — exotimap", spotter: "Explorador Spotter — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidade — exotimap" },
     grafting: {
       eyebrow: "Oficina",
       title: "Enxertia de plantas",
@@ -1466,6 +1662,64 @@ function pt(): Dictionary {
     ranks: { domain: "Domínio", kingdom: "Reino", phylum: "Filo", class: "Classe", order: "Ordem", family: "Família", subfamily: "Subfamília", tribe: "Tribo", subtribe: "Subtribo", genus: "Género", subgenus: "Subgénero", section: "Secção", clade: "Clado", species: "Espécie" },
     graftStatus: { proven: "provado", experimental: "ensaio", incompatible: "incompatível" },
     vigor: { dwarfing: "vigor fraco", neutral: "vigor neutro", vigorous: "vigor forte" },
+    garden: {
+      eyebrow: "Local · geada · cultivo",
+      title: "Clima e jardim",
+      lead: "Uma orientação curada sobre espécies para jardim, jardim de inverno, estufa ou varanda. Sem conta e sem base de dados.",
+      note: "As temperaturas são uma orientação para um frio breve em plantas estabelecidas, não uma garantia contra geada. Cultivar, humidade, vento e o local concreto continuam a decidir.",
+      searchLabel: "Procurar espécie",
+      searchPlaceholder: "Nome, família ou nota …",
+      siteLabel: "Local",
+      coldLabel: "Frio",
+      all: "Todos",
+      sites: { garden: "Jardim", winter: "Jardim de inverno", greenhouse: "Estufa", balcony: "Varanda" },
+      cold: { hardy: "rústica", light: "geada ligeira", frostFree: "sem geada", tropical: "estufa quente" },
+      savedOnly: "Só a lista",
+      save: "Guardar",
+      saved: "Guardada",
+      empty: "Nenhuma espécie corresponde a este filtro.",
+      frostLine: "Geada, orientação: cerca de {c} °C",
+      family: "Família {name}",
+      lexicon: "No léxico",
+      cladogram: "No cladograma",
+      floraTitle: "Locais no FloraSpotter",
+      floraText: "No FloraSpotter dá para ver locais reais em climas parecidos e cartografar as próprias plantas.",
+      floraExplore: "Achados no mapa",
+      floraMap: "Cartografar as minhas plantas",
+    },
+    spotter: {
+      eyebrow: "Região · habitat · destaque",
+      title: "Explorador Spotter",
+      lead: "Regiões, habitats e plantas que ali se destacam, numa seleção curada. Sem conta e sem base de dados.",
+      launch: "O lançamento público da aplicação FloraSpotter ainda está para vir. As ligações já abrem o mapa, para que achados e plantas próprias tenham um lugar.",
+      searchLabel: "Procurar região ou planta",
+      searchPlaceholder: "Lugar, espécie ou habitat …",
+      regionLabel: "Região",
+      themeLabel: "Habitat",
+      all: "Todos",
+      regions: {
+        southAmerica: "América do Sul",
+        mediterranean: "Mediterrâneo",
+        eastAsia: "Ásia Oriental",
+        southeastAsia: "Sudeste Asiático",
+        oceania: "Oceânia",
+        africa: "África",
+        macaronesia: "Macaronésia",
+      },
+      themes: { forest: "Floresta", coast: "Costa", mountain: "Montanha", dry: "Seco", island: "Ilha" },
+      savedOnly: "Só a lista",
+      save: "Guardar",
+      saved: "Guardado",
+      empty: "Nenhum destaque corresponde a este filtro.",
+      origin: "Origem",
+      trait: "Particularidade",
+      lexicon: "No léxico",
+      cladogram: "No cladograma",
+      floraTitle: "Cartografar achados com o FloraSpotter",
+      floraText: "O FloraSpotter é a aplicação para registar achados próprios e descobrir pontos de plantas no mapa.",
+      floraMap: "Cartografar os meus achados",
+      floraSpot: "Procurar este ponto no mapa",
+    },
     scan: {
       open: "Digitalizar planta",
       title: "Scanner de plantas",
@@ -1543,7 +1797,7 @@ function es(): Dictionary {
     theme: "Apariencia",
     light: "Claro",
     dark: "Oscuro",
-    nav: { main: "Principal", home: "Inicio", cladogram: "Cladograma", lexicon: "Léxico", grafting: "Injerto", sister: "FloraSpotter", scan: "Scan", legal: "Información legal", impressum: "Aviso legal", privacy: "Privacidad", skip: "Ir al contenido" },
+    nav: { main: "Principal", home: "Inicio", cladogram: "Cladograma", lexicon: "Léxico", grafting: "Injerto", garden: "Clima", discover: "Spotter", sister: "FloraSpotter", scan: "Scan", legal: "Información legal", impressum: "Aviso legal", privacy: "Privacidad", skip: "Ir al contenido" },
     footer: { about: `Sitio informativo de Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Proyecto hermano para descubrir y cartografiar plantas:" },
     home: {
       eyebrow: "Plantas terrestres · Myrtaceae · Tiempo",
@@ -1573,6 +1827,12 @@ function es(): Dictionary {
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Descubrir y cartografiar plantas.",
+        gardenLead: "Clima y ",
+        gardenAccent: "Jardín",
+        gardenText: "Helada, lugar y cultivo de un vistazo.",
+        spotterLead: "Explorador ",
+        spotterAccent: "Spotter",
+        spotterText: "Regiones, hábitats y rarezas.",
         comingSoon: "Coming soon",
       },
       heroLabel: "Cladograma estilizado desde las plantas terrestres hasta las mirtáceas",
@@ -1585,7 +1845,7 @@ function es(): Dictionary {
       seeds: "Plantas con semilla",
       gymno: "Gimnospermas",
     },
-    meta: { home: "exotimap — cladograma de las plantas terrestres y las mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", grafting: "Injerto — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidad — exotimap" },
+    meta: { home: "exotimap — cladograma de las plantas terrestres y las mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", grafting: "Injerto — exotimap", garden: "Clima y jardín — exotimap", spotter: "Explorador Spotter — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidad — exotimap" },
     grafting: {
       eyebrow: "Taller",
       title: "Injerto de plantas",
@@ -1834,6 +2094,64 @@ function es(): Dictionary {
     ranks: { domain: "Dominio", kingdom: "Reino", phylum: "Filo", class: "Clase", order: "Orden", family: "Familia", subfamily: "Subfamilia", tribe: "Tribu", subtribe: "Subtribu", genus: "Género", subgenus: "Subgénero", section: "Sección", clade: "Clado", species: "Especie" },
     graftStatus: { proven: "probado", experimental: "ensayo", incompatible: "incompatible" },
     vigor: { dwarfing: "vigor débil", neutral: "vigor neutro", vigorous: "vigor forte" },
+    garden: {
+      eyebrow: "Lugar · helada · cultivo",
+      title: "Clima y jardín",
+      lead: "Una orientación curada sobre especies para jardín, jardín de invierno, invernadero o balcón. Sin cuenta y sin base de datos.",
+      note: "Las temperaturas orientan sobre un frío breve en plantas establecidas; no son una garantía frente a la helada. Cultivar, humedad, viento y el lugar concreto siguen decidiendo.",
+      searchLabel: "Buscar especie",
+      searchPlaceholder: "Nombre, familia o nota …",
+      siteLabel: "Lugar",
+      coldLabel: "Frío",
+      all: "Todos",
+      sites: { garden: "Jardín", winter: "Jardín de invierno", greenhouse: "Invernadero", balcony: "Balcón" },
+      cold: { hardy: "rústica", light: "helada ligera", frostFree: "sin helada", tropical: "invernadero cálido" },
+      savedOnly: "Solo la lista",
+      save: "Guardar",
+      saved: "Guardada",
+      empty: "Ninguna especie coincide con este filtro.",
+      frostLine: "Helada, orientación: unos {c} °C",
+      family: "Familia {name}",
+      lexicon: "En el léxico",
+      cladogram: "En el cladograma",
+      floraTitle: "Lugares en FloraSpotter",
+      floraText: "En FloraSpotter se pueden ver lugares reales en climas parecidos y cartografiar las plantas propias.",
+      floraExplore: "Hallazgos en el mapa",
+      floraMap: "Cartografiar mis plantas",
+    },
+    spotter: {
+      eyebrow: "Región · hábitat · destaque",
+      title: "Explorador Spotter",
+      lead: "Regiones, hábitats y plantas que allí destacan, en una selección curada. Sin cuenta y sin base de datos.",
+      launch: "El lanzamiento público de la aplicación FloraSpotter aún está por llegar. Los enlaces ya abren el mapa, para que los hallazgos y las plantas propias tengan un lugar.",
+      searchLabel: "Buscar región o planta",
+      searchPlaceholder: "Lugar, especie o hábitat …",
+      regionLabel: "Región",
+      themeLabel: "Hábitat",
+      all: "Todos",
+      regions: {
+        southAmerica: "Sudamérica",
+        mediterranean: "Mediterráneo",
+        eastAsia: "Asia Oriental",
+        southeastAsia: "Sudeste Asiático",
+        oceania: "Oceanía",
+        africa: "África",
+        macaronesia: "Macaronesia",
+      },
+      themes: { forest: "Bosque", coast: "Costa", mountain: "Montaña", dry: "Seco", island: "Isla" },
+      savedOnly: "Solo la lista",
+      save: "Guardar",
+      saved: "Guardado",
+      empty: "Ningún destaque coincide con este filtro.",
+      origin: "Origen",
+      trait: "Particularidad",
+      lexicon: "En el léxico",
+      cladogram: "En el cladograma",
+      floraTitle: "Cartografiar hallazgos con FloraSpotter",
+      floraText: "FloraSpotter es la aplicación para anotar hallazgos propios y descubrir puntos de plantas en el mapa.",
+      floraMap: "Cartografiar mis hallazgos",
+      floraSpot: "Buscar este punto en el mapa",
+    },
     scan: {
       open: "Escanear planta",
       title: "Escáner de plantas",
@@ -1911,7 +2229,7 @@ function fr(): Dictionary {
     theme: "Apparence",
     light: "Clair",
     dark: "Sombre",
-    nav: { main: "Principal", home: "Accueil", cladogram: "Cladogramme", lexicon: "Lexique", grafting: "Greffe", sister: "FloraSpotter", scan: "Scan", legal: "Mentions", impressum: "Mentions légales", privacy: "Confidentialité", skip: "Aller au contenu" },
+    nav: { main: "Principal", home: "Accueil", cladogram: "Cladogramme", lexicon: "Lexique", grafting: "Greffe", garden: "Climat", discover: "Spotter", sister: "FloraSpotter", scan: "Scan", legal: "Mentions", impressum: "Mentions légales", privacy: "Confidentialité", skip: "Aller au contenu" },
     footer: { about: `Site d’information d’Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Projet jumeau pour découvrir et cartographier les plantes :" },
     home: {
       eyebrow: "Plantes terrestres · Myrtaceae · Temps",
@@ -1941,6 +2259,12 @@ function fr(): Dictionary {
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Découvrir et cartographier.",
+        gardenLead: "Climat & ",
+        gardenAccent: "Jardin",
+        gardenText: "Gel, lieu et culture d’un coup d’œil.",
+        spotterLead: "Explorateur ",
+        spotterAccent: "Spotter",
+        spotterText: "Régions, milieux et raretés.",
         comingSoon: "Coming soon",
       },
       heroLabel: "Cladogramme stylisé des plantes terrestres jusqu’aux myrtacées",
@@ -1953,7 +2277,7 @@ function fr(): Dictionary {
       seeds: "Plantes à graines",
       gymno: "Gymnospermes",
     },
-    meta: { home: "exotimap — cladogramme des plantes terrestres et des myrtacées", cladogram: "Cladogramme — exotimap", lexicon: "Lexique — exotimap", grafting: "Greffe — exotimap", impressum: "Mentions légales — exotimap", privacy: "Confidentialité — exotimap" },
+    meta: { home: "exotimap — cladogramme des plantes terrestres et des myrtacées", cladogram: "Cladogramme — exotimap", lexicon: "Lexique — exotimap", grafting: "Greffe — exotimap", garden: "Climat et jardin — exotimap", spotter: "Explorateur Spotter — exotimap", impressum: "Mentions légales — exotimap", privacy: "Confidentialité — exotimap" },
     grafting: {
       eyebrow: "Atelier",
       title: "Greffer les plantes",
@@ -2202,6 +2526,64 @@ function fr(): Dictionary {
     ranks: { domain: "Domaine", kingdom: "Règne", phylum: "Embranchement", class: "Classe", order: "Ordre", family: "Famille", subfamily: "Sous-famille", tribe: "Tribu", subtribe: "Sous-tribu", genus: "Genre", subgenus: "Sous-genre", section: "Section", clade: "Clade", species: "Espèce" },
     graftStatus: { proven: "éprouvé", experimental: "essai", incompatible: "incompatible" },
     vigor: { dwarfing: "vigueur faible", neutral: "vigueur neutre", vigorous: "vigueur forte" },
+    garden: {
+      eyebrow: "Lieu · gel · culture",
+      title: "Climat et jardin",
+      lead: "Une orientation choisie : quelles espèces conviennent au jardin, à la véranda, à la serre ou au balcon. Sans compte et sans base de données.",
+      note: "Les températures indiquent un froid bref pour des plantes installées. Ce n’est pas une garantie contre le gel. Cultivar, humidité, vent et lieu réel restent décisifs.",
+      searchLabel: "Chercher une espèce",
+      searchPlaceholder: "Nom, famille ou note …",
+      siteLabel: "Lieu",
+      coldLabel: "Froid",
+      all: "Tous",
+      sites: { garden: "Jardin", winter: "Véranda", greenhouse: "Serre", balcony: "Balcon" },
+      cold: { hardy: "rustique", light: "gel léger", frostFree: "hors gel", tropical: "serre chaude" },
+      savedOnly: "Liste seule",
+      save: "Retenir",
+      saved: "Retenue",
+      empty: "Aucune espèce ne correspond à ce filtre.",
+      frostLine: "Gel, repère : environ {c} °C",
+      family: "Famille {name}",
+      lexicon: "Dans le lexique",
+      cladogram: "Dans le cladogramme",
+      floraTitle: "Lieux dans FloraSpotter",
+      floraText: "FloraSpotter permet de voir des lieux réels sous un climat proche et de cartographier ses propres plantes.",
+      floraExplore: "Observations sur la carte",
+      floraMap: "Cartographier mes plantes",
+    },
+    spotter: {
+      eyebrow: "Région · milieu · rareté",
+      title: "Explorateur Spotter",
+      lead: "Régions, milieux et plantes qui y ressortent, dans une sélection choisie. Sans compte et sans base de données.",
+      launch: "Le lancement public de l’application FloraSpotter est encore à venir. Les liens ouvrent déjà la carte, pour donner un lieu aux observations et aux plantes personnelles.",
+      searchLabel: "Chercher une région ou une plante",
+      searchPlaceholder: "Lieu, espèce ou milieu …",
+      regionLabel: "Région",
+      themeLabel: "Milieu",
+      all: "Tous",
+      regions: {
+        southAmerica: "Amérique du Sud",
+        mediterranean: "Méditerranée",
+        eastAsia: "Asie de l’Est",
+        southeastAsia: "Asie du Sud-Est",
+        oceania: "Océanie",
+        africa: "Afrique",
+        macaronesia: "Macaronésie",
+      },
+      themes: { forest: "Forêt", coast: "Côte", mountain: "Montagne", dry: "Sec", island: "Île" },
+      savedOnly: "Liste seule",
+      save: "Retenir",
+      saved: "Retenu",
+      empty: "Aucune rareté ne correspond à ce filtre.",
+      origin: "Origine",
+      trait: "Particularité",
+      lexicon: "Dans le lexique",
+      cladogram: "Dans le cladogramme",
+      floraTitle: "Cartographier des observations avec FloraSpotter",
+      floraText: "FloraSpotter est l’application pour noter ses propres observations et découvrir des spots de plantes sur la carte.",
+      floraMap: "Cartographier mes observations",
+      floraSpot: "Chercher ce spot sur la carte",
+    },
     scan: {
       open: "Scanner une plante",
       title: "Scanner de plantes",
@@ -2279,7 +2661,7 @@ function it(): Dictionary {
     theme: "Aspetto",
     light: "Chiaro",
     dark: "Scuro",
-    nav: { main: "Principale", home: "Inizio", cladogram: "Cladogramma", lexicon: "Lessico", grafting: "Innesto", sister: "FloraSpotter", scan: "Scan", legal: "Note legali", impressum: "Note legali", privacy: "Privacy", skip: "Vai al contenuto" },
+    nav: { main: "Principale", home: "Inizio", cladogram: "Cladogramma", lexicon: "Lessico", grafting: "Innesto", garden: "Clima", discover: "Spotter", sister: "FloraSpotter", scan: "Scan", legal: "Note legali", impressum: "Note legali", privacy: "Privacy", skip: "Vai al contenuto" },
     footer: { about: `Sito informativo di Exoteninsel, ${provider.person}, ${provider.street}, ${provider.city}, ${provider.country}.`, sister: "Progetto gemello per scoprire e mappare le piante:" },
     home: {
       eyebrow: "Piante terrestri · Myrtaceae · Tempo",
@@ -2309,6 +2691,12 @@ function it(): Dictionary {
         sisterLead: "Flora",
         sisterAccent: "Spotter",
         sisterText: "Scoprire e mappare le piante.",
+        gardenLead: "Clima e ",
+        gardenAccent: "Giardino",
+        gardenText: "Gelo, luogo e coltura in breve.",
+        spotterLead: "Esploratore ",
+        spotterAccent: "Spotter",
+        spotterText: "Regioni, habitat e rarità.",
         comingSoon: "Coming soon",
       },
       heroLabel: "Cladogramma stilizzato dalle piante terrestri alle mirtacee",
@@ -2321,7 +2709,7 @@ function it(): Dictionary {
       seeds: "Piante con seme",
       gymno: "Gimnosperme",
     },
-    meta: { home: "exotimap — cladogramma delle piante terrestri e delle mirtacee", cladogram: "Cladogramma — exotimap", lexicon: "Lessico — exotimap", grafting: "Innesto — exotimap", impressum: "Note legali — exotimap", privacy: "Privacy — exotimap" },
+    meta: { home: "exotimap — cladogramma delle piante terrestri e delle mirtacee", cladogram: "Cladogramma — exotimap", lexicon: "Lessico — exotimap", grafting: "Innesto — exotimap", garden: "Clima e giardino — exotimap", spotter: "Esploratore Spotter — exotimap", impressum: "Note legali — exotimap", privacy: "Privacy — exotimap" },
     grafting: {
       eyebrow: "Officina",
       title: "Innestare le piante",
@@ -2570,6 +2958,64 @@ function it(): Dictionary {
     ranks: { domain: "Dominio", kingdom: "Regno", phylum: "Phylum", class: "Classe", order: "Ordine", family: "Famiglia", subfamily: "Sottofamiglia", tribe: "Tribù", subtribe: "Sottotribù", genus: "Genere", subgenus: "Sottogenere", section: "Sezione", clade: "Clade", species: "Specie" },
     graftStatus: { proven: "collaudato", experimental: "prova", incompatible: "incompatibile" },
     vigor: { dwarfing: "vigore debole", neutral: "vigore neutro", vigorous: "vigore forte" },
+    garden: {
+      eyebrow: "Luogo · gelo · coltura",
+      title: "Clima e giardino",
+      lead: "Un orientamento curato su quali specie stanno in giardino, veranda, serra o balcone. Senza account e senza database.",
+      note: "Le temperature orientano su un freddo breve per piante affrancate. Non sono una garanzia contro il gelo. Cultivar, umidità, vento e luogo reale restano decisivi.",
+      searchLabel: "Cerca una specie",
+      searchPlaceholder: "Nome, famiglia o nota …",
+      siteLabel: "Luogo",
+      coldLabel: "Freddo",
+      all: "Tutti",
+      sites: { garden: "Giardino", winter: "Veranda", greenhouse: "Serra", balcony: "Balcone" },
+      cold: { hardy: "rustica", light: "gelo leggero", frostFree: "al riparo dal gelo", tropical: "serra calda" },
+      savedOnly: "Solo la lista",
+      save: "Segna",
+      saved: "Segnata",
+      empty: "Nessuna specie corrisponde a questo filtro.",
+      frostLine: "Gelo, orientamento: circa {c} °C",
+      family: "Famiglia {name}",
+      lexicon: "Nel lessico",
+      cladogram: "Nel cladogramma",
+      floraTitle: "Luoghi su FloraSpotter",
+      floraText: "Con FloraSpotter si guardano luoghi reali in climi simili e si mappano le piante proprie.",
+      floraExplore: "Ritrovamenti sulla mappa",
+      floraMap: "Mappa le mie piante",
+    },
+    spotter: {
+      eyebrow: "Regione · habitat · rarità",
+      title: "Esploratore Spotter",
+      lead: "Regioni, habitat e piante che lì spiccano, in una scelta curata. Senza account e senza database.",
+      launch: "Il lancio pubblico dell’app FloraSpotter è ancora davanti. I link aprono già la mappa, così ritrovamenti e piante proprie hanno un luogo.",
+      searchLabel: "Cerca regione o pianta",
+      searchPlaceholder: "Luogo, specie o habitat …",
+      regionLabel: "Regione",
+      themeLabel: "Habitat",
+      all: "Tutti",
+      regions: {
+        southAmerica: "Sudamerica",
+        mediterranean: "Mediterraneo",
+        eastAsia: "Asia orientale",
+        southeastAsia: "Sud-est asiatico",
+        oceania: "Oceania",
+        africa: "Africa",
+        macaronesia: "Macaronesia",
+      },
+      themes: { forest: "Foresta", coast: "Costa", mountain: "Montagna", dry: "Arido", island: "Isola" },
+      savedOnly: "Solo la lista",
+      save: "Segna",
+      saved: "Segnato",
+      empty: "Nessuna rarità corrisponde a questo filtro.",
+      origin: "Origine",
+      trait: "Particolarità",
+      lexicon: "Nel lessico",
+      cladogram: "Nel cladogramma",
+      floraTitle: "Mappare i ritrovamenti con FloraSpotter",
+      floraText: "FloraSpotter è l’app per annotare i propri ritrovamenti e scoprire punti pianta sulla mappa.",
+      floraMap: "Mappa i miei ritrovamenti",
+      floraSpot: "Cerca questo punto sulla mappa",
+    },
     scan: {
       open: "Scansiona pianta",
       title: "Scanner piante",
