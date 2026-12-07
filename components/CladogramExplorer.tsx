@@ -27,7 +27,8 @@ import {
   type UiLang,
 } from "@/lib/cladogramData";
 import { binomialPrefix } from "@/lib/taxonResolve";
-import { synonymHint } from "@/lib/taxonSynonyms";
+import { foldTaxonName, synonymHint } from "@/lib/taxonSynonyms";
+import { exactVernacular, vernacularHint } from "@/lib/vernacularNames";
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
   descendantIds,
@@ -444,8 +445,21 @@ export function CladogramExplorer() {
     if (!name) return;
     const match = resolveTaxonQuery(name);
     if (match.exact && match.taxon) {
-      const link = synonymHint(name, match.taxon.name);
-      chooseHit(match.taxon.id, link ? fill(t.cladogram.synonymHit, { query: link.synonym, name: match.taxon.name }) : null);
+      const note = taxonSearchNote(name, match.taxon.name);
+      if (note) setQuery(name);
+      chooseHit(match.taxon.id, note);
+      return;
+    }
+    const spoken = exactVernacular(name);
+    const spokenPrefix = spoken ? binomialPrefix(spoken.taxon) : null;
+    if (spoken && spokenPrefix) {
+      setQuery(name);
+      void loadResolved(spokenPrefix.prefix).then((hit) => {
+        if (!hit) return;
+        const sentence = fill(t.cladogram.vernacularHit, { query: spoken.name, name: hit.name });
+        if (commitResolved(hit, true)) setSearchNotice(sentence);
+        else setSearchNotice((current) => [sentence, current].filter(Boolean).join(" "));
+      });
       return;
     }
     const prefix = binomialPrefix(name);
@@ -485,7 +499,14 @@ export function CladogramExplorer() {
   frameState.current = { model, focusId };
 
   const results = useMemo(() => searchTaxa(query), [query, catalogVersion]);
-  const lookup = binomialPrefix(query);
+  const spokenTarget = exactVernacular(query);
+  const spokenLocal = spokenTarget ? resolveTaxonQuery(spokenTarget.taxon) : null;
+  const spokenIsLocal = Boolean(
+    spokenLocal?.exact &&
+      spokenLocal.taxon &&
+      foldTaxonName(spokenLocal.taxon.name) === foldTaxonName(spokenTarget?.taxon ?? ""),
+  );
+  const lookup = binomialPrefix(query) ?? (spokenTarget && !spokenIsLocal ? binomialPrefix(spokenTarget.taxon) : null);
   const liveVisible = useMemo(() => {
     if (!lookup) return [];
     const known = new Set(results.map((taxon) => taxon.name.toLowerCase()));
@@ -496,7 +517,14 @@ export function CladogramExplorer() {
   const waitingLookup = Boolean(lookup) && !resolveTaxonQuery(query).exact && liveQuery !== lookup?.prefix;
 
   useEffect(() => {
-    const prefix = binomialPrefix(query);
+    const spoken = exactVernacular(query);
+    const spokenLocal = spoken ? resolveTaxonQuery(spoken.taxon) : null;
+    const spokenIsLocal = Boolean(
+      spokenLocal?.exact &&
+        spokenLocal.taxon &&
+        foldTaxonName(spokenLocal.taxon.name) === foldTaxonName(spoken?.taxon ?? ""),
+    );
+    const prefix = binomialPrefix(query) ?? (spoken && !spokenIsLocal ? binomialPrefix(spoken.taxon) : null);
     if (!prefix || resolveTaxonQuery(query).exact) {
       setLiveHits([]);
       setLiveQuery(prefix?.prefix ?? "");
@@ -777,6 +805,7 @@ export function CladogramExplorer() {
     keepSearchFrame.current = false;
     rideRef.current = null;
     pendingRide.current = null;
+    streetIdRef.current = null;
     globeRiding.current = false;
     globeRef.current?.stop();
     stopRideLoop();
@@ -799,6 +828,7 @@ export function CladogramExplorer() {
   }
 
   function launchRide(id: string) {
+    streetIdRef.current = id;
     treeAdjusted.current = true;
     const route = streetRoute(model, id);
     const nextStations = bannerStations(route.stations, locale);
@@ -844,6 +874,7 @@ export function CladogramExplorer() {
   }
 
   function launchGlobeRide(id: string) {
+    streetIdRef.current = id;
     const route = streetRoute(model, id);
     globeRiding.current = true;
     setStations(bannerStations(route.stations, locale));
@@ -1009,21 +1040,31 @@ export function CladogramExplorer() {
     if (nextFocus !== focusId) {
       setCollapsed(next);
       stageFamily(nextFocus);
+      pendingRide.current = id;
       return;
     }
     keepSearchFrame.current = true;
     pendingRide.current = id;
   }
 
-  function commitResolved(hit: ResolvedSpecies) {
+  function taxonSearchNote(raw: string, taxonName: string) {
+    const link = synonymHint(raw, taxonName);
+    if (link) return fill(t.cladogram.synonymHit, { query: link.synonym, name: taxonName });
+    const spoken = vernacularHint(raw, taxonName);
+    if (spoken) return fill(t.cladogram.vernacularHit, { query: spoken.name, name: taxonName });
+    return null;
+  }
+
+  function commitResolved(hit: ResolvedSpecies, keepQuery = false) {
     const placed = attachResolvedSpecies(hit);
     if ("missingFamily" in placed) {
       setSearchNotice(fill(t.cladogram.missingFamily, { name: placed.missingFamily }));
       setSearchOpen(true);
-      return;
+      return false;
     }
-    setQuery(hit.name);
+    if (!keepQuery) setQuery(hit.name);
     revealResolved(placed.id);
+    return true;
   }
 
   async function loadResolved(name: string) {
@@ -1035,7 +1076,7 @@ export function CladogramExplorer() {
     return data.hits?.find((hit) => hit.name.toLowerCase() === name.toLowerCase()) ?? null;
   }
 
-  async function commitLive(hit: ResolvedSpecies) {
+  async function commitLive(hit: ResolvedSpecies, note: string | null = null) {
     setSearchOpen(false);
     try {
       const full = hit.parents ? hit : await loadResolved(hit.name);
@@ -1044,7 +1085,8 @@ export function CladogramExplorer() {
         setSearchOpen(true);
         return;
       }
-      commitResolved(full);
+      const placed = commitResolved(full, Boolean(note));
+      if (note) setSearchNotice((current) => (placed ? note : [note, current].filter(Boolean).join(" ")));
     } catch {
       setSearchNotice(t.cladogram.noHit);
       setSearchOpen(true);
@@ -1056,9 +1098,23 @@ export function CladogramExplorer() {
     if (!clean) return;
     const match = resolveTaxonQuery(clean);
     if (match.exact && match.taxon) {
-      const link = synonymHint(clean, match.taxon.name);
-      chooseHit(match.taxon.id, link ? fill(t.cladogram.synonymHit, { query: link.synonym, name: match.taxon.name }) : null);
+      chooseHit(match.taxon.id, taxonSearchNote(clean, match.taxon.name));
       return;
+    }
+    const spoken = exactVernacular(clean);
+    const spokenPrefix = spoken ? binomialPrefix(spoken.taxon) : null;
+    if (spoken && spokenPrefix) {
+      try {
+        const hit = await loadResolved(spokenPrefix.prefix);
+        if (hit) {
+          const sentence = fill(t.cladogram.vernacularHit, { query: spoken.name, name: hit.name });
+          if (commitResolved(hit, true)) setSearchNotice(sentence);
+          else setSearchNotice((current) => [sentence, current].filter(Boolean).join(" "));
+          return;
+        }
+      } catch {
+        // Der lokale Treffer oder der leere Hinweis folgt darunter.
+      }
     }
     const prefix = binomialPrefix(clean);
     if (prefix) {
@@ -1073,7 +1129,7 @@ export function CladogramExplorer() {
       }
     }
     if (match.taxon) {
-      chooseHit(match.taxon.id, fill(t.cladogram.nearestHit, { name: match.taxon.name }));
+      chooseHit(match.taxon.id, taxonSearchNote(clean, match.taxon.name) ?? fill(t.cladogram.nearestHit, { name: match.taxon.name }));
       return;
     }
     setSearchNotice(t.cladogram.noHit);
@@ -1205,7 +1261,9 @@ export function CladogramExplorer() {
       event.preventDefault();
       const picked = liveVisible[activeHit - results.length];
       if (searchOpen && picked) {
-        void commitLive(picked);
+        const spoken = spokenTarget && foldTaxonName(spokenTarget.taxon) === foldTaxonName(picked.name) ? spokenTarget : null;
+        const note = spoken ? fill(t.cladogram.vernacularHit, { query: spoken.name, name: picked.name }) : null;
+        void commitLive(picked, note);
         return;
       }
       void runSearch();
@@ -1279,6 +1337,7 @@ export function CladogramExplorer() {
     const first = window.requestAnimationFrame(() => {
       second = window.requestAnimationFrame(() => {
         setLoadingFamily((current) => (current === family ? null : current));
+        if (streetIdRef.current) return;
         playFamilyIntro(family);
       });
     });
@@ -1591,7 +1650,7 @@ export function CladogramExplorer() {
                   className="surface absolute top-[calc(100%+0.4rem)] z-40 max-h-72 w-full overflow-auto rounded-2xl p-1"
                 >
                   {results.map((taxon, index) => {
-                    const link = synonymHint(query, taxon.name);
+                    const note = taxonSearchNote(query, taxon.name);
                     return (
                     <li key={taxon.id} role="presentation">
                       <button
@@ -1600,7 +1659,7 @@ export function CladogramExplorer() {
                         aria-selected={index === activeHit}
                         onMouseDown={(event) => event.preventDefault()}
                         onMouseEnter={() => setActiveHit(index)}
-                        onClick={() => chooseHit(taxon.id, link ? fill(t.cladogram.synonymHit, { query: link.synonym, name: taxon.name }) : null)}
+                        onClick={() => chooseHit(taxon.id, note)}
                         className={`flex w-full flex-col rounded-xl px-3 py-2 text-left ${
                           index === activeHit ? "bg-sage" : "hover:bg-sage/70"
                         }`}
@@ -1608,9 +1667,9 @@ export function CladogramExplorer() {
                         <span className={`text-sm text-forest ${italicName(taxon.rank) ? "italic" : ""}`}>
                           {taxon.name}
                         </span>
-                        {link ? (
+                        {note ? (
                           <span className="text-xs leading-snug text-ink">
-                            {fill(t.cladogram.synonymHit, { query: link.synonym, name: taxon.name })}
+                            {note}
                           </span>
                         ) : (
                           <span className="text-xs text-muted">
@@ -1623,6 +1682,8 @@ export function CladogramExplorer() {
                   })}
                   {liveVisible.map((hit, index) => {
                     const option = results.length + index;
+                    const spoken = spokenTarget && foldTaxonName(spokenTarget.taxon) === foldTaxonName(hit.name) ? spokenTarget : null;
+                    const note = spoken ? fill(t.cladogram.vernacularHit, { query: spoken.name, name: hit.name }) : null;
                     return (
                       <li key={hit.usageKey} role="presentation">
                         <button
@@ -1631,15 +1692,21 @@ export function CladogramExplorer() {
                           aria-selected={option === activeHit}
                           onMouseDown={(event) => event.preventDefault()}
                           onMouseEnter={() => setActiveHit(option)}
-                          onClick={() => void commitLive(hit)}
+                          onClick={() => {
+                            void commitLive(hit, note);
+                          }}
                           className={`flex w-full flex-col rounded-xl px-3 py-2 text-left ${
                             option === activeHit ? "bg-sage" : "hover:bg-sage/70"
                           }`}
                         >
                           <span className="text-sm text-forest italic">{hit.name}</span>
-                          <span className="text-xs text-muted">
-                            {hit.family} · {hit.genus}
-                          </span>
+                          {note ? (
+                            <span className="text-xs leading-snug text-ink">{note}</span>
+                          ) : (
+                            <span className="text-xs text-muted">
+                              {hit.family} · {hit.genus}
+                            </span>
+                          )}
                         </button>
                       </li>
                     );
@@ -2192,7 +2259,18 @@ export function CladogramExplorer() {
           onOpen={setDetailId}
         />
       ) : null}
-      {detailId ? <PlantDetailModal taxonId={detailId} onClose={() => setDetailId(null)} /> : null}
+      {detailId ? (
+        <PlantDetailModal
+          taxonId={detailId}
+          hint={(() => {
+            const taxon = taxonById(detailId);
+            if (!taxon) return null;
+            const spoken = vernacularHint(query, taxon.name);
+            return spoken ? fill(t.cladogram.vernacularHit, { query: spoken.name, name: taxon.name }) : null;
+          })()}
+          onClose={() => setDetailId(null)}
+        />
+      ) : null}
       <MobileNav />
     </div>
   );

@@ -632,6 +632,7 @@ export function PlantDetailModal({
   explanation = null,
   loading = false,
   notice = null,
+  hint = null,
   title,
   onClose,
 }: {
@@ -639,6 +640,7 @@ export function PlantDetailModal({
   explanation?: LexiconExplanation | null;
   loading?: boolean;
   notice?: string | null;
+  hint?: string | null;
   title?: string;
   onClose: () => void;
 }) {
@@ -1022,6 +1024,11 @@ export function PlantDetailModal({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
           <div className="space-y-4">
+            {hint ? (
+              <p role="status" className="rounded-2xl border border-[#d3e4ae] bg-[#f4f8e8] px-3 py-2.5 text-sm leading-relaxed text-[#1d3b2c]">
+                {hint}
+              </p>
+            ) : null}
             {listedSynonyms.length > 0 ? (
               <section>
                 <h3 className="text-xs font-semibold tracking-[0.12em] text-[#0c5c38] uppercase">{t.panel.synonyms}</h3>

@@ -6,6 +6,7 @@
 import { attachFamilyFans } from "@/lib/familyFans";
 import { EXTRA_NODES, FAMILY_REPARENT } from "@/lib/plantFamilies";
 import { acceptedNamesMatchingSynonym, exactSynonym, foldTaxonName } from "@/lib/taxonSynonyms";
+import { exactVernacular, taxaMatchingVernacular } from "@/lib/vernacularNames";
 
 export type TaxonRank =
   | "clade"
@@ -2566,6 +2567,11 @@ export function resolveTaxonQuery(query: string): { taxon: TaxonRecord | null; e
     const accepted = taxonByFoldedName(alias.accepted);
     if (accepted) return { taxon: accepted, exact: true };
   }
+  const spoken = exactVernacular(query);
+  if (spoken) {
+    const taxon = taxonByFoldedName(spoken.taxon);
+    if (taxon) return { taxon, exact: true };
+  }
   const needle = query.trim().toLowerCase();
   if (!needle) return { taxon: null, exact: false };
   const hits = searchTaxa(query, 12);
@@ -2612,7 +2618,7 @@ export function searchTaxa(query: string, limit = 8) {
     })
     .filter((entry): entry is { taxon: TaxonRecord; rank: number } => entry !== null);
   const seen = new Set(found.map((entry) => entry.taxon.id));
-  for (const acceptedName of acceptedNamesMatchingSynonym(query)) {
+  for (const acceptedName of [...acceptedNamesMatchingSynonym(query), ...taxaMatchingVernacular(query)]) {
     const taxon = taxonByFoldedName(acceptedName);
     if (!taxon || seen.has(taxon.id)) continue;
     seen.add(taxon.id);
