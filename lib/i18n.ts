@@ -180,6 +180,9 @@ export type Dictionary = {
     guideTitle: string;
     guideText: string;
     guideDismiss: string;
+    graftToggle: string;
+    graftLegend: string;
+    graftNone: string;
   };
   panel: {
     close: string;
@@ -541,6 +544,9 @@ function de(): Dictionary {
       guideText:
         "Ein Kladogramm zeigt die stammesgeschichtliche Verwandtschaft. Linien, die sich weiter oben gabeln, sind näher verwandt als Linien, die sich schon an der Basis trennen. Diese Nähe ist eine Brücke zur Veredelung: Zweige, die nah beieinander liegen, passen oft besser zusammen. Ob eine Verbindung gelingt, entscheiden trotzdem Verträglichkeit, Unterlage und Pflege.",
       guideDismiss: "Nicht mehr anzeigen",
+      graftToggle: "Mögliche Veredlung",
+      graftLegend: "Weiß pulsierende Knoten sind belegte Veredlungspartner aus den vorhandenen Beispieldaten.",
+      graftNone: "Für diesen Treffer liegen im Kladogramm keine belegten Veredlungskandidaten vor. Eine Verträglichkeit muss stets fachlich geprüft werden.",
     },
     panel: {
       close: "Schließen",
@@ -997,6 +1003,9 @@ function en(): Dictionary {
       guideText:
         "A cladogram shows evolutionary relationship. Lines that fork further up are more closely related than lines that split at the base. That closeness is a bridge to grafting: branches that sit near each other often join more readily. Whether a graft takes still depends on compatibility, the rootstock and care.",
       guideDismiss: "Don’t show again",
+      graftToggle: "Possible graft",
+      graftLegend: "Nodes pulsing white are documented graft partners from the sample data.",
+      graftNone: "This hit has no documented graft candidates in the cladogram. Compatibility must always be checked professionally.",
     },
     panel: {
       close: "Close",
@@ -1346,6 +1355,9 @@ function pt(): Dictionary {
       guideText:
         "Um cladograma mostra o parentesco evolutivo. Linhas que se bifurcam mais acima são mais próximas do que linhas que se separam já na base. Essa proximidade é uma ponte para a enxertia: ramos próximos costumam unir-se melhor. Se a união resulta, decidem ainda a compatibilidade, o porta-enxerto e os cuidados.",
       guideDismiss: "Não mostrar novamente",
+      graftToggle: "Enxertia possível",
+      graftLegend: "Nós a pulsar a branco são parceiros de enxertia documentados nos dados de exemplo.",
+      graftNone: "Para este resultado não há candidatos de enxertia documentados no cladograma. A compatibilidade tem de ser sempre verificada por um especialista.",
     },
     panel: {
       close: "Fechar",
@@ -1695,6 +1707,9 @@ function es(): Dictionary {
       guideText:
         "Un cladograma muestra el parentesco evolutivo. Las líneas que se bifurcan más arriba están más emparentadas que las que se separan ya en la base. Esa cercanía es un puente hacia el injerto: las ramas próximas suelen unirse mejor. Que la unión prenda lo deciden aun así la compatibilidad, el portainjerto y los cuidados.",
       guideDismiss: "No volver a mostrar",
+      graftToggle: "Injerto posible",
+      graftLegend: "Los nodos que palpitan en blanco son compañeros de injerto documentados en los datos de ejemplo.",
+      graftNone: "Para este resultado no hay candidatos de injerto documentados en el cladograma. La compatibilidad debe comprobarse siempre de forma técnica.",
     },
     panel: {
       close: "Cerrar",
@@ -2044,6 +2059,9 @@ function fr(): Dictionary {
       guideText:
         "Un cladogramme montre la parenté évolutive. Les lignées qui se séparent plus haut sont plus proches que celles qui divergent dès la base. Cette proximité est un pont vers la greffe : des rameaux voisins s’unissent souvent mieux. La prise dépend tout de même de la compatibilité, du porte-greffe et des soins.",
       guideDismiss: "Ne plus afficher",
+      graftToggle: "Greffe possible",
+      graftLegend: "Les nœuds qui pulsent en blanc sont des partenaires de greffe documentés dans les données d’exemple.",
+      graftNone: "Pour ce résultat, le cladogramme ne contient aucun candidat de greffe documenté. La compatibilité doit toujours être vérifiée sur le plan technique.",
     },
     panel: {
       close: "Fermer",
@@ -2393,6 +2411,9 @@ function it(): Dictionary {
       guideText:
         "Un cladogramma mostra la parentela evolutiva. Le linee che si biforcano più in alto sono più affini di quelle che si separano già alla base. Questa vicinanza è un ponte verso l’innesto: rami vicini spesso si uniscono meglio. Se l’unione attecchisce, lo decidono comunque compatibilità, portainnesto e cura.",
       guideDismiss: "Non mostrare più",
+      graftToggle: "Innesto possibile",
+      graftLegend: "I nodi che pulsano in bianco sono partner di innesto documentati nei dati di esempio.",
+      graftNone: "Per questo risultato il cladogramma non ha candidati di innesto documentati. La compatibilità va sempre verificata sul piano tecnico.",
     },
     panel: {
       close: "Chiudi",

@@ -13,6 +13,7 @@ import {
   generaUnder,
   genusNamesUnder,
   genusProgress,
+  graftCandidates,
   italicName,
   rememberGenus,
   resolveTaxonQuery,
@@ -411,6 +412,8 @@ export function CladogramExplorer() {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [streetId, setStreetId] = useState<string | null>(null);
   streetIdRef.current = streetId;
+  const [searchHitId, setSearchHitId] = useState<string | null>(null);
+  const [graftMode, setGraftMode] = useState(false);
   const [mode, setMode] = useState<CladogramView>("globe");
   const [modeReady, setModeReady] = useState(false);
   modeRef.current = mode;
@@ -458,6 +461,15 @@ export function CladogramExplorer() {
     () => layoutTree(collapsed, focusId, mode === "tree" ? { leaf: 0.5, crown: 1.38, time: 1.22 } : undefined),
     [collapsed, focusId, catalogVersion, mode],
   );
+  const graftAnchor = searchHitId && streetId === searchHitId ? searchHitId : null;
+  const graftIds = useMemo(() => {
+    if (!graftMode || !graftAnchor) return new Set<string>();
+    const present = new Set(model.nodes.filter((node) => !node.remainder).map((node) => node.id));
+    return new Set(graftCandidates(graftAnchor).filter((id) => present.has(id)));
+  }, [graftAnchor, graftMode, model.nodes]);
+  useEffect(() => {
+    setGraftMode(false);
+  }, [searchHitId]);
   const families = useMemo(
     () => TAXA.filter((taxon) => taxon.rank === "family").sort((left, right) => left.name.localeCompare(right.name, "en")),
     [],
@@ -620,6 +632,8 @@ export function CladogramExplorer() {
     setSelected(null);
     setDetailId(id);
     setStreetId(id);
+    setSearchHitId(null);
+    setGraftMode(false);
     setTab(nextTab);
     setQuery("");
     setSearchOpen(false);
@@ -787,6 +801,8 @@ export function CladogramExplorer() {
     const route = streetRoute(model, id);
     const nextStations = bannerStations(route.stations, locale);
     setStations(nextStations);
+    setSearchHitId(id);
+    setGraftMode(false);
     setStreetId(id);
     setSelected(null);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -829,6 +845,8 @@ export function CladogramExplorer() {
     const route = streetRoute(model, id);
     globeRiding.current = true;
     setStations(bannerStations(route.stations, locale));
+    setSearchHitId(id);
+    setGraftMode(false);
     setStreetId(id);
     setSelected(null);
     globeRef.current?.play(id);
@@ -836,6 +854,8 @@ export function CladogramExplorer() {
 
   function restoreOpeningView() {
     cancelRide();
+    setSearchHitId(null);
+    setGraftMode(false);
     setSelected(null);
     setDetailId(null);
     setShelfGenus(null);
@@ -908,6 +928,8 @@ export function CladogramExplorer() {
     pendingRide.current = null;
     cancelRide();
     setStreetId(null);
+    setSearchHitId(null);
+    setGraftMode(false);
     setSelected(null);
     setDetailId(null);
     setTab("overview");
@@ -1627,8 +1649,24 @@ export function CladogramExplorer() {
 
       <div className="contain-inline relative min-h-0 w-full min-w-0 max-w-full flex-1 overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex w-full min-w-0 max-w-full items-start justify-between gap-1.5 overflow-hidden p-2 sm:gap-2 sm:p-3">
-          <div className="pointer-events-auto min-w-0">
+          <div className="pointer-events-auto flex min-w-0 flex-col items-start gap-2">
             <ViewSwitch mode={mode} onChange={changeMode} labels={t.cladogram} />
+            {graftAnchor ? (
+              <button
+                type="button"
+                aria-pressed={graftMode}
+                onClick={() => setGraftMode((on) => !on)}
+                className={`surface inline-flex min-h-10 items-center rounded-full px-3 text-xs font-semibold sm:min-h-11 sm:text-sm ${graftMode ? "bg-forest text-paper" : "text-forest"}`}
+              >
+                {t.cladogram.graftToggle}
+              </button>
+            ) : null}
+            {graftMode && graftAnchor ? (
+              <p role="status" className="surface flex max-w-[17rem] items-start gap-2 rounded-2xl px-3 py-2 text-xs leading-relaxed text-ink">
+                {graftIds.size > 0 ? <span className="graft-pulse-point mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-white shadow-[0_0_0_1px_rgba(16,33,26,0.45)]" aria-hidden="true" /> : null}
+                {graftIds.size > 0 ? t.cladogram.graftLegend : t.cladogram.graftNone}
+              </p>
+            ) : null}
           </div>
           <div className={`pointer-events-auto ${selectedTaxon ? "sm:mr-[24.25rem]" : ""}`}>
             <ZoomGroup
@@ -1658,6 +1696,7 @@ export function CladogramExplorer() {
             onProgress={(progress) => setMarker({ x: 0, y: 0, t: progress })}
             onDone={(id) => arrive(id, true)}
             onIntroEnd={revealGuide}
+            graftIds={graftIds}
           />
         ) : null}
         {mode === "tree" ? (
@@ -1849,6 +1888,11 @@ export function CladogramExplorer() {
                         strokeWidth={2.2 / view.k}
                         pointerEvents="none"
                       />
+                    ) : graftIds.has(node.id) ? (
+                      <g pointerEvents="none">
+                        <circle className="graft-pulse-ring" cx={node.x} cy={node.y} r={dot * 2.3} fill="none" stroke="#fff" strokeWidth={1.7 / view.k} />
+                        <circle className="graft-pulse-point" cx={node.x} cy={node.y} r={dot * 1.45} fill="#fff" />
+                      </g>
                     ) : null}
                     <circle
                       className={node.id === streetId ? "node-dot search-pulse-point" : "node-dot"}
@@ -1930,7 +1974,8 @@ export function CladogramExplorer() {
                     stem={item.stem}
                     accent={item.accent}
                     label={item.label}
-                    pulse={item.id === streetId}
+                    pulse={item.id === streetId || graftIds.has(item.id)}
+                    pulseTone={item.id === streetId ? "search" : "graft"}
                     eager={item.top + item.size > 0 && item.top < (chartH > 0 ? chartH : 100000) - PORTRAIT_FOOTER && item.left + item.size > 0 && (chartW <= 0 || item.left < chartW)}
                     onOpen={() => setDetailId(item.id)}
                   />

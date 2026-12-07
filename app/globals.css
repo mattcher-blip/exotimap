@@ -145,6 +145,24 @@ body {
   animation: search-frame 1.25s ease-in-out infinite;
 }
 
+.graft-pulse-point,
+.graft-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.graft-pulse-point {
+  animation: graft-point 2.6s ease-in-out infinite;
+}
+
+.graft-pulse-ring {
+  animation: graft-ring 2.6s ease-in-out infinite;
+}
+
+.graft-pulse-frame {
+  animation: graft-frame 2.6s ease-in-out infinite;
+}
+
 .portrait-load {
   position: absolute;
   right: 18%;
@@ -205,6 +223,38 @@ body {
   }
 }
 
+@keyframes graft-point {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes graft-ring {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.28;
+  }
+  50% {
+    transform: scale(1.28);
+    opacity: 0.8;
+  }
+}
+
+@keyframes graft-frame {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.92);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .portrait-load > span {
     animation: none;
@@ -212,7 +262,10 @@ body {
   }
   .search-pulse-point,
   .search-pulse-ring,
-  .search-pulse-frame {
+  .search-pulse-frame,
+  .graft-pulse-point,
+  .graft-pulse-ring,
+  .graft-pulse-frame {
     animation: none;
   }
 }

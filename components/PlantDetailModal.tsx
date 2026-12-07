@@ -191,6 +191,7 @@ export function TaxonPortrait({
   accent,
   stem = 0,
   pulse = false,
+  pulseTone = "search",
   direct = false,
   eager = false,
 }: {
@@ -202,6 +203,7 @@ export function TaxonPortrait({
   accent?: string | null;
   stem?: number;
   pulse?: boolean;
+  pulseTone?: "search" | "graft";
   direct?: boolean;
   eager?: boolean;
 }) {
@@ -311,8 +313,8 @@ export function TaxonPortrait({
     >
       <span className="relative block" style={{ width: size, height: size }}>
         <span
-          className={`flex items-center justify-center overflow-hidden rounded-xl border-2 bg-cream shadow-sm${pulse ? " search-pulse-frame" : ""}`}
-          style={{ width: size, height: size, borderColor: color, ["--pulse" as string]: color }}
+          className={`flex items-center justify-center overflow-hidden rounded-xl border-2 bg-cream shadow-sm${pulse ? (pulseTone === "graft" ? " graft-pulse-frame" : " search-pulse-frame") : ""}`}
+          style={{ width: size, height: size, borderColor: pulse && pulseTone === "graft" ? "#fff" : color, ["--pulse" as string]: pulse && pulseTone === "graft" ? "#fff" : color }}
         >
           {src ? (
             <img

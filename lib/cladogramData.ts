@@ -2612,6 +2612,51 @@ export function scionsFor(rootstockId: string) {
   return GRAFTING.filter((relation) => relation.rootstockId === rootstockId);
 }
 
+function ancestorRank(id: string, rank: TaxonRank) {
+  let current = taxonById(id);
+  while (current) {
+    if (current.rank === rank) return current.id;
+    current = current.parentId ? taxonById(current.parentId) : undefined;
+  }
+  return null;
+}
+
+function withinClade(id: string, ancestorId: string) {
+  let current = taxonById(id);
+  while (current) {
+    if (current.id === ancestorId) return true;
+    current = current.parentId ? taxonById(current.parentId) : undefined;
+  }
+  return false;
+}
+
+/**
+ * Belegte Veredlungspartner eines Suchtreffers.
+ * Nur Einträge aus `GRAFTING` mit Status „proven“, und nur wenn beide Partner dieselbe Gattung haben.
+ * Ein Gattungs-, Untergattungs- oder Sektionsknoten liefert die erprobten Paare innerhalb dieser Klade.
+ * Versuch, ungeeignete Paare und bloße Nachbarn bleiben draußen.
+ */
+export function graftCandidates(focusId: string) {
+  const focus = taxonById(focusId);
+  if (!focus || focus.remainder || focus.shelf) return [];
+  const close = focus.rank === "genus" || focus.rank === "subgenus" || focus.rank === "section";
+  const hits = new Set<string>();
+  for (const relation of GRAFTING) {
+    if (relation.status !== "proven") continue;
+    const scionGenus = ancestorRank(relation.scionId, "genus");
+    const stockGenus = ancestorRank(relation.rootstockId, "genus");
+    if (!scionGenus || scionGenus !== stockGenus) continue;
+    if (relation.scionId === focusId) hits.add(relation.rootstockId);
+    else if (relation.rootstockId === focusId) hits.add(relation.scionId);
+    else if (close && withinClade(relation.scionId, focusId) && withinClade(relation.rootstockId, focusId)) {
+      hits.add(relation.scionId);
+      hits.add(relation.rootstockId);
+    }
+  }
+  hits.delete(focusId);
+  return [...hits];
+}
+
 export function siblingCandidates(id: string) {
   const taxon = TAXON_INDEX.get(id);
   if (!taxon?.parentId) return [];

@@ -174,10 +174,11 @@ type GlobeProps = {
   onProgress: (t: number) => void;
   onDone: (id: string) => void;
   onIntroEnd?: () => void;
+  graftIds?: ReadonlySet<string>;
 };
 
 export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function CladogramGlobe(
-  { model, streetId, focusTarget, selected, pathIds, species, groups, label, portraitLabel, onOpen, onPortrait, onToggle, onProgress, onDone, onIntroEnd },
+  { model, streetId, focusTarget, selected, pathIds, species, groups, label, portraitLabel, onOpen, onPortrait, onToggle, onProgress, onDone, onIntroEnd, graftIds },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -860,6 +861,11 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                       strokeWidth={2}
                       pointerEvents="none"
                     />
+                  ) : graftIds?.has(item.node.id) ? (
+                    <g pointerEvents="none">
+                      <circle className="graft-pulse-ring" cx={item.sx} cy={item.sy} r={dot * 2.15} fill="none" stroke="#fff" strokeWidth={1.6} />
+                      <circle className="graft-pulse-point" cx={item.sx} cy={item.sy} r={dot * 1.45} fill="#fff" />
+                    </g>
                   ) : null}
                   <circle
                     cx={item.sx}
@@ -933,7 +939,8 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                     size={item.size}
                     stem={item.stem}
                     accent={pointColor(item.id, pathIds.has(item.id), streetMode)}
-                    pulse={item.id === streetId}
+                    pulse={item.id === streetId || Boolean(graftIds?.has(item.id))}
+                    pulseTone={item.id === streetId ? "search" : "graft"}
                     label={`${portraitLabel}: ${displayName(record.name)}`}
                     eager={item.sy + item.size > 0 && item.sy < size.h - PORTRAIT_FOOTER && item.sx + item.size > 0 && item.sx < size.w}
                     onOpen={() => onPortrait(item.id)}
