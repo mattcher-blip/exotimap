@@ -178,8 +178,13 @@ export type Dictionary = {
     species: string;
     groups: string;
     guideTitle: string;
-    guideText: string;
     guideDismiss: string;
+    guideSections: {
+      relation: { title: string; text: string };
+      use: { title: string; text: string };
+      scope: { title: string; text: string };
+      graft: { title: string; text: string };
+    };
     graftToggle: string;
     graftLegend: string;
     graftNone: string;
@@ -541,9 +546,25 @@ function de(): Dictionary {
       species: "+{n} Arten",
       groups: "+{n} Zweige",
       guideTitle: "Was ist ein Kladogramm?",
-      guideText:
-        "Ein Kladogramm zeigt die stammesgeschichtliche Verwandtschaft. Linien, die sich weiter oben gabeln, sind näher verwandt als Linien, die sich schon an der Basis trennen. Diese Nähe ist eine Brücke zur Veredelung: Zweige, die nah beieinander liegen, passen oft besser zusammen. Ob eine Verbindung gelingt, entscheiden trotzdem Verträglichkeit, Unterlage und Pflege.",
       guideDismiss: "Nicht mehr anzeigen",
+      guideSections: {
+        relation: {
+          title: "Was ein Kladogramm zeigt",
+          text: "Es zeigt die stammesgeschichtliche Verwandtschaft. Jeder Verzweigungspunkt steht für einen gemeinsamen Vorfahren. Linien, die sich weiter oben gabeln, teilen diesen Vorfahren später und sind einander näher als Linien, die sich schon an der Basis trennen.",
+        },
+        use: {
+          title: "Wozu Biologen es nutzen",
+          text: "In Systematik und Taxonomie ordnet es Gruppen. Daran lässt sich verfolgen, wie Merkmale entstanden sind. Verbreitung und Baupläne werden vergleichbar: Biogeografie und vergleichende Biologie.",
+        },
+        scope: {
+          title: "Was hier enthalten ist",
+          text: "Kladogramme gibt es für alle Lebewesen. Dieses beginnt absichtlich bei den Moosen und bleibt bei den Pflanzen. Tiere und andere Reiche außerhalb der Pflanzen sind nicht enthalten.",
+        },
+        graft: {
+          title: "Nähe und Veredelung",
+          text: "Die Nähe im Kladogramm hilft als Orientierung, ob zwei Pflanzen eher zusammenpassen könnten. Ob eine Veredelung gelingt, entscheiden trotzdem Verträglichkeit, Unterlage und Pflege.",
+        },
+      },
       graftToggle: "Mögliche Veredlung",
       graftLegend: "Weiß pulsierende Knoten sind belegte Veredlungspartner aus den vorhandenen Beispieldaten.",
       graftNone: "Für diesen Treffer liegen im Kladogramm keine belegten Veredlungskandidaten vor. Eine Verträglichkeit muss stets fachlich geprüft werden.",
@@ -1000,9 +1021,25 @@ function en(): Dictionary {
       species: "+{n} species",
       groups: "+{n} branches",
       guideTitle: "What is a cladogram?",
-      guideText:
-        "A cladogram shows evolutionary relationship. Lines that fork further up are more closely related than lines that split at the base. That closeness is a bridge to grafting: branches that sit near each other often join more readily. Whether a graft takes still depends on compatibility, the rootstock and care.",
       guideDismiss: "Don’t show again",
+      guideSections: {
+        relation: {
+          title: "What a cladogram shows",
+          text: "It shows evolutionary relationship. Each branching point stands for a shared ancestor. Lines that fork further up share that ancestor more recently and are closer to each other than lines that split at the base.",
+        },
+        use: {
+          title: "Why biologists use one",
+          text: "In systematics and taxonomy it arranges groups. It is a way to track how traits arose. Ranges and body plans become comparable: biogeography and comparative biology.",
+        },
+        scope: {
+          title: "What this view includes",
+          text: "Cladograms exist for every living thing. This one deliberately starts with the mosses and stays with plants. Animals and other kingdoms outside the plants are not included.",
+        },
+        graft: {
+          title: "Closeness and grafting",
+          text: "Closeness on the cladogram is a guide to whether two plants might fit together. Whether a graft takes still depends on compatibility, the rootstock and care.",
+        },
+      },
       graftToggle: "Possible graft",
       graftLegend: "Nodes pulsing white are documented graft partners from the sample data.",
       graftNone: "This hit has no documented graft candidates in the cladogram. Compatibility must always be checked professionally.",
@@ -1352,9 +1389,25 @@ function pt(): Dictionary {
       species: "+{n} espécies",
       groups: "+{n} ramos",
       guideTitle: "O que é um cladograma?",
-      guideText:
-        "Um cladograma mostra o parentesco evolutivo. Linhas que se bifurcam mais acima são mais próximas do que linhas que se separam já na base. Essa proximidade é uma ponte para a enxertia: ramos próximos costumam unir-se melhor. Se a união resulta, decidem ainda a compatibilidade, o porta-enxerto e os cuidados.",
       guideDismiss: "Não mostrar novamente",
+      guideSections: {
+        relation: {
+          title: "O que um cladograma mostra",
+          text: "Mostra o parentesco evolutivo. Cada ponto de ramificação representa um ancestral comum. Linhas que se bifurcam mais acima partilham esse ancestral mais tarde e estão mais próximas do que linhas que se separam já na base.",
+        },
+        use: {
+          title: "Para que os biólogos o usam",
+          text: "Na sistemática e na taxonomia ordena grupos. Permite seguir como surgiram os caracteres. Distribuição e planos de organização tornam-se comparáveis: biogeografia e biologia comparada.",
+        },
+        scope: {
+          title: "O que esta vista inclui",
+          text: "Há cladogramas para todos os seres vivos. Este começa de propósito nos musgos e fica nas plantas. Animais e outros reinos fora das plantas não estão incluídos.",
+        },
+        graft: {
+          title: "Proximidade e enxertia",
+          text: "A proximidade no cladograma orienta se duas plantas poderiam unir-se melhor. Se a enxertia resulta, decidem ainda a compatibilidade, o porta-enxerto e os cuidados.",
+        },
+      },
       graftToggle: "Enxertia possível",
       graftLegend: "Nós a pulsar a branco são parceiros de enxertia documentados nos dados de exemplo.",
       graftNone: "Para este resultado não há candidatos de enxertia documentados no cladograma. A compatibilidade tem de ser sempre verificada por um especialista.",
@@ -1704,9 +1757,25 @@ function es(): Dictionary {
       species: "+{n} especies",
       groups: "+{n} ramas",
       guideTitle: "¿Qué es un cladograma?",
-      guideText:
-        "Un cladograma muestra el parentesco evolutivo. Las líneas que se bifurcan más arriba están más emparentadas que las que se separan ya en la base. Esa cercanía es un puente hacia el injerto: las ramas próximas suelen unirse mejor. Que la unión prenda lo deciden aun así la compatibilidad, el portainjerto y los cuidados.",
       guideDismiss: "No volver a mostrar",
+      guideSections: {
+        relation: {
+          title: "Qué muestra un cladograma",
+          text: "Muestra el parentesco evolutivo. Cada punto de ramificación representa un antepasado común. Las líneas que se bifurcan más arriba comparten ese antepasado más tarde y están más emparentadas que las que se separan ya en la base.",
+        },
+        use: {
+          title: "Para qué lo usan los biólogos",
+          text: "En sistemática y taxonomía ordena grupos. Permite seguir cómo surgieron los caracteres. Distribución y planes corporales se vuelven comparables: biogeografía y biología comparada.",
+        },
+        scope: {
+          title: "Qué incluye esta vista",
+          text: "Hay cladogramas para todos los seres vivos. Este empieza a propósito en los musgos y se queda en las plantas. Los animales y otros reinos fuera de las plantas no están incluidos.",
+        },
+        graft: {
+          title: "Cercanía e injerto",
+          text: "La cercanía en el cladograma orienta si dos plantas podrían encajar mejor. Que un injerto prenda lo deciden aun así la compatibilidad, el portainjerto y los cuidados.",
+        },
+      },
       graftToggle: "Injerto posible",
       graftLegend: "Los nodos que palpitan en blanco son compañeros de injerto documentados en los datos de ejemplo.",
       graftNone: "Para este resultado no hay candidatos de injerto documentados en el cladograma. La compatibilidad debe comprobarse siempre de forma técnica.",
@@ -2056,9 +2125,25 @@ function fr(): Dictionary {
       species: "+{n} espèces",
       groups: "+{n} rameaux",
       guideTitle: "Qu’est-ce qu’un cladogramme ?",
-      guideText:
-        "Un cladogramme montre la parenté évolutive. Les lignées qui se séparent plus haut sont plus proches que celles qui divergent dès la base. Cette proximité est un pont vers la greffe : des rameaux voisins s’unissent souvent mieux. La prise dépend tout de même de la compatibilité, du porte-greffe et des soins.",
       guideDismiss: "Ne plus afficher",
+      guideSections: {
+        relation: {
+          title: "Ce que montre un cladogramme",
+          text: "Il montre la parenté évolutive. Chaque point de ramification représente un ancêtre commun. Les lignées qui se séparent plus haut partagent cet ancêtre plus tard et sont plus proches que celles qui divergent dès la base.",
+        },
+        use: {
+          title: "Pourquoi les biologistes s’en servent",
+          text: "En systématique et en taxonomie il ordonne les groupes. Il permet de suivre l’apparition des caractères. Aires et plans d’organisation deviennent comparables : biogéographie et biologie comparée.",
+        },
+        scope: {
+          title: "Ce que cette vue contient",
+          text: "Il existe des cladogrammes pour tous les êtres vivants. Celui-ci commence volontairement chez les mousses et reste chez les plantes. Les animaux et les autres règnes hors des plantes n’y figurent pas.",
+        },
+        graft: {
+          title: "Proximité et greffe",
+          text: "La proximité sur le cladogramme oriente sur le fait que deux plantes pourraient mieux s’unir. La prise dépend tout de même de la compatibilité, du porte-greffe et des soins.",
+        },
+      },
       graftToggle: "Greffe possible",
       graftLegend: "Les nœuds qui pulsent en blanc sont des partenaires de greffe documentés dans les données d’exemple.",
       graftNone: "Pour ce résultat, le cladogramme ne contient aucun candidat de greffe documenté. La compatibilité doit toujours être vérifiée sur le plan technique.",
@@ -2408,9 +2493,25 @@ function it(): Dictionary {
       species: "+{n} specie",
       groups: "+{n} rami",
       guideTitle: "Che cos’è un cladogramma?",
-      guideText:
-        "Un cladogramma mostra la parentela evolutiva. Le linee che si biforcano più in alto sono più affini di quelle che si separano già alla base. Questa vicinanza è un ponte verso l’innesto: rami vicini spesso si uniscono meglio. Se l’unione attecchisce, lo decidono comunque compatibilità, portainnesto e cura.",
       guideDismiss: "Non mostrare più",
+      guideSections: {
+        relation: {
+          title: "Che cosa mostra un cladogramma",
+          text: "Mostra la parentela evolutiva. Ogni punto di ramificazione rappresenta un antenato comune. Le linee che si biforcano più in alto condividono quell’antenato più tardi e sono più affini di quelle che si separano già alla base.",
+        },
+        use: {
+          title: "Perché i biologi lo usano",
+          text: "In sistematica e tassonomia ordina i gruppi. Permette di seguire come sono sorti i caratteri. Distribuzione e piani corporei diventano confrontabili: biogeografia e biologia comparata.",
+        },
+        scope: {
+          title: "Che cosa include questa vista",
+          text: "Esistono cladogrammi per tutti i viventi. Questo inizia di proposito dai muschi e resta nelle piante. Animali e altri regni fuori dalle piante non sono inclusi.",
+        },
+        graft: {
+          title: "Vicinanza e innesto",
+          text: "La vicinanza nel cladogramma orienta se due piante potrebbero unirsi meglio. Se l’innesto attecchisce, lo decidono comunque compatibilità, portainnesto e cura.",
+        },
+      },
       graftToggle: "Innesto possibile",
       graftLegend: "I nodi che pulsano in bianco sono partner di innesto documentati nei dati di esempio.",
       graftNone: "Per questo risultato il cladogramma non ha candidati di innesto documentati. La compatibilità va sempre verificata sul piano tecnico.",
