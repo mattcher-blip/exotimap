@@ -18,12 +18,15 @@ export type SpotterEntry = {
   theme: SpotterTheme;
   scientific: string;
   family: string;
+  lat: number;
+  lng: number;
+  country: Copy;
   place: Copy;
   origin: Copy;
   trait: Copy;
 };
 
-export const SPOTTER_ENTRIES: SpotterEntry[] = [
+const SPOTTER_RAW: Omit<SpotterEntry, "lat" | "lng" | "country">[] = [
   {
     id: "atlantic-pitanga",
     region: "southAmerica",
@@ -336,4 +339,151 @@ export const SPOTTER_ENTRIES: SpotterEntry[] = [
       "Dracena: fusto grosso che si biforca dopo la fioritura. Gli esemplari vecchi sono diventati rari.",
     ),
   },
+  {
+    id: "alentejo-cork",
+    region: "mediterranean",
+    theme: "dry",
+    scientific: "Quercus suber",
+    family: "Fagaceae",
+    place: t("Montado im Alentejo", "Montado of the Alentejo", "Montado do Alentejo", "Montado del Alentejo", "Montado de l’Alentejo", "Montado dell’Alentejo"),
+    origin: t(
+      "Korkeichenhaine der Ebene im Alentejo, im Süden Portugals.",
+      "Cork-oak groves of the Alentejo plain in southern Portugal.",
+      "Montados de sobreiro na planície do Alentejo, no sul de Portugal.",
+      "Dehesas de alcornoque en la llanura del Alentejo, al sur de Portugal.",
+      "Suberaies de la plaine de l’Alentejo, dans le sud du Portugal.",
+      "Sugherete della piana dell’Alentejo, nel sud del Portogallo.",
+    ),
+    trait: t(
+      "Die Korkeiche. Die Rinde wird als Kork geschält, der Baum bleibt stehen.",
+      "The cork oak. The bark is stripped for cork, and the tree stays standing.",
+      "O sobreiro. A casca é extraída como cortiça e a árvore permanece de pé.",
+      "El alcornoque. La corteza se extrae como corcho y el árbol sigue en pie.",
+      "Le chêne-liège. L’écorce est levée pour le liège, l’arbre reste debout.",
+      "La quercia da sughero. La corteccia si stacca come sughero e l’albero resta in piedi.",
+    ),
+  },
+  {
+    id: "araucaria-plateau",
+    region: "southAmerica",
+    theme: "mountain",
+    scientific: "Araucaria angustifolia",
+    family: "Araucariaceae",
+    place: t("Hochebene Südbrasiliens", "Southern Brazilian plateau", "Planalto do sul do Brasil", "Meseta del sur de Brasil", "Plateau du sud du Brésil", "Altopiano del Brasile meridionale"),
+    origin: t(
+      "Subtropische Araukarienwälder auf der Hochebene von Santa Catarina und Paraná.",
+      "Subtropical araucaria forest on the plateau of Santa Catarina and Paraná.",
+      "Floresta subtropical de araucária no planalto de Santa Catarina e do Paraná.",
+      "Bosque subtropical de araucaria en la meseta de Santa Catarina y Paraná.",
+      "Forêt subtropicale d’araucarias sur le plateau de Santa Catarina et du Paraná.",
+      "Foresta subtropicale di araucarie sull’altopiano di Santa Catarina e Paraná.",
+    ),
+    trait: t(
+      "Brasilianische Araukarie. Schirmförmige Krone und große, essbare Samen.",
+      "Brazilian araucaria. A candelabra crown and large, edible seeds.",
+      "Araucária-brasileira. Copa em candelabro e sementes grandes e comestíveis.",
+      "Araucaria brasileña. Copa en candelabro y semillas grandes y comestibles.",
+      "Araucaria du Brésil. Couronne en candélabre et grosses graines comestibles.",
+      "Araucaria del Brasile. Chioma a candelabro e semi grandi e commestibili.",
+    ),
+  },
+  {
+    id: "sumatra-rafflesia",
+    region: "southeastAsia",
+    theme: "forest",
+    scientific: "Rafflesia arnoldii",
+    family: "Rafflesiaceae",
+    place: t("Regenwald von Sumatra", "Rainforest of Sumatra", "Floresta húmida de Sumatra", "Selva de Sumatra", "Forêt humide de Sumatra", "Foresta pluviale di Sumatra"),
+    origin: t(
+      "Tropischer Tieflandregenwald Sumatras, unter anderem in der Provinz Bengkulu.",
+      "Tropical lowland rainforest of Sumatra, including Bengkulu province.",
+      "Floresta tropical de terras baixas de Sumatra, incluindo a província de Bengkulu.",
+      "Selva tropical de tierras bajas de Sumatra, incluida la provincia de Bengkulu.",
+      "Forêt tropicale de plaine à Sumatra, notamment dans la province de Bengkulu.",
+      "Foresta tropicale di pianura a Sumatra, anche nella provincia di Bengkulu.",
+    ),
+    trait: t(
+      "Die Blüte sitzt ohne eigene Blätter auf einer Liane der Gattung Tetrastigma. Sie gehört zu den größten Einzelblüten.",
+      "The flower sits, without leaves of its own, on a vine of the genus Tetrastigma. It is among the largest single flowers.",
+      "A flor assenta, sem folhas próprias, numa liana do género Tetrastigma. Está entre as maiores flores isoladas.",
+      "La flor se asienta, sin hojas propias, en una liana del género Tetrastigma. Está entre las flores individuales más grandes.",
+      "La fleur repose, sans feuilles propres, sur une liane du genre Tetrastigma. Elle compte parmi les plus grandes fleurs simples.",
+      "Il fiore poggia, senza foglie proprie, su una liana del genere Tetrastigma. È tra i fiori singoli più grandi.",
+    ),
+  },
+  {
+    id: "kinabalu-pitcher",
+    region: "southeastAsia",
+    theme: "mountain",
+    scientific: "Nepenthes rajah",
+    family: "Nepenthaceae",
+    place: t("Mount Kinabalu, Sabah", "Mount Kinabalu, Sabah", "Monte Kinabalu, Sabah", "Monte Kinabalu, Sabah", "Mont Kinabalu, Sabah", "Monte Kinabalu, Sabah"),
+    origin: t(
+      "Ultramafische Berghänge des Kinabalu auf Borneo, in Sabah, Malaysia.",
+      "Ultramafic slopes of Mount Kinabalu on Borneo, in Sabah, Malaysia.",
+      "Encostas ultramáficas do Kinabalu, em Bornéu, no Sabah, Malásia.",
+      "Laderas ultramáficas del Kinabalu, en Borneo, Sabah, Malasia.",
+      "Pentes ultramafiques du Kinabalu, à Bornéo, au Sabah, Malaisie.",
+      "Pendii ultramafici del Kinabalu, nel Borneo, Sabah, Malaysia.",
+    ),
+    trait: t(
+      "Kannenpflanze mit sehr großen Kannen. Wild kommt sie nur um diesen Berg vor.",
+      "A pitcher plant with very large pitchers. In the wild it grows only around this mountain.",
+      "Planta de jarro com jarros muito grandes. Em estado selvagem só ocorre à volta desta montanha.",
+      "Planta de jarra con jarras muy grandes. En estado silvestre solo vive alrededor de esta montaña.",
+      "Plante à urnes aux très grandes urnes. À l’état sauvage elle ne vit qu’autour de cette montagne.",
+      "Pianta carnivora con ascidi grandissimi. Allo stato selvatico vive solo intorno a questa montagna.",
+    ),
+  },
+  {
+    id: "kaffa-coffee",
+    region: "africa",
+    theme: "mountain",
+    scientific: "Coffea arabica",
+    family: "Rubiaceae",
+    place: t("Hochland von Kaffa", "Kaffa highlands", "Planalto de Kaffa", "Tierras altas de Kaffa", "Hauts plateaux du Kaffa", "Altopiano del Caffa"),
+    origin: t(
+      "Feuchte Bergwälder im Südwesten Äthiopiens, die Heimatregion des Arabica-Kaffees.",
+      "Humid montane forest in southwestern Ethiopia, the home region of Arabica coffee.",
+      "Floresta húmida de montanha no sudoeste da Etiópia, a região de origem do café arábica.",
+      "Bosque húmedo de montaña en el suroeste de Etiopía, la región de origen del café arábica.",
+      "Forêt humide de montagne dans le sud-ouest de l’Éthiopie, région d’origine du café arabica.",
+      "Foresta umida di montagna nel sud-ovest dell’Etiopia, la regione d’origine del caffè arabica.",
+    ),
+    trait: t(
+      "Arabica-Kaffee. Der Strauch stammt aus diesen Bergwäldern, nicht aus der Plantage.",
+      "Arabica coffee. The shrub comes from these montane forests, not from the plantation.",
+      "Café arábica. O arbusto vem destas florestas de montanha, não da plantação.",
+      "Café arábica. El arbusto procede de estos bosques de montaña, no de la plantación.",
+      "Café arabica. L’arbuste vient de ces forêts de montagne, pas de la plantation.",
+      "Caffè arabica. L’arbusto viene da queste foreste di montagna, non dalla piantagione.",
+    ),
+  },
 ];
+
+const GEO: Record<string, { lat: number; lng: number; country: Copy }> = {
+  "atlantic-pitanga": { lat: -23.43, lng: -45.08, country: t("Brasilien", "Brazil", "Brasil", "Brasil", "Brésil", "Brasile") },
+  "atlantic-jabuticaba": { lat: -20.75, lng: -42.88, country: t("Brasilien", "Brazil", "Brasil", "Brasil", "Brésil", "Brasile") },
+  "amazon-camu": { lat: -3.75, lng: -73.25, country: t("Peru", "Peru", "Peru", "Perú", "Pérou", "Perù") },
+  "mediterranean-olive": { lat: 37.77, lng: -3.79, country: t("Spanien", "Spain", "Espanha", "España", "Espagne", "Spagna") },
+  "mediterranean-samphire": { lat: 42.32, lng: 3.32, country: t("Spanien", "Spain", "Espanha", "España", "Espagne", "Spagna") },
+  "east-asia-camellia": { lat: 34.9, lng: 138.95, country: t("Japan", "Japan", "Japão", "Japón", "Japon", "Giappone") },
+  "se-asia-water-apple": { lat: -6.6, lng: 106.8, country: t("Indonesien", "Indonesia", "Indonésia", "Indonesia", "Indonésie", "Indonesia") },
+  "tasmania-blue-gum": { lat: -42.9, lng: 147.3, country: t("Australien", "Australia", "Austrália", "Australia", "Australie", "Australia") },
+  "wollemi-pine": { lat: -32.99, lng: 150.15, country: t("Australien", "Australia", "Austrália", "Australia", "Australie", "Australia") },
+  "madagascar-baobab": { lat: -20.25, lng: 44.42, country: t("Madagaskar", "Madagascar", "Madagáscar", "Madagascar", "Madagascar", "Madagascar") },
+  "cape-protea": { lat: -33.96, lng: 18.41, country: t("Südafrika", "South Africa", "África do Sul", "Sudáfrica", "Afrique du Sud", "Sudafrica") },
+  "macaronesia-laurel": { lat: 28.13, lng: -17.24, country: t("Spanien", "Spain", "Espanha", "España", "Espagne", "Spagna") },
+  "macaronesia-dragon": { lat: 28.37, lng: -16.72, country: t("Spanien", "Spain", "Espanha", "España", "Espagne", "Spagna") },
+  "alentejo-cork": { lat: 38.57, lng: -7.91, country: t("Portugal", "Portugal", "Portugal", "Portugal", "Portugal", "Portogallo") },
+  "araucaria-plateau": { lat: -27.2, lng: -50.4, country: t("Brasilien", "Brazil", "Brasil", "Brasil", "Brésil", "Brasile") },
+  "sumatra-rafflesia": { lat: -3.8, lng: 102.26, country: t("Indonesien", "Indonesia", "Indonésia", "Indonesia", "Indonésie", "Indonesia") },
+  "kinabalu-pitcher": { lat: 6.08, lng: 116.55, country: t("Malaysia", "Malaysia", "Malásia", "Malasia", "Malaisie", "Malaysia") },
+  "kaffa-coffee": { lat: 7.27, lng: 36.24, country: t("Äthiopien", "Ethiopia", "Etiópia", "Etiopía", "Éthiopie", "Etiopia") },
+};
+
+export const SPOTTER_ENTRIES: SpotterEntry[] = SPOTTER_RAW.map((entry) => {
+  const geo = GEO[entry.id];
+  if (!geo) throw new Error(`Missing coordinates for ${entry.id}`);
+  return { ...entry, ...geo };
+});
