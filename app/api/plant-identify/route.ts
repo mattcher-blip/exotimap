@@ -105,7 +105,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         model,
-        temperature: 0.2,
+        max_completion_tokens: 700,
         response_format: { type: "json_object" },
         messages: [
           {

@@ -252,6 +252,7 @@ function messageText(message: { content?: unknown; refusal?: unknown } | undefin
 }
 
 async function complete(target: Provider, messages: { role: string; content: string }[]): Promise<CallResult> {
+  const openai = target.url.includes("api.openai.com");
   try {
     const response = await fetch(target.url, {
       method: "POST",
@@ -261,8 +262,7 @@ async function complete(target: Provider, messages: { role: string; content: str
       },
       body: JSON.stringify({
         model: target.model,
-        temperature: 0.2,
-        max_tokens: 900,
+        ...(openai ? { max_completion_tokens: 900 } : { temperature: 0.2, max_tokens: 900 }),
         response_format: { type: "json_object" },
         messages,
       }),
