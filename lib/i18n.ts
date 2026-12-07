@@ -247,6 +247,8 @@ export type Dictionary = {
     disclaimer: string;
     showFloraSpotter: string;
     floraSpotterHint: string;
+    imageLoading: string;
+    infoGathering: string;
   };
   ranks: Record<string, string>;
   graftStatus: Record<string, string>;
@@ -703,6 +705,8 @@ function de(): Dictionary {
       disclaimer: "Vereinfachtes Beispielkladogramm. Veredelungsangaben sind lokale Beispiele, keine Kulturanleitung.",
       showFloraSpotter: "Fundorte in FloraSpotter öffnen",
       floraSpotterHint: "Echte Fundorte ansehen und eigene Pflanzen-Spots in der App kartieren.",
+      imageLoading: "Bild wird geladen",
+      infoGathering: "Informationen werden zusammengetragen",
     },
     ranks: {
       domain: "Domäne",
@@ -1258,6 +1262,8 @@ function en(): Dictionary {
       disclaimer: "A simplified sample cladogram. Grafting notes are local examples, not growing advice.",
       showFloraSpotter: "Open places in FloraSpotter",
       floraSpotterHint: "See real places and map your own plant spots in the app.",
+      imageLoading: "Image is loading",
+      infoGathering: "Information is being gathered",
     },
     ranks: { domain: "Domain", kingdom: "Kingdom", phylum: "Phylum", class: "Class", order: "Order", family: "Family", subfamily: "Subfamily", tribe: "Tribe", subtribe: "Subtribe", genus: "Genus", subgenus: "Subgenus", section: "Section", clade: "Clade", species: "Species" },
     graftStatus: { proven: "proven", experimental: "trial", incompatible: "incompatible" },
@@ -1705,6 +1711,8 @@ function pt(): Dictionary {
       disclaimer: "Cladograma de exemplo simplificado. As notas de enxertia são exemplos locais, não um guia de cultivo.",
       showFloraSpotter: "Abrir locais no FloraSpotter",
       floraSpotterHint: "Ver locais reais e cartografar os próprios pontos de plantas na aplicação.",
+      imageLoading: "A imagem está a ser carregada",
+      infoGathering: "As informações estão a ser reunidas",
     },
     ranks: { domain: "Domínio", kingdom: "Reino", phylum: "Filo", class: "Classe", order: "Ordem", family: "Família", subfamily: "Subfamília", tribe: "Tribo", subtribe: "Subtribo", genus: "Género", subgenus: "Subgénero", section: "Secção", clade: "Clado", species: "Espécie" },
     graftStatus: { proven: "provado", experimental: "ensaio", incompatible: "incompatível" },
@@ -2152,6 +2160,8 @@ function es(): Dictionary {
       disclaimer: "Cladograma de ejemplo simplificado. Las notas de injerto son ejemplos locales, no una guía de cultivo.",
       showFloraSpotter: "Abrir lugares en FloraSpotter",
       floraSpotterHint: "Ver lugares reales y cartografiar los propios puntos de plantas en la aplicación.",
+      imageLoading: "La imagen se está cargando",
+      infoGathering: "Se está reuniendo la información",
     },
     ranks: { domain: "Dominio", kingdom: "Reino", phylum: "Filo", class: "Clase", order: "Orden", family: "Familia", subfamily: "Subfamilia", tribe: "Tribu", subtribe: "Subtribu", genus: "Género", subgenus: "Subgénero", section: "Sección", clade: "Clado", species: "Especie" },
     graftStatus: { proven: "probado", experimental: "ensayo", incompatible: "incompatible" },
@@ -2599,6 +2609,8 @@ function fr(): Dictionary {
       disclaimer: "Cladogramme d’exemple simplifié. Les notes de greffe sont des exemples locaux, pas un conseil de culture.",
       showFloraSpotter: "Ouvrir les lieux dans FloraSpotter",
       floraSpotterHint: "Voir des lieux réels et cartographier ses propres spots de plantes dans l’application.",
+      imageLoading: "L’image est en cours de chargement",
+      infoGathering: "Les informations sont en cours de collecte",
     },
     ranks: { domain: "Domaine", kingdom: "Règne", phylum: "Embranchement", class: "Classe", order: "Ordre", family: "Famille", subfamily: "Sous-famille", tribe: "Tribu", subtribe: "Sous-tribu", genus: "Genre", subgenus: "Sous-genre", section: "Section", clade: "Clade", species: "Espèce" },
     graftStatus: { proven: "éprouvé", experimental: "essai", incompatible: "incompatible" },
@@ -3046,6 +3058,8 @@ function it(): Dictionary {
       disclaimer: "Cladogramma di esempio semplificato. Le note di innesto sono esempi locali, non una guida di coltivazione.",
       showFloraSpotter: "Apri i luoghi in FloraSpotter",
       floraSpotterHint: "Vedere luoghi reali e mappare i propri punti pianta nell’app.",
+      imageLoading: "L’immagine è in caricamento",
+      infoGathering: "Le informazioni vengono raccolte",
     },
     ranks: { domain: "Dominio", kingdom: "Regno", phylum: "Phylum", class: "Classe", order: "Ordine", family: "Famiglia", subfamily: "Sottofamiglia", tribe: "Tribù", subtribe: "Sottotribù", genus: "Genere", subgenus: "Sottogenere", section: "Sezione", clade: "Clade", species: "Specie" },
     graftStatus: { proven: "collaudato", experimental: "prova", incompatible: "incompatibile" },

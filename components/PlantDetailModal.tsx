@@ -124,7 +124,7 @@ function loadPortrait(name: string) {
   portraitWaiters.set(key, promise);
   portraitQueue.push(() => {
     portraitInflight += 1;
-    fetch(`/api/taxon-portrait?name=${encodeURIComponent(name)}&v=3`)
+    fetch(`/api/taxon-portrait?name=${encodeURIComponent(name)}&v=3`, { signal: AbortSignal.timeout(5000) })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { url?: unknown; source?: unknown; images?: unknown } | null) => {
         const source = data?.source === "Wikipedia" || data?.source === "GBIF" ? data.source : null;
@@ -183,6 +183,110 @@ function useTaxonPortrait(name: string, enabled: boolean) {
     };
   }, [enabled, key, name]);
   return { hit, settled };
+}
+
+function useModalPortrait(name: string, enabled: boolean) {
+  const key = portraitKey(name);
+  const [hit, setHit] = useState<PortraitHit | null>(() => (portraitMemory.has(key) ? portraitMemory.get(key) ?? null : null));
+  const [settled, setSettled] = useState(() => !enabled || portraitMemory.has(key));
+  useEffect(() => {
+    if (!enabled || !name) {
+      setSettled(true);
+      return;
+    }
+    if (portraitMemory.has(key)) {
+      setHit(portraitMemory.get(key) ?? null);
+      setSettled(true);
+      return;
+    }
+    let cancel = false;
+    setHit(null);
+    setSettled(false);
+    const watchdog = window.setTimeout(() => {
+      if (!cancel) setSettled(true);
+    }, 5000);
+    loadPortrait(name).then((next) => {
+      if (cancel) return;
+      window.clearTimeout(watchdog);
+      setHit(next);
+      setSettled(true);
+    });
+    return () => {
+      cancel = true;
+      window.clearTimeout(watchdog);
+    };
+  }, [enabled, key, name]);
+  return { hit, settled };
+}
+
+function ModalImage({
+  pending,
+  src,
+  alt,
+  pendingLabel,
+  emptyLabel,
+  accent,
+  onError,
+}: {
+  pending: boolean;
+  src?: string;
+  alt: string;
+  pendingLabel: string;
+  emptyLabel: string;
+  accent?: string | null;
+  onError?: () => void;
+}) {
+  const [phase, setPhase] = useState<"load" | "ready" | "error">(src ? "load" : "error");
+  const seenSrc = useRef(src);
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+  if (seenSrc.current !== src) {
+    seenSrc.current = src;
+    setPhase(src ? "load" : "error");
+  }
+  useEffect(() => {
+    if (!src || phase !== "load") return;
+    const timer = window.setTimeout(() => {
+      setPhase((current) => (current === "load" ? "error" : current));
+      onErrorRef.current?.();
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [phase, src]);
+  const frame = "flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 rounded-3xl border-2 bg-cream px-6 text-center";
+  const waiting = pending || Boolean(src && phase === "load");
+  const showImage = Boolean(src) && phase === "ready";
+  return (
+    <div className="relative">
+      {waiting ? (
+        <div role="status" aria-live="polite" className={frame} style={{ borderColor: accent ?? "var(--line)" }}>
+          <p className="text-sm font-medium text-ink">{pendingLabel}</p>
+        </div>
+      ) : null}
+      {!waiting && !showImage ? (
+        <div className={`${frame} text-leaf`} style={{ borderColor: accent ?? "var(--line)" }}>
+          <LeafMark className="h-14 w-14" />
+          <p className="text-sm text-muted">{emptyLabel}</p>
+        </div>
+      ) : null}
+      {src && phase !== "error" ? (
+        <img
+          src={src}
+          alt={showImage ? alt : ""}
+          className={
+            showImage
+              ? "aspect-[4/3] w-full rounded-3xl border-2 object-cover opacity-100 transition-opacity duration-300"
+              : "pointer-events-none absolute inset-0 h-full w-full opacity-0"
+          }
+          style={showImage ? { borderColor: accent ?? "var(--line)" } : undefined}
+          onLoad={() => setPhase("ready")}
+          onError={() => {
+            setPhase("error");
+            onError?.();
+          }}
+        />
+      ) : null}
+    </div>
+  );
 }
 
 export function TaxonPortrait({
@@ -371,10 +475,22 @@ export function TaxonPortrait({
 
 function useTaxonDossier(name: string, lang: string) {
   const [sections, setSections] = useState<DossierSection[]>([]);
+  const [settled, setSettled] = useState(false);
   useEffect(() => {
-    if (!name) return;
+    if (!name) {
+      setSections([]);
+      setSettled(true);
+      return;
+    }
     let cancel = false;
-    fetch(`/api/taxon-dossier?name=${encodeURIComponent(name)}&lang=${encodeURIComponent(lang)}&v=5`)
+    setSections([]);
+    setSettled(false);
+    const watchdog = window.setTimeout(() => {
+      if (!cancel) setSettled(true);
+    }, 6000);
+    fetch(`/api/taxon-dossier?name=${encodeURIComponent(name)}&lang=${encodeURIComponent(lang)}&v=5`, {
+      signal: AbortSignal.timeout(6000),
+    })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { sections?: DossierSection[] } | null) => {
         if (cancel) return;
@@ -403,12 +519,17 @@ function useTaxonDossier(name: string, lang: string) {
       })
       .catch(() => {
         if (!cancel) setSections([]);
+      })
+      .finally(() => {
+        window.clearTimeout(watchdog);
+        if (!cancel) setSettled(true);
       });
     return () => {
       cancel = true;
+      window.clearTimeout(watchdog);
     };
   }, [lang, name]);
-  return sections;
+  return { sections, settled };
 }
 
 function localeProse(locale: string, localized: LangText | undefined, german?: string) {
@@ -464,8 +585,13 @@ export function PlantDetailModal({
   const accent = taxon ? markColor(taxon.id) : null;
   const local = taxon ? taxonImage(taxon) : undefined;
   const portraitName = taxon?.name || lookupName;
-  const remote = useTaxonPortrait(portraitName, Boolean(portraitName && !local && (!taxon || PORTRAIT_RANKS.has(taxon.rank)))).hit;
-  const dossier = useTaxonDossier(portraitName, locale);
+  const portrait = useModalPortrait(
+    portraitName,
+    Boolean(portraitName && (!local || failed) && (!taxon || PORTRAIT_RANKS.has(taxon.rank))),
+  );
+  const remote = portrait.hit;
+  const dossierState = useTaxonDossier(portraitName, locale);
+  const dossier = dossierState.sections;
   useEffect(() => {
     setFailed(false);
     setShot(0);
@@ -473,41 +599,52 @@ export function PlantDetailModal({
   useEffect(() => {
     const plant = taxon;
     const name = plant?.name?.trim();
-    if (!plant || !name) return;
+    if (!plant || !name) {
+      setLexiconPending(false);
+      return;
+    }
     let cancel = false;
     setLexicon(null);
     setLexiconPending(true);
     const apply = (data: LexiconExplanation | null) => {
       if (!cancel) setLexicon(data && typeof data.definition === "string" ? data : null);
     };
-    const loadFacts = () =>
-      fetch(`/api/lexicon-lookup?q=${encodeURIComponent(name)}&locale=${encodeURIComponent(locale)}`)
-        .then((response) => (response.ok ? response.json() : null))
-        .then((data: LexiconExplanation | null) => apply(data))
-        .catch(() => apply(null));
     const id = plant.id.length <= 40 ? plant.id : undefined;
+    const readJson = (response: Response) => (response.ok ? response.json() : null);
+    const posted = fetch("/api/lexicon-lookup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: name, locale, id }),
+      signal: AbortSignal.timeout(5000),
+    })
+      .then(readJson)
+      .catch(() => null);
+    const cached = fetch(`/api/lexicon-lookup?q=${encodeURIComponent(name)}&locale=${encodeURIComponent(locale)}`, {
+      signal: AbortSignal.timeout(5000),
+    })
+      .then(readJson)
+      .catch(() => null);
+    const watchdog = window.setTimeout(() => {
+      if (!cancel) setLexiconPending(false);
+    }, 6000);
     void (async () => {
-      try {
-        const response = await fetch("/api/lexicon-lookup", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: name, locale, id }),
-          signal: AbortSignal.timeout(45000),
-        });
-        if (cancel) return;
-        if (response.ok) {
-          apply((await response.json()) as LexiconExplanation);
-          return;
-        }
-        await loadFacts();
-      } catch {
-        if (!cancel) await loadFacts();
-      } finally {
-        if (!cancel) setLexiconPending(false);
+      const fresh = (await posted) as LexiconExplanation | null;
+      if (cancel) return;
+      if (fresh && typeof fresh.definition === "string") {
+        apply(fresh);
+        window.clearTimeout(watchdog);
+        setLexiconPending(false);
+        return;
+      }
+      apply((await cached) as LexiconExplanation | null);
+      if (!cancel) {
+        window.clearTimeout(watchdog);
+        setLexiconPending(false);
       }
     })();
     return () => {
       cancel = true;
+      window.clearTimeout(watchdog);
     };
   }, [locale, taxon?.id, taxon?.name]);
   useEffect(() => {
@@ -591,21 +728,26 @@ export function PlantDetailModal({
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
             {loading ? <AnalysisProgress labels={t.lexicon.progress} /> : null}
-            {picture ? (
-              <figure>
-                <img src={picture.url} alt={heading} className="aspect-[4/3] w-full rounded-3xl border-2 border-line object-cover" onError={() => setFailed(true)} />
-                {picture.source ? <figcaption className="mt-2 text-xs text-muted">{picture.source}</figcaption> : null}
-                {pictures.length > 1 ? (
-                  <div className="mt-3 flex gap-2 overflow-x-auto">
-                    {pictures.map((image, index) => (
-                      <button key={image.url} type="button" onClick={() => setShot(index)} className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${index === Math.min(shot, pictures.length - 1) ? "border-forest" : "border-line"}`}>
-                        <img src={image.url} alt="" className="h-full w-full object-cover" />
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </figure>
-            ) : null}
+            <figure className={loading ? "mt-4" : undefined}>
+              <ModalImage
+                pending={!picture && !portrait.settled && externalImages.length === 0}
+                src={picture?.url}
+                alt={heading}
+                pendingLabel={t.panel.imageLoading}
+                emptyLabel={t.cladogram.noPortrait}
+                onError={() => setFailed(true)}
+              />
+              {picture?.source ? <figcaption className="mt-2 text-xs text-muted">{picture.source}</figcaption> : null}
+              {pictures.length > 1 ? (
+                <div className="mt-3 flex gap-2 overflow-x-auto">
+                  {pictures.map((image, index) => (
+                    <button key={image.url} type="button" onClick={() => setShot(index)} className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${index === Math.min(shot, pictures.length - 1) ? "border-forest" : "border-line"}`}>
+                      <img src={image.url} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </figure>
             {notice ? <p className="mt-4 text-sm text-gold">{notice}</p> : null}
             <div className="mt-5 space-y-4">
               {externalCards.length > 0 ? (
@@ -636,10 +778,17 @@ export function PlantDetailModal({
               {explanation?.species?.length ? (
                 <Section title={t.lexicon.dossier.species}>{explanation.species.slice(0, 12).join(", ")}</Section>
               ) : null}
+              {!loading && !dossierState.settled ? (
+                <p className="text-sm text-muted" role="status">
+                  {t.panel.infoGathering}
+                </p>
+              ) : null}
+              {!loading && dossierState.settled ? (
+                <div className="border-t border-line pt-4">
+                  <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} />
+                </div>
+              ) : null}
             </div>
-          </div>
-          <div className="shrink-0 border-t border-line px-5 py-4">
-            <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} />
           </div>
         </div>
       </div>
@@ -750,7 +899,6 @@ export function PlantDetailModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-busy={loading || lexiconPending}
         className="surface mt-1 flex h-[min(42rem,calc(100dvh-6.5rem))] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-line shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
@@ -776,25 +924,16 @@ export function PlantDetailModal({
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
-          {loading || lexiconPending ? <AnalysisProgress labels={t.lexicon.progress} /> : null}
-          <figure className={loading || lexiconPending ? "mt-4" : undefined}>
-            {current ? (
-              <img
-                src={current.url}
-                alt={taxon.name}
-                className="aspect-[4/3] w-full rounded-3xl border-2 object-cover"
-                style={{ borderColor: accent ?? "var(--line)" }}
-                onError={() => setFailed(true)}
-              />
-            ) : (
-              <div
-                className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 rounded-3xl border-2 bg-cream text-leaf"
-                style={{ borderColor: accent ?? "var(--line)" }}
-              >
-                <LeafMark className="h-14 w-14" />
-                <figcaption className="text-sm text-muted">{t.cladogram.noPortrait}</figcaption>
-              </div>
-            )}
+          <figure>
+            <ModalImage
+              pending={!current && !portrait.settled && (!local || failed)}
+              src={current?.url}
+              alt={taxon.name}
+              pendingLabel={t.panel.imageLoading}
+              emptyLabel={t.cladogram.noPortrait}
+              accent={accent}
+              onError={() => setFailed(true)}
+            />
             {current?.source && !local ? <figcaption className="mt-2 text-xs text-muted">{current.source}</figcaption> : null}
             {shots.length > 1 ? (
               <div className="mt-3">
@@ -869,9 +1008,7 @@ export function PlantDetailModal({
                 ))}
                 {dossier.length > 0 ? <p className="text-xs leading-relaxed text-muted">{t.panel.wikiSource}</p> : null}
               </div>
-            ) : lexiconPending || plantAnalysis.length > 0 ? null : (
-              <p className="border-t border-line pt-4 text-sm text-muted">{t.panel.empty}</p>
-            )}
+            ) : null}
             {lexicon?.species?.length ? (
               <Section title={t.lexicon.dossier.species}>{lexicon.species.slice(0, 12).join(", ")}</Section>
             ) : null}
@@ -879,10 +1016,19 @@ export function PlantDetailModal({
               <Section title={t.panel.names}>{lexicon.record.vernacular.slice(0, 8).join(" · ")}</Section>
             ) : null}
             {taxon.graftingNotes && locale === "de" ? <Section title={t.panel.graft}>{taxon.graftingNotes}</Section> : null}
+            {lexiconPending || !dossierState.settled ? (
+              <p className="text-sm text-muted" role="status">
+                {t.panel.infoGathering}
+              </p>
+            ) : extraFields.length === 0 && plantAnalysis.length === 0 && visibleCards.length === 0 ? (
+              <p className="border-t border-line pt-4 text-sm text-muted">{t.panel.empty}</p>
+            ) : null}
+            {!lexiconPending && dossierState.settled ? (
+              <div className="border-t border-line pt-4">
+                <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} />
+              </div>
+            ) : null}
           </div>
-        </div>
-        <div className="shrink-0 border-t border-line px-5 py-4">
-          <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} />
         </div>
       </div>
     </div>
