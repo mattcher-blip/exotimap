@@ -245,6 +245,7 @@ export type Dictionary = {
     noRelatives: string;
     disclaimer: string;
     showFloraSpotter: string;
+    floraSpotterHint: string;
   };
   ranks: Record<string, string>;
   graftStatus: Record<string, string>;
@@ -694,7 +695,8 @@ function de(): Dictionary {
       noRelatives:
         "Keine weiteren Geschwister ohne direkte Veredelungsangabe. Neue Testpartner lassen sich im Datenmodell ergänzen.",
       disclaimer: "Vereinfachtes Beispielkladogramm. Veredelungsangaben sind lokale Beispiele, keine Kulturanleitung.",
-      showFloraSpotter: "Bei FloraSpotter zeigen",
+      showFloraSpotter: "Fundorte in FloraSpotter öffnen",
+      floraSpotterHint: "Echte Fundorte ansehen und eigene Pflanzen-Spots in der App kartieren.",
     },
     ranks: {
       domain: "Domäne",
@@ -1243,7 +1245,8 @@ function en(): Dictionary {
       relatives: "Close relatives (clade candidates)",
       noRelatives: "No further siblings without a direct grafting note. Further test partners can be added in the data.",
       disclaimer: "A simplified sample cladogram. Grafting notes are local examples, not growing advice.",
-      showFloraSpotter: "Show on FloraSpotter",
+      showFloraSpotter: "Open places in FloraSpotter",
+      floraSpotterHint: "See real places and map your own plant spots in the app.",
     },
     ranks: { domain: "Domain", kingdom: "Kingdom", phylum: "Phylum", class: "Class", order: "Order", family: "Family", subfamily: "Subfamily", tribe: "Tribe", subtribe: "Subtribe", genus: "Genus", subgenus: "Subgenus", section: "Section", clade: "Clade", species: "Species" },
     graftStatus: { proven: "proven", experimental: "trial", incompatible: "incompatible" },
@@ -1684,7 +1687,8 @@ function pt(): Dictionary {
       relatives: "Parentes próximos (candidatos de clado)",
       noRelatives: "Não há mais irmãos sem nota direta de enxertia. Novos parceiros de ensaio podem ser acrescentados aos dados.",
       disclaimer: "Cladograma de exemplo simplificado. As notas de enxertia são exemplos locais, não um guia de cultivo.",
-      showFloraSpotter: "Mostrar no FloraSpotter",
+      showFloraSpotter: "Abrir locais no FloraSpotter",
+      floraSpotterHint: "Ver locais reais e cartografar os próprios pontos de plantas na aplicação.",
     },
     ranks: { domain: "Domínio", kingdom: "Reino", phylum: "Filo", class: "Classe", order: "Ordem", family: "Família", subfamily: "Subfamília", tribe: "Tribo", subtribe: "Subtribo", genus: "Género", subgenus: "Subgénero", section: "Secção", clade: "Clado", species: "Espécie" },
     graftStatus: { proven: "provado", experimental: "ensaio", incompatible: "incompatível" },
@@ -2125,7 +2129,8 @@ function es(): Dictionary {
       relatives: "Parientes próximos (candidatos de clado)",
       noRelatives: "No hay más hermanos sin una nota directa de injerto. Se pueden añadir nuevos compañeros de ensayo en los datos.",
       disclaimer: "Cladograma de ejemplo simplificado. Las notas de injerto son ejemplos locales, no una guía de cultivo.",
-      showFloraSpotter: "Mostrar en FloraSpotter",
+      showFloraSpotter: "Abrir lugares en FloraSpotter",
+      floraSpotterHint: "Ver lugares reales y cartografiar los propios puntos de plantas en la aplicación.",
     },
     ranks: { domain: "Dominio", kingdom: "Reino", phylum: "Filo", class: "Clase", order: "Orden", family: "Familia", subfamily: "Subfamilia", tribe: "Tribu", subtribe: "Subtribu", genus: "Género", subgenus: "Subgénero", section: "Sección", clade: "Clado", species: "Especie" },
     graftStatus: { proven: "probado", experimental: "ensayo", incompatible: "incompatible" },
@@ -2566,7 +2571,8 @@ function fr(): Dictionary {
       relatives: "Proches parents (candidats de clade)",
       noRelatives: "Pas d’autres frères sans note de greffe directe. De nouveaux partenaires d’essai peuvent être ajoutés aux données.",
       disclaimer: "Cladogramme d’exemple simplifié. Les notes de greffe sont des exemples locaux, pas un conseil de culture.",
-      showFloraSpotter: "Afficher dans FloraSpotter",
+      showFloraSpotter: "Ouvrir les lieux dans FloraSpotter",
+      floraSpotterHint: "Voir des lieux réels et cartographier ses propres spots de plantes dans l’application.",
     },
     ranks: { domain: "Domaine", kingdom: "Règne", phylum: "Embranchement", class: "Classe", order: "Ordre", family: "Famille", subfamily: "Sous-famille", tribe: "Tribu", subtribe: "Sous-tribu", genus: "Genre", subgenus: "Sous-genre", section: "Section", clade: "Clade", species: "Espèce" },
     graftStatus: { proven: "éprouvé", experimental: "essai", incompatible: "incompatible" },
@@ -3007,7 +3013,8 @@ function it(): Dictionary {
       relatives: "Parenti stretti (candidati di clade)",
       noRelatives: "Non ci sono altri fratelli senza una nota diretta di innesto. Nuovi partner di prova si possono aggiungere ai dati.",
       disclaimer: "Cladogramma di esempio semplificato. Le note di innesto sono esempi locali, non una guida di coltivazione.",
-      showFloraSpotter: "Mostra in FloraSpotter",
+      showFloraSpotter: "Apri i luoghi in FloraSpotter",
+      floraSpotterHint: "Vedere luoghi reali e mappare i propri punti pianta nell’app.",
     },
     ranks: { domain: "Dominio", kingdom: "Regno", phylum: "Phylum", class: "Classe", order: "Ordine", family: "Famiglia", subfamily: "Sottofamiglia", tribe: "Tribù", subtribe: "Sottotribù", genus: "Genere", subgenus: "Sottogenere", section: "Sezione", clade: "Clade", species: "Specie" },
     graftStatus: { proven: "collaudato", experimental: "prova", incompatible: "incompatibile" },

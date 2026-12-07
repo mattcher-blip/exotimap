@@ -16,6 +16,7 @@ export function HomeView() {
       accentClass: "text-forest",
       text: t.home.tiles.cladogramText,
     },
+    /* BotanikLexikon — ausgeblendet, Fokus bleibt auf dem Kladogramm
     {
       href: "/lexikon",
       external: false,
@@ -25,6 +26,8 @@ export function HomeView() {
       accentClass: "text-forest",
       text: t.home.tiles.lexiconText,
     },
+    */
+    /* Klima & Garten-Check — ausgeblendet, Dateien bleiben im Projekt
     {
       href: "/garten-check",
       external: false,
@@ -34,6 +37,8 @@ export function HomeView() {
       accentClass: "text-forest",
       text: t.home.tiles.gardenText,
     },
+    */
+    /* Spotter-Entdecker — ausgeblendet, Dateien bleiben im Projekt
     {
       href: "/spotter-entdecker",
       external: false,
@@ -43,6 +48,7 @@ export function HomeView() {
       accentClass: "text-leaf",
       text: t.home.tiles.spotterText,
     },
+    */
   ];
 
   return (
@@ -54,7 +60,8 @@ export function HomeView() {
         <h1 id="start" className="max-w-xl text-2xl leading-tight font-semibold tracking-tight text-balance text-ink sm:text-3xl md:text-2xl">
           {t.home.headline}
         </h1>
-        <ul className="mt-4 grid w-full min-w-0 flex-1 grid-cols-2 grid-rows-2 gap-3.5 sm:mt-5 sm:gap-4 md:mt-3 md:min-h-0">
+        {/* Mit den ausgeblendeten Kacheln wieder: grid-cols-2 grid-rows-2 */}
+        <ul className="mt-4 grid w-full min-w-0 flex-1 grid-cols-1 gap-3.5 sm:mt-5 sm:gap-4 md:mt-3 md:min-h-0">
           {tiles.map((tile) => {
             const body = (
               <>

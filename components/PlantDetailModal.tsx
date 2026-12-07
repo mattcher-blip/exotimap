@@ -78,18 +78,21 @@ function analysisSections(
   ).flatMap(([id, title, text]) => (text && matchesLocale(text, locale) ? [{ id, title, text }] : []));
 }
 
-function FloraSpotterLink({ name, label }: { name: string; label: string }) {
+function FloraSpotterLink({ name, label, hint }: { name: string; label: string; hint: string }) {
   const href = floraSpotterMapUrl(name);
   if (!href) return null;
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex rounded-full bg-forest px-4 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-forest-mid"
-    >
-      {label}
-    </a>
+    <div className="flex flex-col gap-2">
+      <p className="text-sm leading-relaxed text-muted">{hint}</p>
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-forest px-4 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-forest-mid"
+      >
+        {label}
+      </a>
+    </div>
   );
 }
 
@@ -636,7 +639,7 @@ export function PlantDetailModal({
             </div>
           </div>
           <div className="shrink-0 border-t border-line px-5 py-4">
-            <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} />
+            <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} />
           </div>
         </div>
       </div>
@@ -879,7 +882,7 @@ export function PlantDetailModal({
           </div>
         </div>
         <div className="shrink-0 border-t border-line px-5 py-4">
-          <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} />
+          <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} />
         </div>
       </div>
     </div>

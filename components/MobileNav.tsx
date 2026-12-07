@@ -27,10 +27,16 @@ export function MobileNav() {
 
   const items: ({ href: string; label: string } | null)[] = [
     { href: "/kladogramm", label: t.nav.cladogram },
+    /* BotanikLexikon — ausgeblendet, Fokus bleibt auf dem Kladogramm
     { href: "/lexikon", label: t.nav.lexicon },
+    */
     null,
+    /* Klima & Garten-Check — ausgeblendet, Dateien bleiben im Projekt
     { href: "/garten-check", label: t.nav.garden },
+    */
+    /* Spotter-Entdecker — ausgeblendet, Dateien bleiben im Projekt
     { href: "/spotter-entdecker", label: t.nav.discover },
+    */
   ];
 
   return (
