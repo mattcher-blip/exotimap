@@ -44,6 +44,40 @@ function floraSpotterMapUrl(name: string) {
   return `https://www.floraspotter.com/app?view=map&search=${encodeURIComponent(term)}`;
 }
 
+function AnalysisProgress({ labels }: { labels: readonly string[] }) {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setStep((value) => (value + 1) % Math.max(1, labels.length)), 2800);
+    return () => window.clearInterval(timer);
+  }, [labels]);
+  const width = [32, 64, 88][Math.min(step, 2)] ?? 88;
+  return (
+    <div className="rounded-2xl border border-line bg-cream px-4 py-3" role="status" aria-live="polite">
+      <p className="text-sm font-medium text-ink">{labels[step] ?? labels[0]}</p>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
+        <div className="h-full rounded-full bg-forest transition-[width] duration-700 ease-out" style={{ width: `${width}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function analysisSections(
+  analysis: LexiconExplanation["analysis"],
+  titles: { taxonomy: string; traits: string; care: string; use: string; rarity: string },
+  locale: string,
+) {
+  if (!analysis) return [];
+  return (
+    [
+      ["taxonomy", titles.taxonomy, analysis.taxonomy],
+      ["traits", titles.traits, analysis.traits],
+      ["care", titles.care, analysis.care],
+      ["use", titles.use, analysis.use],
+      ["rarity", titles.rarity, analysis.rarity],
+    ] as const
+  ).flatMap(([id, title, text]) => (text && matchesLocale(text, locale) ? [{ id, title, text }] : []));
+}
+
 function FloraSpotterLink({ name, label }: { name: string; label: string }) {
   const href = floraSpotterMapUrl(name);
   if (!href) return null;
@@ -550,7 +584,7 @@ export function PlantDetailModal({
             </button>
           </div>
           <div className="overflow-y-auto px-5 pt-5 pb-8">
-            {loading ? <p className="text-sm text-muted">{t.lexicon.analyzing}</p> : null}
+            {loading ? <AnalysisProgress labels={t.lexicon.progress} /> : null}
             {picture ? (
               <figure>
                 <img src={picture.url} alt={heading} className="aspect-[4/3] w-full rounded-3xl border-2 border-line object-cover" onError={() => setFailed(true)} />
@@ -566,7 +600,6 @@ export function PlantDetailModal({
                 ) : null}
               </figure>
             ) : null}
-            <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} />
             {notice ? <p className="mt-4 text-sm text-gold">{notice}</p> : null}
             <div className="mt-5 space-y-4">
               {externalCards.length > 0 ? (
@@ -582,15 +615,22 @@ export function PlantDetailModal({
                   </div>
                 </section>
               ) : null}
-              {proseFields.map((field) => (
-                <Section key={field.id} title={field.title}>
-                  {field.text ?? ""}
+              {analysisSections(explanation?.analysis, t.lexicon.analysis, locale).map((section) => (
+                <Section key={section.id} title={section.title}>
+                  {section.text}
                 </Section>
               ))}
+              {proseFields
+                .filter((field) => !explanation?.analysis || !["description", "placement", "examples"].includes(field.id))
+                .map((field) => (
+                  <Section key={field.id} title={field.title}>
+                    {field.text ?? ""}
+                  </Section>
+                ))}
               {explanation?.species?.length ? (
                 <Section title={t.lexicon.dossier.species}>{explanation.species.slice(0, 12).join(", ")}</Section>
               ) : null}
-              <p className="text-xs leading-relaxed text-muted">{t.panel.disclaimer}</p>
+              <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} />
             </div>
           </div>
         </div>
@@ -689,6 +729,8 @@ export function PlantDetailModal({
   const shownFields = fields.filter(
     (field) => field.text && matchesLocale(field.text, locale) && !(field.id === "growth" && field.text === description),
   );
+  const plantAnalysis = analysisSections(lexicon?.analysis, t.lexicon.analysis, locale);
+  const extraFields = shownFields.filter((field) => plantAnalysis.length === 0 || !["description", "placement", "examples"].includes(field.id));
   const visibleCards = cards.filter((card) => matchesLocale(card.value, locale));
 
   return (
@@ -762,7 +804,6 @@ export function PlantDetailModal({
               </div>
             ) : null}
           </figure>
-          <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} />
           <div className="mt-5 space-y-4">
             {path.length > 1 ? (
               <section>
@@ -804,18 +845,22 @@ export function PlantDetailModal({
               <Section title={t.panel.synonyms}>{taxon.synonyms.join(", ")}</Section>
             ) : null}
             {taxon.mya > 0 ? <p className="text-sm text-muted">{t.panel.age.replace("{n}", String(taxon.mya))}</p> : null}
-            {shownFields.length > 0 ? (
+            {lexiconPending ? <AnalysisProgress labels={t.lexicon.progress} /> : null}
+            {plantAnalysis.map((section) => (
+              <Section key={section.id} title={section.title}>
+                {section.text}
+              </Section>
+            ))}
+            {extraFields.length > 0 ? (
               <div className="space-y-4 border-t border-line pt-4">
-                {shownFields.map((field) => (
+                {extraFields.map((field) => (
                   <Section key={field.id} title={field.title}>
                     {field.text ?? ""}
                   </Section>
                 ))}
                 {dossier.length > 0 ? <p className="text-xs leading-relaxed text-muted">{t.panel.wikiSource}</p> : null}
               </div>
-            ) : lexiconPending ? (
-              <p className="border-t border-line pt-4 text-sm text-muted">{t.lexicon.analyzing}</p>
-            ) : (
+            ) : lexiconPending || plantAnalysis.length > 0 ? null : (
               <p className="border-t border-line pt-4 text-sm text-muted">{t.panel.empty}</p>
             )}
             {lexicon?.species?.length ? (
@@ -825,7 +870,7 @@ export function PlantDetailModal({
               <Section title={t.panel.names}>{lexicon.record.vernacular.slice(0, 8).join(" · ")}</Section>
             ) : null}
             {taxon.graftingNotes && locale === "de" ? <Section title={t.panel.graft}>{taxon.graftingNotes}</Section> : null}
-            <p className="text-xs leading-relaxed text-muted">{t.panel.disclaimer}</p>
+            <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} />
           </div>
         </div>
       </div>

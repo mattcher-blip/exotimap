@@ -33,11 +33,20 @@ export type LexiconRecord = {
   placements?: LexiconPlacement[];
 };
 
+export type LexiconAnalysis = {
+  taxonomy?: string;
+  traits?: string;
+  care?: string;
+  use?: string;
+  rarity?: string;
+};
+
 export type LexiconExplanation = {
   term: string;
   definition: string;
   context: string;
   examples: string[];
+  analysis?: LexiconAnalysis;
   related: string[];
   imageUrl: string | null;
   imageAlt: string;

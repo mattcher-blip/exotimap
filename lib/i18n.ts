@@ -111,6 +111,8 @@ export type Dictionary = {
     note: string;
     letterGroup: string;
     sections: { definition: string; context: string; meaning: string; placement: string; examples: string; related: string };
+    analysis: { taxonomy: string; traits: string; care: string; use: string; rarity: string };
+    progress: string[];
     dossier: {
       profile: string;
       summary: string;
@@ -416,6 +418,18 @@ function de(): Dictionary {
         examples: "Beispiele",
         related: "Verwandte Begriffe",
       },
+      analysis: {
+        taxonomy: "Taxonomie & Einordnung",
+        traits: "Botanische Besonderheiten",
+        care: "Pflegetipps & Standort",
+        use: "Nutzung & Wirkstoffe",
+        rarity: "Rarität & Einordnung",
+      },
+      progress: [
+        "Lade botanische Taxonomie …",
+        "Analysiere Standort- & Klima-Fakten …",
+        "Strukturiere Merkmale, Nutzung & Rarität …",
+      ],
       dossier: {
         profile: "Steckbrief",
         summary: "Kurzfassung",
@@ -866,6 +880,18 @@ function en(): Dictionary {
         examples: "Examples",
         related: "Related terms",
       },
+      analysis: {
+        taxonomy: "Taxonomy and placement",
+        traits: "Botanical features",
+        care: "Care, site and climate",
+        use: "Use and constituents",
+        rarity: "Rarity",
+      },
+      progress: [
+        "Loading botanical taxonomy …",
+        "Analysing site and climate facts …",
+        "Structuring features, use and rarity …",
+      ],
       dossier: {
         profile: "Profile",
         summary: "Summary",
@@ -1199,6 +1225,18 @@ function pt(): Dictionary {
         examples: "Exemplos",
         related: "Termos relacionados",
       },
+      analysis: {
+        taxonomy: "Taxonomia e enquadramento",
+        traits: "Particularidades botânicas",
+        care: "Cultivo, local e clima",
+        use: "Uso e constituintes",
+        rarity: "Raridade",
+      },
+      progress: [
+        "A carregar a taxonomia botânica …",
+        "A analisar factos de local e clima …",
+        "A estruturar caracteres, uso e raridade …",
+      ],
       dossier: {
         profile: "Ficha",
         summary: "Resumo",
@@ -1532,6 +1570,18 @@ function es(): Dictionary {
         examples: "Ejemplos",
         related: "Términos relacionados",
       },
+      analysis: {
+        taxonomy: "Taxonomía y encuadre",
+        traits: "Rasgos botánicos",
+        care: "Cultivo, sitio y clima",
+        use: "Uso y constituyentes",
+        rarity: "Rareza",
+      },
+      progress: [
+        "Cargando la taxonomía botánica …",
+        "Analizando datos de sitio y clima …",
+        "Estructurando rasgos, uso y rareza …",
+      ],
       dossier: {
         profile: "Ficha",
         summary: "Resumen",
@@ -1865,6 +1915,18 @@ function fr(): Dictionary {
         examples: "Exemples",
         related: "Termes liés",
       },
+      analysis: {
+        taxonomy: "Taxonomie et place",
+        traits: "Particularités botaniques",
+        care: "Soin, station et climat",
+        use: "Usage et constituants",
+        rarity: "Rareté",
+      },
+      progress: [
+        "Chargement de la taxonomie botanique …",
+        "Analyse des faits de station et de climat …",
+        "Structuration des caractères, de l’usage et de la rareté …",
+      ],
       dossier: {
         profile: "Fiche",
         summary: "Résumé",
@@ -2198,6 +2260,18 @@ function it(): Dictionary {
         examples: "Esempi",
         related: "Termini correlati",
       },
+      analysis: {
+        taxonomy: "Tassonomia e inquadramento",
+        traits: "Particolarità botaniche",
+        care: "Cura, stazione e clima",
+        use: "Uso e costituenti",
+        rarity: "Rarità",
+      },
+      progress: [
+        "Caricamento della tassonomia botanica …",
+        "Analisi di stazione e clima …",
+        "Struttura di caratteri, uso e rarità …",
+      ],
       dossier: {
         profile: "Scheda",
         summary: "Sintesi",

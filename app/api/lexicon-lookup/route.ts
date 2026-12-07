@@ -4,6 +4,7 @@ import { enrichLexicon } from "@/lib/lexiconEnrich";
 import {
   explainLocally,
   findEntry,
+  type LexiconAnalysis,
   type LexiconExplanation,
 } from "@/lib/lexiconCatalog";
 
@@ -22,6 +23,7 @@ type AiNote = {
   meaning: string;
   botanicalContext: string;
   examples: string[];
+  analysis?: LexiconAnalysis;
   isTaxonOrEpithet: boolean;
 };
 
@@ -46,7 +48,7 @@ function text(value: unknown, max: number) {
 }
 
 function cacheKey(locale: Locale, query: string) {
-  return `ai6:${locale}:${query.trim().toLowerCase()}`;
+  return `ai7:${locale}:${query.trim().toLowerCase()}`;
 }
 
 function providers(): Provider[] {
@@ -204,7 +206,22 @@ function longestString(data: Record<string, unknown>) {
 }
 
 function inLocale(note: AiNote, locale: Locale) {
-  return [note.meaning, note.botanicalContext, ...note.examples].every((part) => !part.trim() || matchesLocale(part, locale));
+  const analysis = note.analysis ? Object.values(note.analysis) : [];
+  return [note.meaning, note.botanicalContext, ...note.examples, ...analysis].every((part) => !part?.trim() || matchesLocale(part, locale));
+}
+
+const ANALYSIS_KEYS = ["taxonomy", "traits", "care", "use", "rarity"] as const;
+
+function readAnalysis(data: Record<string, unknown> | null): LexiconAnalysis | undefined {
+  if (!data) return undefined;
+  const nested = data.analysis;
+  const source = nested && typeof nested === "object" && !Array.isArray(nested) ? (nested as Record<string, unknown>) : data;
+  const next: LexiconAnalysis = {};
+  for (const key of ANALYSIS_KEYS) {
+    const line = text(source[key], 1200);
+    if (line && !bareTemplate(line)) next[key] = line;
+  }
+  return ANALYSIS_KEYS.some((key) => next[key]) ? next : undefined;
 }
 
 function unwrap(data: Record<string, unknown>) {
@@ -223,11 +240,12 @@ function parseNote(content: string, locale: Locale, term: string): AiNote | null
   let examples = data ? EXAMPLE_KEYS.flatMap((key) => exampleLines(data[Object.keys(data).find((item) => item.toLowerCase().replace(/[\s_-]/g, "") === key) ?? ""] ?? data[key])) : [];
   examples = [...new Set(examples)].slice(0, 3);
   const flagged = data ? FLAG_KEYS.map((key) => flag(data[Object.keys(data).find((item) => item.toLowerCase().replace(/[\s_-]/g, "") === key) ?? ""] ?? data[key])).find((value) => value !== null) : null;
-  if (!meaning && !botanicalContext && !examples.length) return null;
-  if (!meaning || bareTemplate(meaning)) meaning = fillTerm(copy.meaning, term);
-  if (!botanicalContext || bareTemplate(botanicalContext)) botanicalContext = fillTerm(copy.context, term);
-  if (!examples.length) examples = [fillTerm(copy.example, term)];
-  return { meaning, botanicalContext, examples, isTaxonOrEpithet: flagged ?? false };
+  const analysis = readAnalysis(data);
+  if (!meaning && !botanicalContext && !examples.length && !analysis) return null;
+  if (!meaning || bareTemplate(meaning)) meaning = analysis?.taxonomy || fillTerm(copy.meaning, term);
+  if (!botanicalContext || bareTemplate(botanicalContext)) botanicalContext = analysis?.traits || fillTerm(copy.context, term);
+  if (!examples.length) examples = analysis?.use ? [analysis.use] : [fillTerm(copy.example, term)];
+  return { meaning, botanicalContext, examples, analysis, isTaxonOrEpithet: flagged ?? false };
 }
 
 function detectedTaxonOrEpithet(data: LexiconExplanation) {
@@ -262,7 +280,7 @@ async function complete(target: Provider, messages: { role: string; content: str
       },
       body: JSON.stringify({
         model: target.model,
-        ...(openai ? { max_completion_tokens: 900 } : { temperature: 0.2, max_tokens: 900 }),
+        ...(openai ? { max_completion_tokens: 1800 } : { temperature: 0.2, max_tokens: 1800 }),
         response_format: { type: "json_object" },
         messages,
       }),
@@ -361,7 +379,8 @@ function grounded(base: LexiconExplanation): AiNote | null {
 
 function onSubject(note: AiNote, focus: Focus, base: LexiconExplanation, query: string) {
   const meaning = note.meaning.toLowerCase();
-  const blob = `${note.meaning} ${note.botanicalContext} ${note.examples.join(" ")}`.toLowerCase();
+  const analysisText = note.analysis ? Object.values(note.analysis).join(" ") : "";
+  const blob = `${note.meaning} ${note.botanicalContext} ${note.examples.join(" ")} ${analysisText}`.toLowerCase();
   if (focus === "species") {
     const parts = (base.record?.name || query).trim().toLowerCase().split(/\s+/);
     const genus = parts[0] ?? "";
@@ -398,9 +417,9 @@ function onSubject(note: AiNote, focus: Focus, base: LexiconExplanation, query: 
 
 function systemPrompt(locale: Locale) {
   if (locale === "de") {
-    return "Du bist die botanische Redaktion von exotimap. Antworte nur mit einem JSON-Objekt. Die Schlüssel heißen meaning, botanicalContext, examples und isTaxonOrEpithet. meaning, botanicalContext und examples sind auf Deutsch, auch bei lateinischen Suchwörtern. Wissenschaftliche Namen bleiben lateinisch. Befolge das Feld task. Vorhandene Quellen und record-Felder haben Vorrang und werden genau wiedergegeben. Fehlt der Datensatz oder ist ein Feld leer, nutze botanisches Wissen und liefere trotzdem eine sachliche Erklärung: meaning mit Einordnung (Name, Gattung, Familie, bekannte Synonyme oder Trivialnamen), botanicalContext mit natürlicher Verbreitung, Habitat, Merkmalen, Frucht und Verwendung oder Kultur. Beende die Antwort nicht mit dem Hinweis, in den Quellen liege kein Art-Datensatz. Keine Füllsätze, kein Lob, kein bloßes Gattungsporträt anstelle einer Art. Wenn focus epithet ist und placements Namen enthält, ordne diese Arten ein. examples ist ein Array mit bis zu drei sachlichen Sätzen. isTaxonOrEpithet ist true bei einer Gattung, einer Art, einer Familie oder einem Artepitheton. Kein Markdown.";
+    return "Du bist die botanische Redaktion von exotimap. Antworte nur mit einem JSON-Objekt. Schlüssel: meaning, botanicalContext, examples, isTaxonOrEpithet und analysis. analysis hat die Schlüssel taxonomy, traits, care, use und rarity. meaning, botanicalContext, examples und alle analysis-Texte sind auf Deutsch. Wissenschaftliche Namen bleiben lateinisch. Befolge task. Vorhandene Quellen und record-Felder haben Vorrang und werden genau wiedergegeben. Fehlt der Datensatz oder ein Feld, nutze botanisches Wissen. Bei einer Pflanze, Art, Gattung oder Familie füllt jeder analysis-Abschnitt zwei bis fünf präzise Sätze: taxonomy ist Taxonomie und Einordnung mit Familie, Gattung, belegten Synonymen oder Trivialnamen und natürlicher Herkunft oder Verbreitung; traits sind Wuchsform, Laub, Rinde, Blüten- oder Fruchtstellung wie Kauliflorie und Reifemerkmale; care sind Licht, Wasser, Substrat, Temperatur, Frostempfindlichkeit oder USDA-Zone; use sind Frucht- oder Pflanzennutzung, Geschmack, Verarbeitung und Inhaltsstoffe oder Wirkstoffe; rarity ist die Seltenheit in Kultur oder Sammlungen, wenn das fachlich trägt. Ist ein Punkt unsicher oder nicht belegt, kennzeichne das in diesem Abschnitt in einem Sachsatz. Keine leeren Allgemeinplätze, kein Lob, kein Abbruch mit „kein Art-Datensatz“. Bei einem reinen Fachbegriff ohne Pflanze bleibt analysis leer. examples enthält bis zu drei sachliche Sätze. isTaxonOrEpithet ist true bei Gattung, Art, Familie oder Artepitheton. Kein Markdown.";
   }
-  return `You are the botanical editor of exotimap. Reply with one JSON object only. The keys are meaning, botanicalContext, examples and isTaxonOrEpithet. Write meaning, botanicalContext and examples in ${LANGUAGE[locale]}. Keep scientific names in Latin. Follow the task field. Prefer supplied sources and record fields and reproduce them exactly. When the record is missing or a field is empty, use botanical knowledge and still give a precise account: meaning with placement (name, genus, family, known synonyms or vernacular names), botanicalContext with natural range, habitat, features, fruit and use or cultivation. Do not stop by saying the supplied sources have no species record. No filler, no praise, and no bare genus portrait in place of a species. When focus is epithet and placements lists names, place those species. examples is an array of up to 3 concrete sentences. isTaxonOrEpithet is true for a genus, species, family or specific epithet. No markdown.`;
+  return `You are the botanical editor of exotimap. Reply with one JSON object only. Keys: meaning, botanicalContext, examples, isTaxonOrEpithet and analysis. analysis has the keys taxonomy, traits, care, use and rarity. Write meaning, botanicalContext, examples and every analysis text in ${LANGUAGE[locale]}. Keep scientific names in Latin. Follow task. Prefer supplied sources and record fields and reproduce them exactly. When the record or a field is missing, use botanical knowledge. For a plant, species, genus or family, fill each analysis section with two to five precise sentences: taxonomy is placement, with family, genus, documented synonyms or vernacular names, and natural origin or range; traits are habit, foliage, bark, flower or fruit position such as cauliflory, and ripening marks; care is light, water, substrate, temperature, frost sensitivity or USDA zone; use is fruit or plant use, flavour, processing and constituents; rarity is scarcity in cultivation or collections when that is meaningful. If a point is uncertain or undocumented, say so in one factual sentence inside that section. No empty generalities, no praise, and do not stop by saying there is no species record. For a pure glossary term that is not a plant, leave analysis empty. examples holds up to 3 concrete sentences. isTaxonOrEpithet is true for a genus, species, family or specific epithet. No markdown.`;
 }
 
 function localize(note: AiNote, locale: Locale, term: string, base: LexiconExplanation) {
@@ -461,8 +480,18 @@ async function askModel(query: string, locale: Locale, base: LexiconExplanation,
     languageCode: locale,
     instruction:
       locale === "de"
-        ? "Formuliere meaning, botanicalContext und examples ausschließlich auf Deutsch. Quellenangaben genau übernehmen. Fehlt der Datensatz, schreibe Einordnung, Verbreitung, Habitat, Merkmale, Frucht und Verwendung aus botanischem Wissen. Nicht mit „kein Art-Datensatz“ abbrechen."
-        : `Write meaning, botanicalContext and examples in ${LANGUAGE[locale]}. Copy supplied source facts exactly. If the record is missing, write placement, range, habitat, features, fruit and use from botanical knowledge. Do not stop with “no species record”.`,
+        ? "Formuliere meaning, botanicalContext, examples und analysis ausschließlich auf Deutsch. Quellenangaben genau übernehmen. Bei einer Pflanze fülle analysis.taxonomy, traits, care, use und rarity mit je zwei bis fünf präzisen Sätzen. Unsicheres im jeweiligen Abschnitt sachlich kennzeichnen. Nicht mit „kein Art-Datensatz“ abbrechen."
+        : `Write meaning, botanicalContext, examples and analysis in ${LANGUAGE[locale]}. Copy supplied source facts exactly. For a plant, fill analysis.taxonomy, traits, care, use and rarity with two to five precise sentences each. Mark anything uncertain inside that section. Do not stop with “no species record”.`,
+    analysis:
+      focus === "term"
+        ? null
+        : {
+            taxonomy: "family, genus, documented synonyms and vernacular names, natural origin and range",
+            traits: "habit, foliage, bark, flower or fruit position, ripening",
+            care: "light, water, substrate, temperature, frost or USDA zone",
+            use: "use, flavour, processing, constituents",
+            rarity: "rarity in cultivation or collections when meaningful",
+          },
     task: focus === "species" && !base.record ? MISSING[locale] : TASK[locale][focus],
     curated: pinned || base.sparse ? null : { meaning: base.definition, botanicalContext: base.context, examples: base.examples },
     record: base.record
@@ -576,6 +605,7 @@ export async function POST(request: Request) {
     definition: note.meaning,
     context: note.botanicalContext,
     examples: note.examples,
+    analysis: note.analysis,
     related: isTaxonOrEpithet ? [] : enriched.related,
     isTaxonOrEpithet,
     source: "model",
