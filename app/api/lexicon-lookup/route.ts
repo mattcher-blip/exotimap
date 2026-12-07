@@ -48,7 +48,7 @@ function text(value: unknown, max: number) {
 }
 
 function cacheKey(locale: Locale, query: string) {
-  return `ai7:${locale}:${query.trim().toLowerCase()}`;
+  return `ai8:${locale}:${query.trim().toLowerCase()}`;
 }
 
 function providers(): Provider[] {
@@ -280,11 +280,11 @@ async function complete(target: Provider, messages: { role: string; content: str
       },
       body: JSON.stringify({
         model: target.model,
-        ...(openai ? { max_completion_tokens: 1800 } : { temperature: 0.2, max_tokens: 1800 }),
+        ...(openai ? { max_completion_tokens: 1100 } : { temperature: 0.2, max_tokens: 1100 }),
         response_format: { type: "json_object" },
         messages,
       }),
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(30000),
     });
     const raw = await response.text();
     if (!response.ok) {
