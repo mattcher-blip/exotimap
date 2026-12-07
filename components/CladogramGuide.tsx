@@ -64,24 +64,37 @@ function GraftIcon() {
 
 function GuideCard({
   icon,
+  badge,
   title,
   text,
-  className,
+  tone,
+  placement,
 }: {
   icon: ReactNode;
+  badge: string;
   title: string;
   text: string;
-  className: string;
+  tone: string;
+  placement: string;
 }) {
   return (
-    <article className={`rounded-2xl px-4 py-3.5 ${className}`}>
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 shrink-0">{icon}</span>
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold tracking-tight text-ink">{title}</h3>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink/90">{text}</p>
-        </div>
+    <article className={`relative overflow-hidden rounded-[1.6rem] border p-4 sm:p-5 ${tone} ${placement}`}>
+      <span
+        className="pointer-events-none absolute -top-10 -right-8 h-28 w-28 rounded-full bg-current opacity-[0.14]"
+        aria-hidden="true"
+      />
+      <div className="relative flex items-start justify-between gap-3">
+        <span className="inline-flex items-center rounded-full border border-current/35 bg-black/25 px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.16em] text-current uppercase">
+          {badge}
+        </span>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-black/25 text-current">
+          {icon}
+        </span>
       </div>
+      <h3 className="relative mt-4 text-lg leading-tight font-semibold tracking-tight text-balance text-ink sm:text-xl">
+        {title}
+      </h3>
+      <p className="relative mt-2 text-sm leading-relaxed text-ink/90">{text}</p>
     </article>
   );
 }
@@ -121,48 +134,63 @@ export function CladogramGuide({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="surface relative flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] border border-line shadow-2xl"
+        className="surface relative flex max-h-[84vh] w-full max-w-3xl flex-col overflow-hidden rounded-[1.9rem] border border-line shadow-2xl"
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 px-6 pt-5 pb-3">
-          <h2 id={titleId} className="text-2xl font-semibold tracking-tight text-balance text-ink">
-            {t.cladogram.guideTitle}
-          </h2>
+        <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 pb-3 sm:px-6">
+          <div className="min-w-0">
+            <p className="inline-flex items-center rounded-full border border-leaf/40 bg-leaf/15 px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.16em] text-leaf uppercase">
+              {t.cladogram.guideKicker}
+            </p>
+            <h2 id={titleId} className="mt-3 text-2xl font-semibold tracking-tight text-balance text-ink sm:text-3xl">
+              {t.cladogram.guideTitle}
+            </h2>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={t.panel.close}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line text-lg leading-none text-forest hover:border-forest"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-black/20 text-xl leading-none text-forest transition-colors hover:border-forest hover:bg-forest/15"
           >
             ×
           </button>
         </div>
-        <div className="guide-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-6 pb-4">
-          <GuideCard
-            icon={<ForkIcon />}
-            title={sections.relation.title}
-            text={sections.relation.text}
-            className="bg-[color-mix(in_srgb,var(--leaf)_18%,var(--paper))] text-leaf"
-          />
-          <GuideCard
-            icon={<LensIcon />}
-            title={sections.use.title}
-            text={sections.use.text}
-            className="bg-[color-mix(in_srgb,var(--gold)_18%,var(--paper))] text-gold"
-          />
-          <GuideCard
-            icon={<MossIcon />}
-            title={sections.scope.title}
-            text={sections.scope.text}
-            className="bg-[color-mix(in_srgb,var(--chart-line)_14%,var(--paper))] text-[var(--chart-line)]"
-          />
-          <GuideCard
-            icon={<GraftIcon />}
-            title={sections.graft.title}
-            text={sections.graft.text}
-            className="bg-[color-mix(in_srgb,var(--forest)_20%,var(--paper))] text-forest"
-          />
+        <div className="guide-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-4 sm:px-6">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+            <GuideCard
+              icon={<ForkIcon />}
+              badge={sections.relation.badge}
+              title={sections.relation.title}
+              text={sections.relation.text}
+              tone="border-leaf/35 bg-[color-mix(in_srgb,var(--leaf)_22%,var(--paper))] text-leaf"
+              placement="md:col-span-7 md:row-span-2"
+            />
+            <GuideCard
+              icon={<LensIcon />}
+              badge={sections.use.badge}
+              title={sections.use.title}
+              text={sections.use.text}
+              tone="border-gold/40 bg-[color-mix(in_srgb,var(--gold)_18%,var(--paper))] text-gold"
+              placement="md:col-span-5"
+            />
+            <GuideCard
+              icon={<MossIcon />}
+              badge={sections.scope.badge}
+              title={sections.scope.title}
+              text={sections.scope.text}
+              tone="border-[color-mix(in_srgb,var(--chart-line)_45%,transparent)] bg-[color-mix(in_srgb,var(--chart-line)_16%,var(--paper))] text-[var(--chart-line)]"
+              placement="md:col-span-5"
+            />
+            <GuideCard
+              icon={<GraftIcon />}
+              badge={sections.graft.badge}
+              title={sections.graft.title}
+              text={sections.graft.text}
+              tone="border-forest/45 bg-[color-mix(in_srgb,var(--forest)_24%,var(--paper))] text-forest"
+              placement="md:col-span-8 md:col-start-5"
+            />
+          </div>
         </div>
-        <label className="flex shrink-0 cursor-pointer items-center gap-3 border-t border-line px-6 py-4 text-sm font-semibold text-forest">
+        <label className="flex shrink-0 cursor-pointer items-center gap-3 border-t border-line px-5 py-4 text-sm font-semibold text-forest sm:px-6">
           <input
             type="checkbox"
             className="h-4 w-4 accent-[var(--forest)]"

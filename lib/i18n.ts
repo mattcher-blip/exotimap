@@ -184,12 +184,13 @@ export type Dictionary = {
     species: string;
     groups: string;
     guideTitle: string;
+    guideKicker: string;
     guideDismiss: string;
     guideSections: {
-      relation: { title: string; text: string };
-      use: { title: string; text: string };
-      scope: { title: string; text: string };
-      graft: { title: string; text: string };
+      relation: { badge: string; title: string; text: string };
+      use: { badge: string; title: string; text: string };
+      scope: { badge: string; title: string; text: string };
+      graft: { badge: string; title: string; text: string };
     };
     graftToggle: string;
     graftLegend: string;
@@ -622,21 +623,26 @@ function de(): Dictionary {
       species: "+{n} Arten",
       groups: "+{n} Zweige",
       guideTitle: "Was ist ein Kladogramm?",
+      guideKicker: "Kurz erklärt",
       guideDismiss: "Nicht mehr anzeigen",
       guideSections: {
         relation: {
+          badge: "Verwandtschaft",
           title: "Was ein Kladogramm zeigt",
           text: "Es zeigt die stammesgeschichtliche Verwandtschaft. Jeder Verzweigungspunkt steht für einen gemeinsamen Vorfahren. Linien, die sich weiter oben gabeln, teilen diesen Vorfahren später und sind einander näher als Linien, die sich schon an der Basis trennen.",
         },
         use: {
+          badge: "Systematik",
           title: "Wozu Biologen es nutzen",
           text: "In Systematik und Taxonomie ordnet es Gruppen. Daran lässt sich verfolgen, wie Merkmale entstanden sind. Verbreitung und Baupläne werden vergleichbar: Biogeografie und vergleichende Biologie.",
         },
         scope: {
+          badge: "Pflanzenfokus",
           title: "Was hier enthalten ist",
           text: "Kladogramme gibt es für alle Lebewesen. Unser Kladogramm hier beginnt absichtlich bei den Moosen und bleibt bei den Pflanzen. Tiere und andere Reiche außerhalb der Pflanzen sind nicht enthalten.",
         },
         graft: {
+          badge: "Veredelung",
           title: "Nähe und Veredelung",
           text: "Die Nähe im Kladogramm hilft als Orientierung, ob zwei Pflanzen eher zusammenpassen könnten. Ob eine Veredelung gelingt, entscheiden trotzdem Verträglichkeit, Unterlage und Pflege.",
         },
@@ -1173,21 +1179,26 @@ function en(): Dictionary {
       species: "+{n} species",
       groups: "+{n} branches",
       guideTitle: "What is a cladogram?",
+      guideKicker: "In short",
       guideDismiss: "Don’t show again",
       guideSections: {
         relation: {
+          badge: "Relationship",
           title: "What a cladogram shows",
           text: "It shows evolutionary relationship. Each branching point stands for a shared ancestor. Lines that fork further up share that ancestor more recently and are closer to each other than lines that split at the base.",
         },
         use: {
+          badge: "Systematics",
           title: "Why biologists use one",
           text: "In systematics and taxonomy it arranges groups. It is a way to track how traits arose. Ranges and body plans become comparable: biogeography and comparative biology.",
         },
         scope: {
+          badge: "Plants only",
           title: "What this view includes",
           text: "Cladograms exist for every living thing. Our cladogram here deliberately starts with the mosses and stays with plants. Animals and other kingdoms outside the plants are not included.",
         },
         graft: {
+          badge: "Grafting",
           title: "Closeness and grafting",
           text: "Closeness on the cladogram is a guide to whether two plants might fit together. Whether a graft takes still depends on compatibility, the rootstock and care.",
         },
@@ -1615,21 +1626,26 @@ function pt(): Dictionary {
       species: "+{n} espécies",
       groups: "+{n} ramos",
       guideTitle: "O que é um cladograma?",
+      guideKicker: "Em breve",
       guideDismiss: "Não mostrar novamente",
       guideSections: {
         relation: {
+          badge: "Parentesco",
           title: "O que um cladograma mostra",
           text: "Mostra o parentesco evolutivo. Cada ponto de ramificação representa um ancestral comum. Linhas que se bifurcam mais acima partilham esse ancestral mais tarde e estão mais próximas do que linhas que se separam já na base.",
         },
         use: {
+          badge: "Sistemática",
           title: "Para que os biólogos o usam",
           text: "Na sistemática e na taxonomia ordena grupos. Permite seguir como surgiram os caracteres. Distribuição e planos de organização tornam-se comparáveis: biogeografia e biologia comparada.",
         },
         scope: {
+          badge: "Só plantas",
           title: "O que esta vista inclui",
           text: "Há cladogramas para todos os seres vivos. O nosso cladograma aqui começa de propósito nos musgos e fica nas plantas. Animais e outros reinos fora das plantas não estão incluídos.",
         },
         graft: {
+          badge: "Enxertia",
           title: "Proximidade e enxertia",
           text: "A proximidade no cladograma orienta se duas plantas poderiam unir-se melhor. Se a enxertia resulta, decidem ainda a compatibilidade, o porta-enxerto e os cuidados.",
         },
@@ -2057,21 +2073,26 @@ function es(): Dictionary {
       species: "+{n} especies",
       groups: "+{n} ramas",
       guideTitle: "¿Qué es un cladograma?",
+      guideKicker: "En breve",
       guideDismiss: "No volver a mostrar",
       guideSections: {
         relation: {
+          badge: "Parentesco",
           title: "Qué muestra un cladograma",
           text: "Muestra el parentesco evolutivo. Cada punto de ramificación representa un antepasado común. Las líneas que se bifurcan más arriba comparten ese antepasado más tarde y están más emparentadas que las que se separan ya en la base.",
         },
         use: {
+          badge: "Sistemática",
           title: "Para qué lo usan los biólogos",
           text: "En sistemática y taxonomía ordena grupos. Permite seguir cómo surgieron los caracteres. Distribución y planes corporales se vuelven comparables: biogeografía y biología comparada.",
         },
         scope: {
+          badge: "Solo plantas",
           title: "Qué incluye esta vista",
           text: "Hay cladogramas para todos los seres vivos. Nuestro cladograma aquí empieza a propósito en los musgos y se queda en las plantas. Los animales y otros reinos fuera de las plantas no están incluidos.",
         },
         graft: {
+          badge: "Injerto",
           title: "Cercanía e injerto",
           text: "La cercanía en el cladograma orienta si dos plantas podrían encajar mejor. Que un injerto prenda lo deciden aun así la compatibilidad, el portainjerto y los cuidados.",
         },
@@ -2499,21 +2520,26 @@ function fr(): Dictionary {
       species: "+{n} espèces",
       groups: "+{n} rameaux",
       guideTitle: "Qu’est-ce qu’un cladogramme ?",
+      guideKicker: "En bref",
       guideDismiss: "Ne plus afficher",
       guideSections: {
         relation: {
+          badge: "Parenté",
           title: "Ce que montre un cladogramme",
           text: "Il montre la parenté évolutive. Chaque point de ramification représente un ancêtre commun. Les lignées qui se séparent plus haut partagent cet ancêtre plus tard et sont plus proches que celles qui divergent dès la base.",
         },
         use: {
+          badge: "Systématique",
           title: "Pourquoi les biologistes s’en servent",
           text: "En systématique et en taxonomie il ordonne les groupes. Il permet de suivre l’apparition des caractères. Aires et plans d’organisation deviennent comparables : biogéographie et biologie comparée.",
         },
         scope: {
+          badge: "Plantes",
           title: "Ce que cette vue contient",
           text: "Il existe des cladogrammes pour tous les êtres vivants. Notre cladogramme ici commence volontairement chez les mousses et reste chez les plantes. Les animaux et les autres règnes hors des plantes n’y figurent pas.",
         },
         graft: {
+          badge: "Greffe",
           title: "Proximité et greffe",
           text: "La proximité sur le cladogramme oriente sur le fait que deux plantes pourraient mieux s’unir. La prise dépend tout de même de la compatibilité, du porte-greffe et des soins.",
         },
@@ -2941,21 +2967,26 @@ function it(): Dictionary {
       species: "+{n} specie",
       groups: "+{n} rami",
       guideTitle: "Che cos’è un cladogramma?",
+      guideKicker: "In breve",
       guideDismiss: "Non mostrare più",
       guideSections: {
         relation: {
+          badge: "Parentela",
           title: "Che cosa mostra un cladogramma",
           text: "Mostra la parentela evolutiva. Ogni punto di ramificazione rappresenta un antenato comune. Le linee che si biforcano più in alto condividono quell’antenato più tardi e sono più affini di quelle che si separano già alla base.",
         },
         use: {
+          badge: "Sistematica",
           title: "Perché i biologi lo usano",
           text: "In sistematica e tassonomia ordina i gruppi. Permette di seguire come sono sorti i caratteri. Distribuzione e piani corporei diventano confrontabili: biogeografia e biologia comparata.",
         },
         scope: {
+          badge: "Solo piante",
           title: "Che cosa include questa vista",
           text: "Esistono cladogrammi per tutti i viventi. Il nostro cladogramma qui inizia di proposito dai muschi e resta nelle piante. Animali e altri regni fuori dalle piante non sono inclusi.",
         },
         graft: {
+          badge: "Innesto",
           title: "Vicinanza e innesto",
           text: "La vicinanza nel cladogramma orienta se due piante potrebbero unirsi meglio. Se l’innesto attecchisce, lo decidono comunque compatibilità, portainnesto e cura.",
         },
