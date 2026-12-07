@@ -46,7 +46,7 @@ function text(value: unknown, max: number) {
 }
 
 function cacheKey(locale: Locale, query: string) {
-  return `ai4:${locale}:${query.trim().toLowerCase()}`;
+  return `ai5:${locale}:${query.trim().toLowerCase()}`;
 }
 
 function providers(): Provider[] {
@@ -56,7 +56,7 @@ function providers(): Provider[] {
     targets.push({
       key: deepseek,
       url: "https://api.deepseek.com/chat/completions",
-      model: process.env.DEEPSEEK_MODEL?.trim() || "deepseek-chat",
+      model: process.env.DEEPSEEK_MODEL?.trim() || "deepseek-flash",
     });
   }
   const openai = process.env.OPENAI_API_KEY?.trim();
@@ -64,7 +64,7 @@ function providers(): Provider[] {
     targets.push({
       key: openai,
       url: "https://api.openai.com/v1/chat/completions",
-      model: process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini",
+      model: process.env.OPENAI_MODEL?.trim() || "gpt-6.2-sol",
     });
   }
   return targets;
@@ -271,9 +271,6 @@ async function complete(target: Provider, messages: { role: string; content: str
     const raw = await response.text();
     if (!response.ok) {
       const reason = publicReason(`HTTP ${response.status}: ${providerMessage(raw) || response.statusText}`);
-      if (response.status === 400 && /model_not_found|model[^.]{0,40}does not exist/i.test(reason) && target.model !== "gpt-4o-mini" && target.url.includes("api.openai.com")) {
-        return complete({ ...target, model: "gpt-4o-mini" }, messages);
-      }
       return { reason };
     }
     let payload: { choices?: { message?: { content?: unknown; refusal?: unknown } }[] };
@@ -294,40 +291,40 @@ type Focus = "species" | "epithet" | "genus" | "term";
 
 const TASK: Record<Locale, Record<Focus, string>> = {
   de: {
-    species: "Beschreibe nur diese Art. meaning nennt den vollen Artnamen, die Gattung, die Familie und den akzeptierten Status. Ergänze Verbreitung, Trivialnamen und Basionym aus record. Wuchs, Blätter, Blüten und Früchte nur, wenn speciesExtract sie für diese Art nennt. Fehlt das, erfinde keine Merkmale und ersetze die Art nicht durch ein Gattungsporträt. examples nennt bis zu drei Angaben zu dieser Art, keine anderen Arten der Gattung.",
-    epithet: "Das Suchwort ist ein Artepitheton. Wenn placements Namen enthält, ist das die Hauptantwort: nenne jede Art mit Gattung und Familie. Stehen zu dieser Art Verbreitung, Trivialnamen, Basionym oder speciesExtract im record, übernimm diese Angaben und übersetze sie. Schreibe nicht, der Name sei unbelegt oder es gebe kein Beispiel. Ein Gattungsporträt ist nicht die Antwort.",
-    genus: "Beschreibe diese Gattung. Familie, Artenzahl und Verbreitung nur aus den mitgelieferten Daten. Erfinde keine Arten.",
-    term: "Erkläre genau dieses Suchwort. Erfinde keine Wortherkunft, wenn sie nicht belegt ist.",
+    species: "Beschreibe nur diese Art, knapp und ohne Füllsätze. meaning nennt den vollen Artnamen, die Gattung, die Familie, den akzeptierten Status und nur die Synonyme, das Basionym und die Trivialnamen aus record. botanicalContext nennt natürliche Verbreitung und Habitat aus record, danach Wuchs, Blätter, Blüten, Frucht, Verwendung oder Kultur nur, wenn speciesExtract oder record sie für diese Art nennt. Was dort fehlt, kennzeichne in einem Sachsatz als in den mitgelieferten Quellen nicht angegeben. Ersetze die Art nicht durch ein Gattungsporträt. examples nennt bis zu drei belegte Angaben zu dieser Art, keine anderen Arten der Gattung.",
+    epithet: "Das Suchwort ist ein Artepitheton. Wenn placements Namen enthält, ist das die Hauptantwort: nenne jede Art mit Gattung und Familie. Stehen zu dieser Art Verbreitung, Habitat, Trivialnamen, Basionym oder speciesExtract im record, übernimm diese Angaben und übersetze sie. Merkmale, Verwendung oder Kultur nur, wenn die Quellen sie für diese Art nennen; fehlt etwas, kennzeichne das in botanicalContext, nicht indem du den Namen selbst für unbelegt erklärst. Ein Gattungsporträt ist nicht die Antwort.",
+    genus: "Beschreibe nur diese Gattung. meaning nennt Gattung und Familie. botanicalContext nennt Artenzahl, natürliche Verbreitung und Habitat nur aus den mitgelieferten Daten, danach Merkmale, Frucht, Verwendung oder Kultur nur, wenn die Quellen sie nennen. Was fehlt, kennzeichne in einem Sachsatz. Erfinde keine Arten und keine Wortherkunft.",
+    term: "Erkläre genau dieses Suchwort, knapp und ohne Füllsätze. Ist es kein Taxon, sage das in einem Satz. Erfinde keine Wortherkunft, keine Verbreitung und keine Verwendung, wenn sie nicht in den Quellen stehen.",
   },
   en: {
-    species: "Describe only this species. meaning names the full species, its genus, family and accepted status. Add range, vernacular names and the basionym from record. Habit, leaves, flowers and fruits only when speciesExtract states them for this species. Do not invent those traits and do not replace the species with a genus portrait. examples gives up to three facts about this species, not other species of the genus.",
-    epithet: "The query is a specific epithet. When placements lists names, that is the answer: name each species with its genus and family. If record also has range, vernacular names, a basionym or speciesExtract, include those facts for that species and translate them. Do not say the name is undocumented or that there is no example. A genus portrait is not the answer.",
-    genus: "Describe this genus. Use family, species count and distribution only from the supplied data. Do not invent species.",
-    term: "Explain this exact query. Do not invent an etymology when none is on record.",
+    species: "Describe only this species, in precise sentences and without filler. meaning names the full species, its genus, family, accepted status, and only the synonyms, basionym and vernacular names present in record. botanicalContext gives the natural range and habitat from record, then habit, leaves, flowers, fruit, use or cultivation only when speciesExtract or record states them for this species. If one of those points is absent, say in one factual sentence that the supplied sources do not state it. Do not replace the species with a genus portrait. examples gives up to three documented facts about this species, not other species of the genus.",
+    epithet: "The query is a specific epithet. When placements lists names, that is the answer: name each species with its genus and family. If record also has range, habitat, vernacular names, a basionym or speciesExtract, include those facts for that species and translate them. Mention features, use or cultivation only when the sources state them for that species; if something is missing, say so in botanicalContext, and do not say the name itself is undocumented. A genus portrait is not the answer.",
+    genus: "Describe only this genus. meaning names the genus and its family. botanicalContext gives the species count, natural range and habitat only from the supplied data, then features, fruit, use or cultivation only when the sources state them. Mark anything missing in one factual sentence. Do not invent species or an etymology.",
+    term: "Explain this exact query, briefly and without filler. If it is not a taxon, say so in one sentence. Do not invent an etymology, a range or a use when the sources do not state them.",
   },
   pt: {
-    species: "Descreva só esta espécie. meaning traz o nome completo, o género, a família e o estatuto aceite. Junte distribuição, nomes vernáculos e o basiônimo de record. Porte, folhas, flores e frutos só se speciesExtract os indicar para esta espécie. Não invente esses traços nem substitua a espécie por um retrato do género. examples traz até três dados desta espécie.",
-    epithet: "A busca é um epíteto específico. Se placements tiver nomes, essa é a resposta: cite cada espécie com género e família. Se record também tiver distribuição, nomes vernáculos, basiônimo ou speciesExtract, inclua esses dados dessa espécie e traduza-os. Não diga que o nome não está documentado nem que falta um exemplo. Um retrato do género não é a resposta.",
-    genus: "Descreva este género. Família, número de espécies e distribuição só a partir dos dados fornecidos. Não invente espécies.",
-    term: "Explique exatamente esta busca. Não invente uma etimologia sem registo.",
+    species: "Descreva só esta espécie, com frases precisas e sem enchimento. meaning traz o nome completo, o género, a família, o estatuto aceite e só os sinónimos, o basiônimo e os nomes vernáculos que estão em record. botanicalContext traz a distribuição natural e o habitat de record e, depois, porte, folhas, flores, fruto, uso ou cultivo só se speciesExtract ou record os indicarem para esta espécie. Se um destes pontos faltar, diga numa frase factual que as fontes fornecidas não o indicam. Não substitua a espécie por um retrato do género. examples traz até três dados documentados desta espécie, não de outras espécies do género.",
+    epithet: "A busca é um epíteto específico. Se placements tiver nomes, essa é a resposta: cite cada espécie com género e família. Se record também tiver distribuição, habitat, nomes vernáculos, basiônimo ou speciesExtract, inclua esses dados dessa espécie e traduza-os. Mencione caracteres, uso ou cultivo só quando as fontes os indicarem para essa espécie; se faltar algo, diga-o em botanicalContext e não diga que o próprio nome não está documentado. Um retrato do género não é a resposta.",
+    genus: "Descreva só este género. meaning indica o género e a família. botanicalContext traz o número de espécies, a distribuição natural e o habitat só a partir dos dados fornecidos e, depois, caracteres, fruto, uso ou cultivo só quando as fontes os indicarem. Assinale o que falta numa frase factual. Não invente espécies nem uma etimologia.",
+    term: "Explique exatamente esta busca, de forma breve e sem enchimento. Se não for um táxon, diga-o numa frase. Não invente etimologia, distribuição nem uso se as fontes não os indicarem.",
   },
   es: {
-    species: "Describe solo esta especie. meaning nombra la especie completa, el género, la familia y el estatus aceptado. Añade distribución, nombres vernáculos y el basiónimo de record. Porte, hojas, flores y frutos solo si speciesExtract los indica para esta especie. No inventes esos rasgos ni sustituyas la especie por un retrato del género. examples da hasta tres datos de esta especie.",
-    epithet: "La búsqueda es un epíteto específico. Si placements trae nombres, esa es la respuesta: cita cada especie con género y familia. Si record también trae distribución, nombres vernáculos, basiónimo o speciesExtract, incluye esos datos de esa especie y tradúcelos. No digas que el nombre no está documentado ni que falta un ejemplo. Un retrato del género no es la respuesta.",
-    genus: "Describe este género. Familia, número de especies y distribución solo con los datos suministrados. No inventes especies.",
-    term: "Explica exactamente esta búsqueda. No inventes una etimología sin registro.",
+    species: "Describe solo esta especie, con frases precisas y sin relleno. meaning nombra la especie completa, el género, la familia, el estatus aceptado y solo los sinónimos, el basiónimo y los nombres vernáculos que están en record. botanicalContext da la distribución natural y el hábitat de record y, después, porte, hojas, flores, fruto, uso o cultivo solo si speciesExtract o record los indican para esta especie. Si falta uno de esos puntos, dilo en una frase factual: las fuentes suministradas no lo indican. No sustituyas la especie por un retrato del género. examples da hasta tres datos documentados de esta especie, no de otras especies del género.",
+    epithet: "La búsqueda es un epíteto específico. Si placements trae nombres, esa es la respuesta: cita cada especie con género y familia. Si record también trae distribución, hábitat, nombres vernáculos, basiónimo o speciesExtract, incluye esos datos de esa especie y tradúcelos. Menciona rasgos, uso o cultivo solo cuando las fuentes los indiquen para esa especie; si falta algo, dilo en botanicalContext y no digas que el nombre mismo no está documentado. Un retrato del género no es la respuesta.",
+    genus: "Describe solo este género. meaning nombra el género y la familia. botanicalContext da el número de especies, la distribución natural y el hábitat solo con los datos suministrados y, después, rasgos, fruto, uso o cultivo solo cuando las fuentes los indiquen. Señala lo que falte en una frase factual. No inventes especies ni una etimología.",
+    term: "Explica exactamente esta búsqueda, con brevedad y sin relleno. Si no es un taxón, dilo en una frase. No inventes etimología, distribución ni uso si las fuentes no los indican.",
   },
   fr: {
-    species: "Décris seulement cette espèce. meaning donne le nom complet, le genre, la famille et le statut accepté. Ajoute l’aire, les noms vernaculaires et le basionyme de record. Port, feuilles, fleurs et fruits seulement si speciesExtract les indique pour cette espèce. N’invente pas ces traits et ne remplace pas l’espèce par un portrait du genre. examples donne jusqu’à trois faits sur cette espèce.",
-    epithet: "La recherche est une épithète spécifique. Si placements contient des noms, c’est la réponse : cite chaque espèce avec son genre et sa famille. Si record contient aussi l’aire, des noms vernaculaires, un basionyme ou speciesExtract, ajoute ces données de cette espèce et traduis-les. N’écris pas que le nom n’est pas attesté ni qu’il n’y a pas d’exemple. Un portrait du genre n’est pas la réponse.",
-    genus: "Décris ce genre. Famille, nombre d’espèces et répartition uniquement d’après les données fournies. N’invente pas d’espèces.",
-    term: "Explique exactement cette recherche. N’invente pas d’étymologie sans attestation.",
+    species: "Décris seulement cette espèce, en phrases précises et sans remplissage. meaning donne le nom complet, le genre, la famille, le statut accepté et seulement les synonymes, le basionyme et les noms vernaculaires présents dans record. botanicalContext donne l’aire naturelle et l’habitat de record, puis le port, les feuilles, les fleurs, le fruit, l’usage ou la culture seulement si speciesExtract ou record les indiquent pour cette espèce. Si l’un de ces points manque, dis en une phrase factuelle que les sources fournies ne l’indiquent pas. Ne remplace pas l’espèce par un portrait du genre. examples donne jusqu’à trois faits documentés sur cette espèce, pas sur d’autres espèces du genre.",
+    epithet: "La recherche est une épithète spécifique. Si placements contient des noms, c’est la réponse : cite chaque espèce avec son genre et sa famille. Si record contient aussi l’aire, l’habitat, des noms vernaculaires, un basionyme ou speciesExtract, ajoute ces données de cette espèce et traduis-les. Mentionne des caractères, un usage ou une culture seulement si les sources les indiquent pour cette espèce ; s’il manque quelque chose, dis-le dans botanicalContext et n’écris pas que le nom lui-même n’est pas attesté. Un portrait du genre n’est pas la réponse.",
+    genus: "Décris seulement ce genre. meaning nomme le genre et la famille. botanicalContext donne le nombre d’espèces, l’aire naturelle et l’habitat uniquement d’après les données fournies, puis les caractères, le fruit, l’usage ou la culture seulement si les sources les indiquent. Signale ce qui manque en une phrase factuelle. N’invente pas d’espèces ni d’étymologie.",
+    term: "Explique exactement cette recherche, brièvement et sans remplissage. Si ce n’est pas un taxon, dis-le en une phrase. N’invente pas d’étymologie, d’aire ni d’usage si les sources ne les indiquent pas.",
   },
   it: {
-    species: "Descrivi solo questa specie. meaning indica il nome completo, il genere, la famiglia e lo status accettato. Aggiungi areale, nomi vernacolari e il basionimo da record. Portamento, foglie, fiori e frutti solo se speciesExtract li indica per questa specie. Non inventare questi tratti e non sostituire la specie con un ritratto del genere. examples dà fino a tre dati su questa specie.",
-    epithet: "La ricerca è un epiteto specifico. Se placements contiene nomi, quella è la risposta: cita ogni specie con genere e famiglia. Se record contiene anche areale, nomi vernacolari, basionimo o speciesExtract, aggiungi questi dati di quella specie e traducili. Non scrivere che il nome non è documentato o che manca un esempio. Un ritratto del genere non è la risposta.",
-    genus: "Descrivi questo genere. Famiglia, numero di specie e distribuzione solo dai dati forniti. Non inventare specie.",
-    term: "Spiega esattamente questa ricerca. Non inventare un’etimologia senza attestazione.",
+    species: "Descrivi solo questa specie, con frasi precise e senza riempitivi. meaning indica il nome completo, il genere, la famiglia, lo status accettato e solo i sinonimi, il basionimo e i nomi vernacolari presenti in record. botanicalContext indica l’areale naturale e l’habitat da record, poi portamento, foglie, fiori, frutto, uso o coltivazione solo se speciesExtract o record li indicano per questa specie. Se uno di questi punti manca, dillo in una frase fattuale: le fonti fornite non lo indicano. Non sostituire la specie con un ritratto del genere. examples dà fino a tre dati documentati su questa specie, non su altre specie del genere.",
+    epithet: "La ricerca è un epiteto specifico. Se placements contiene nomi, quella è la risposta: cita ogni specie con genere e famiglia. Se record contiene anche areale, habitat, nomi vernacolari, basionimo o speciesExtract, aggiungi questi dati di quella specie e traducili. Menziona caratteri, uso o coltivazione solo quando le fonti li indicano per quella specie; se manca qualcosa, dillo in botanicalContext e non scrivere che il nome stesso non è documentato. Un ritratto del genere non è la risposta.",
+    genus: "Descrivi solo questo genere. meaning indica il genere e la famiglia. botanicalContext indica il numero di specie, l’areale naturale e l’habitat solo dai dati forniti, poi caratteri, frutto, uso o coltivazione solo quando le fonti li indicano. Segnala ciò che manca in una frase fattuale. Non inventare specie né un’etimologia.",
+    term: "Spiega esattamente questa ricerca, in breve e senza riempitivi. Se non è un taxon, dillo in una frase. Non inventare etimologia, areale o uso se le fonti non li indicano.",
   },
 };
 
@@ -401,9 +398,9 @@ function onSubject(note: AiNote, focus: Focus, base: LexiconExplanation, query: 
 
 function systemPrompt(locale: Locale) {
   if (locale === "de") {
-    return "Du bist die botanische Redaktion von exotimap. Antworte nur mit einem JSON-Objekt. Die Schlüssel heißen meaning, botanicalContext, examples und isTaxonOrEpithet. meaning, botanicalContext und examples sind auf Deutsch, auch bei lateinischen Suchwörtern. Wissenschaftliche Namen bleiben lateinisch. Befolge das Feld task. Wenn focus species ist, beschreibe diese Art und nicht die Gattung. Wenn focus epithet ist und placements Namen enthält, ordne diese Arten ein und schreibe nicht, der Name sei unbelegt. Erfinde keine Wortherkunft, keine Merkmale und keine Arten. examples ist ein Array mit bis zu drei Sätzen. isTaxonOrEpithet ist true bei einer Gattung, einer Art, einer Familie oder einem Artepitheton. Kein Markdown.";
+    return "Du bist die botanische Redaktion von exotimap. Antworte nur mit einem JSON-Objekt. Die Schlüssel heißen meaning, botanicalContext, examples und isTaxonOrEpithet. meaning, botanicalContext und examples sind auf Deutsch, auch bei lateinischen Suchwörtern. Wissenschaftliche Namen bleiben lateinisch. Befolge das Feld task. meaning ist die botanische Einordnung: anerkannter Name, Gattung, Familie und nur die Synonyme oder Trivialnamen aus den mitgelieferten Quellen. botanicalContext nennt natürliche Verbreitung und Habitat und danach, in kurzen Sätzen, Pflanze, Frucht oder andere Merkmale sowie Verwendung oder Kultur, jeweils nur soweit dieselben Quellen das für genau dieses Taxon belegen. Fehlt eine Eigenschaft, kennzeichne das in einem Sachsatz und erfinde sie nicht. Keine Füllsätze, kein Lob, kein Gattungsporträt anstelle einer Art. Wenn focus epithet ist und placements Namen enthält, ordne diese Arten ein und schreibe nicht, der Name selbst sei unbelegt. examples ist ein Array mit bis zu drei belegten Sätzen. isTaxonOrEpithet ist true bei einer Gattung, einer Art, einer Familie oder einem Artepitheton. Kein Markdown.";
   }
-  return `You are the botanical editor of exotimap. Reply with one JSON object only. The keys are meaning, botanicalContext, examples and isTaxonOrEpithet. Write meaning, botanicalContext and examples in ${LANGUAGE[locale]}. Keep scientific names in Latin. Follow the task field. When focus is species, describe that species rather than its genus. When focus is epithet and placements lists names, place those species and do not say the name is undocumented. Do not invent an etymology, traits or species. examples is an array of up to 3 sentences. isTaxonOrEpithet is true for a genus, species, family or specific epithet. No markdown.`;
+  return `You are the botanical editor of exotimap. Reply with one JSON object only. The keys are meaning, botanicalContext, examples and isTaxonOrEpithet. Write meaning, botanicalContext and examples in ${LANGUAGE[locale]}. Keep scientific names in Latin. Follow the task field. meaning is the botanical placement: accepted name, genus, family, and only the synonyms or vernacular names present in the supplied sources. botanicalContext gives the natural range and habitat, then a short account of the plant, its fruit or other features, and any use or cultivation, each only when those same sources state it for this exact taxon. If a trait is not securely documented there, say so in one factual sentence and do not invent it. No filler, no praise, and no genus portrait in place of a species. When focus is epithet and placements lists names, place those species and do not say the name itself is undocumented. examples is an array of up to 3 sourced sentences. isTaxonOrEpithet is true for a genus, species, family or specific epithet. No markdown.`;
 }
 
 function localize(note: AiNote, locale: Locale, term: string, base: LexiconExplanation) {
@@ -430,21 +427,21 @@ function localize(note: AiNote, locale: Locale, term: string, base: LexiconExpla
 
 function retryPrompt(locale: Locale, focus: Focus) {
   if (locale === "de" && focus === "species") {
-    return "Schreibe das JSON neu. meaning nennt den vollen Artnamen und mindestens Verbreitung, Trivialnamen oder Basionym aus record. Beschreibe nicht die Gattung allgemein. Alles auf Deutsch. Nur das JSON-Objekt.";
+    return "Schreibe das JSON neu. meaning nennt den vollen Artnamen, Gattung, Familie und mindestens Verbreitung, Trivialnamen oder Basionym aus record. botanicalContext nennt Habitat und nur belegte Merkmale, Frucht oder Verwendung; Fehlendes in einem Sachsatz. Beschreibe nicht die Gattung allgemein und schreibe keine Füllsätze. Alles auf Deutsch. Nur das JSON-Objekt.";
   }
   if (locale === "de" && focus === "epithet") {
-    return "Schreibe das JSON neu. meaning nennt die akzeptierten Arten aus placements mit Gattung und Familie. Schreibe nicht, der Name sei unbelegt. Alles auf Deutsch. Nur das JSON-Objekt.";
+    return "Schreibe das JSON neu. meaning nennt die akzeptierten Arten aus placements mit Gattung und Familie. Schreibe nicht, der Name selbst sei unbelegt. Fehlende Merkmale kennzeichne nur in botanicalContext. Alles auf Deutsch. Nur das JSON-Objekt.";
   }
   if (locale === "de") {
-    return "Schreibe das JSON neu. meaning, botanicalContext und jedes Element von examples sind vollständig deutsch. Lateinische Namen bleiben lateinisch. Erfinde keine Wortherkunft. Nur das JSON-Objekt.";
+    return "Schreibe das JSON neu. meaning, botanicalContext und jedes Element von examples sind vollständig deutsch, knapp und ohne Füllsätze. Lateinische Namen bleiben lateinisch. Erfinde keine Wortherkunft, keine Verbreitung und keine Verwendung. Nur das JSON-Objekt.";
   }
   if (focus === "species") {
-    return `Rewrite the JSON in ${LANGUAGE[locale]}. meaning must name the full species and at least the range, a vernacular name or the basionym from record. Do not describe the genus instead. Return only the JSON object.`;
+    return `Rewrite the JSON in ${LANGUAGE[locale]}. meaning must name the full species, genus and family and at least the range, a vernacular name or the basionym from record. botanicalContext must give habitat and only documented features, fruit or use, and mark anything missing in one factual sentence. Do not describe the genus instead and do not add filler. Return only the JSON object.`;
   }
   if (focus === "epithet") {
-    return `Rewrite the JSON in ${LANGUAGE[locale]}. meaning must name the accepted species from placements, with genus and family. Do not say the name is undocumented. Return only the JSON object.`;
+    return `Rewrite the JSON in ${LANGUAGE[locale]}. meaning must name the accepted species from placements, with genus and family. Do not say the name itself is undocumented. Mark missing traits only in botanicalContext. Return only the JSON object.`;
   }
-  return `Rewrite the JSON. meaning, botanicalContext and every examples item must be in ${LANGUAGE[locale]}. Do not invent an etymology. Return only the JSON object.`;
+  return `Rewrite the JSON. meaning, botanicalContext and every examples item must be in ${LANGUAGE[locale]}, precise and without filler. Do not invent an etymology, a range or a use. Return only the JSON object.`;
 }
 
 function acceptNote(note: AiNote | null, locale: Locale, focus: Focus, base: LexiconExplanation, query: string) {
@@ -462,7 +459,10 @@ async function askModel(query: string, locale: Locale, base: LexiconExplanation,
     focus,
     language: locale === "de" ? "Deutsch" : LANGUAGE[locale],
     languageCode: locale,
-    instruction: locale === "de" ? "Formuliere meaning, botanicalContext und examples ausschließlich auf Deutsch." : `Write meaning, botanicalContext and examples in ${LANGUAGE[locale]}.`,
+    instruction:
+      locale === "de"
+        ? "Formuliere meaning, botanicalContext und examples ausschließlich auf Deutsch. meaning ist die Einordnung, botanicalContext Verbreitung, Habitat und nur belegte Merkmale oder Verwendung. Keine Füllsätze."
+        : `Write meaning, botanicalContext and examples in ${LANGUAGE[locale]}. meaning is the placement; botanicalContext is range, habitat and only documented features or use. No filler.`,
     task: focus === "species" && !base.record ? MISSING[locale] : TASK[locale][focus],
     curated: pinned || base.sparse ? null : { meaning: base.definition, botanicalContext: base.context, examples: base.examples },
     record: base.record

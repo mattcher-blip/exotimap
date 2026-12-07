@@ -85,7 +85,7 @@ export async function POST(request: Request) {
   const bytes = Buffer.from(await file.arrayBuffer());
   const dataUrl = `data:${file.type || "image/jpeg"};base64,${bytes.toString("base64")}`;
   const language = LANGUAGE[locale];
-  const model = process.env.OPENAI_VISION_MODEL?.trim() || "gpt-4o-mini";
+  const model = process.env.OPENAI_VISION_MODEL?.trim() || "gpt-6.2-sol";
 
   const prompt = [
     "You are a botanical identifier for a plant reference app.",
