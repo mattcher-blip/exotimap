@@ -11,6 +11,7 @@ export function HomeView() {
       href: "/kladogramm",
       external: false,
       image: "/tiles/tile-cladogram.jpg",
+      blend: "/Kladogramm-Ansicht.jpg",
       lead: t.home.tiles.cladogramLead,
       accent: t.home.tiles.cladogramAccent,
       accentClass: "text-forest",
@@ -57,7 +58,7 @@ export function HomeView() {
         className="mx-auto flex w-full max-w-6xl flex-1 flex-col overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5 md:min-h-0 md:py-3"
         aria-labelledby="start"
       >
-        <h1 id="start" className="max-w-xl text-2xl leading-tight font-semibold tracking-tight text-balance text-ink sm:text-3xl md:text-2xl">
+        <h1 id="start" className="max-w-2xl text-2xl leading-tight font-semibold tracking-tight text-balance text-ink sm:text-3xl md:text-2xl">
           {t.home.headline}
         </h1>
         {/* Mit den ausgeblendeten Kacheln wieder: grid-cols-2 grid-rows-2 */}
@@ -70,8 +71,19 @@ export function HomeView() {
                   alt=""
                   className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
                 />
+                {"blend" in tile && tile.blend ? (
+                  <img
+                    src={tile.blend}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover object-[72%_center] opacity-70 mix-blend-overlay transition duration-700 group-hover:scale-[1.04]"
+                    style={{
+                      maskImage: "radial-gradient(120% 95% at 74% 58%, #000 18%, transparent 76%)",
+                      WebkitMaskImage: "radial-gradient(120% 95% at 74% 58%, #000 18%, transparent 76%)",
+                    }}
+                  />
+                ) : null}
                 <span
-                  className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,9,0.82)_0%,rgba(7,11,9,0.28)_36%,transparent_62%)]"
+                  className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,9,0.86)_0%,rgba(7,11,9,0.42)_28%,rgba(7,11,9,0.12)_52%,transparent_70%)]"
                   aria-hidden="true"
                 />
                 <span className="relative z-10 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
