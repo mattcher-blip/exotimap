@@ -86,7 +86,7 @@ function FloraSpotterLink({ name, label }: { name: string; label: string }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="mt-4 inline-flex rounded-full bg-forest px-4 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-forest-mid"
+      className="inline-flex rounded-full bg-forest px-4 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-forest-mid"
     >
       {label}
     </a>
@@ -487,6 +487,7 @@ export function PlantDetailModal({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ query: name, locale, id }),
+          signal: AbortSignal.timeout(45000),
         });
         if (cancel) return;
         if (response.ok) {
@@ -570,7 +571,7 @@ export function PlantDetailModal({
           aria-modal="true"
           aria-busy={loading}
           aria-labelledby={titleId}
-          className="surface mt-1 flex max-h-[calc(100dvh-6.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-line shadow-2xl"
+          className="surface mt-1 flex h-[min(42rem,calc(100dvh-6.5rem))] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-line shadow-2xl"
         >
           <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
             <div className="min-w-0">
@@ -583,7 +584,7 @@ export function PlantDetailModal({
               {t.panel.close}
             </button>
           </div>
-          <div className="overflow-y-auto px-5 pt-5 pb-8">
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
             {loading ? <AnalysisProgress labels={t.lexicon.progress} /> : null}
             {picture ? (
               <figure>
@@ -630,8 +631,10 @@ export function PlantDetailModal({
               {explanation?.species?.length ? (
                 <Section title={t.lexicon.dossier.species}>{explanation.species.slice(0, 12).join(", ")}</Section>
               ) : null}
-              <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} />
             </div>
+          </div>
+          <div className="shrink-0 border-t border-line px-5 py-4">
+            <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} />
           </div>
         </div>
       </div>
@@ -742,7 +745,8 @@ export function PlantDetailModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="surface mt-1 flex max-h-[calc(100dvh-6.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-line shadow-2xl"
+        aria-busy={loading || lexiconPending}
+        className="surface mt-1 flex h-[min(42rem,calc(100dvh-6.5rem))] w-full max-w-2xl flex-col overflow-hidden rounded-[1.75rem] border border-line shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
@@ -766,8 +770,9 @@ export function PlantDetailModal({
             {t.panel.close}
           </button>
         </div>
-        <div className="overflow-y-auto px-5 pt-5 pb-8">
-          <figure>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
+          {loading || lexiconPending ? <AnalysisProgress labels={t.lexicon.progress} /> : null}
+          <figure className={loading || lexiconPending ? "mt-4" : undefined}>
             {current ? (
               <img
                 src={current.url}
@@ -845,7 +850,6 @@ export function PlantDetailModal({
               <Section title={t.panel.synonyms}>{taxon.synonyms.join(", ")}</Section>
             ) : null}
             {taxon.mya > 0 ? <p className="text-sm text-muted">{t.panel.age.replace("{n}", String(taxon.mya))}</p> : null}
-            {lexiconPending ? <AnalysisProgress labels={t.lexicon.progress} /> : null}
             {plantAnalysis.map((section) => (
               <Section key={section.id} title={section.title}>
                 {section.text}
@@ -870,8 +874,10 @@ export function PlantDetailModal({
               <Section title={t.panel.names}>{lexicon.record.vernacular.slice(0, 8).join(" · ")}</Section>
             ) : null}
             {taxon.graftingNotes && locale === "de" ? <Section title={t.panel.graft}>{taxon.graftingNotes}</Section> : null}
-            <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} />
           </div>
+        </div>
+        <div className="shrink-0 border-t border-line px-5 py-4">
+          <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} />
         </div>
       </div>
     </div>

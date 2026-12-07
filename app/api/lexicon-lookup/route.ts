@@ -1,3 +1,5 @@
+export const maxDuration = 60;
+
 import { isLocale, type Locale } from "@/lib/i18n";
 import { matchesLocale } from "@/lib/proseLanguage";
 import { enrichLexicon } from "@/lib/lexiconEnrich";
@@ -7,8 +9,6 @@ import {
   type LexiconAnalysis,
   type LexiconExplanation,
 } from "@/lib/lexiconCatalog";
-
-export const maxDuration = 60;
 
 const LANGUAGE: Record<Locale, string> = {
   de: "German",
@@ -48,25 +48,25 @@ function text(value: unknown, max: number) {
 }
 
 function cacheKey(locale: Locale, query: string) {
-  return `ai8:${locale}:${query.trim().toLowerCase()}`;
+  return `ai9:${locale}:${query.trim().toLowerCase()}`;
 }
 
 function providers(): Provider[] {
   const targets: Provider[] = [];
-  const deepseek = process.env.DEEPSEEK_API_KEY?.trim();
-  if (deepseek) {
-    targets.push({
-      key: deepseek,
-      url: "https://api.deepseek.com/chat/completions",
-      model: process.env.DEEPSEEK_MODEL?.trim() || "deepseek-flash",
-    });
-  }
   const openai = process.env.OPENAI_API_KEY?.trim();
   if (openai) {
     targets.push({
       key: openai,
       url: "https://api.openai.com/v1/chat/completions",
       model: process.env.OPENAI_MODEL?.trim() || "gpt-6.2-sol",
+    });
+  }
+  const deepseek = process.env.DEEPSEEK_API_KEY?.trim();
+  if (deepseek) {
+    targets.push({
+      key: deepseek,
+      url: "https://api.deepseek.com/chat/completions",
+      model: process.env.DEEPSEEK_MODEL?.trim() || "deepseek-flash",
     });
   }
   return targets;
@@ -269,8 +269,9 @@ function messageText(message: { content?: unknown; refusal?: unknown } | undefin
   return { reason: "Leere Modellantwort." };
 }
 
-async function complete(target: Provider, messages: { role: string; content: string }[]): Promise<CallResult> {
+async function complete(target: Provider, messages: { role: string; content: string }[], reasoning = true): Promise<CallResult> {
   const openai = target.url.includes("api.openai.com");
+  const lowReasoning = openai && reasoning && /gpt-6\.2-sol/i.test(target.model);
   try {
     const response = await fetch(target.url, {
       method: "POST",
@@ -280,14 +281,19 @@ async function complete(target: Provider, messages: { role: string; content: str
       },
       body: JSON.stringify({
         model: target.model,
-        ...(openai ? { max_completion_tokens: 1100 } : { temperature: 0.2, max_tokens: 1100 }),
+        ...(openai
+          ? { max_completion_tokens: 1100, ...(lowReasoning ? { reasoning_effort: "low" } : {}) }
+          : { temperature: 0.2, max_tokens: 1100 }),
         response_format: { type: "json_object" },
         messages,
       }),
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(45000),
     });
     const raw = await response.text();
     if (!response.ok) {
+      if (lowReasoning && response.status === 400 && /reasoning_effort|unsupported_parameter/i.test(raw)) {
+        return complete(target, messages, false);
+      }
       const reason = publicReason(`HTTP ${response.status}: ${providerMessage(raw) || response.statusText}`);
       return { reason };
     }

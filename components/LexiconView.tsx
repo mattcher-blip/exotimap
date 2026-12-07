@@ -48,6 +48,7 @@ export function LexiconView() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: clean, locale, id }),
+        signal: AbortSignal.timeout(45000),
       });
       const payload = (await response.json().catch(() => null)) as (LexiconExplanation & { error?: string; detail?: string }) | null;
       if (ticket !== requestRef.current) return;
