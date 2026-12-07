@@ -624,7 +624,7 @@ function de(): Dictionary {
         },
         scope: {
           title: "Was hier enthalten ist",
-          text: "Kladogramme gibt es für alle Lebewesen. Dieses beginnt absichtlich bei den Moosen und bleibt bei den Pflanzen. Tiere und andere Reiche außerhalb der Pflanzen sind nicht enthalten.",
+          text: "Kladogramme gibt es für alle Lebewesen. Unser Kladogramm hier beginnt absichtlich bei den Moosen und bleibt bei den Pflanzen. Tiere und andere Reiche außerhalb der Pflanzen sind nicht enthalten.",
         },
         graft: {
           title: "Nähe und Veredelung",
@@ -1165,7 +1165,7 @@ function en(): Dictionary {
         },
         scope: {
           title: "What this view includes",
-          text: "Cladograms exist for every living thing. This one deliberately starts with the mosses and stays with plants. Animals and other kingdoms outside the plants are not included.",
+          text: "Cladograms exist for every living thing. Our cladogram here deliberately starts with the mosses and stays with plants. Animals and other kingdoms outside the plants are not included.",
         },
         graft: {
           title: "Closeness and grafting",
@@ -1597,7 +1597,7 @@ function pt(): Dictionary {
         },
         scope: {
           title: "O que esta vista inclui",
-          text: "Há cladogramas para todos os seres vivos. Este começa de propósito nos musgos e fica nas plantas. Animais e outros reinos fora das plantas não estão incluídos.",
+          text: "Há cladogramas para todos os seres vivos. O nosso cladograma aqui começa de propósito nos musgos e fica nas plantas. Animais e outros reinos fora das plantas não estão incluídos.",
         },
         graft: {
           title: "Proximidade e enxertia",
@@ -2029,7 +2029,7 @@ function es(): Dictionary {
         },
         scope: {
           title: "Qué incluye esta vista",
-          text: "Hay cladogramas para todos los seres vivos. Este empieza a propósito en los musgos y se queda en las plantas. Los animales y otros reinos fuera de las plantas no están incluidos.",
+          text: "Hay cladogramas para todos los seres vivos. Nuestro cladograma aquí empieza a propósito en los musgos y se queda en las plantas. Los animales y otros reinos fuera de las plantas no están incluidos.",
         },
         graft: {
           title: "Cercanía e injerto",
@@ -2461,7 +2461,7 @@ function fr(): Dictionary {
         },
         scope: {
           title: "Ce que cette vue contient",
-          text: "Il existe des cladogrammes pour tous les êtres vivants. Celui-ci commence volontairement chez les mousses et reste chez les plantes. Les animaux et les autres règnes hors des plantes n’y figurent pas.",
+          text: "Il existe des cladogrammes pour tous les êtres vivants. Notre cladogramme ici commence volontairement chez les mousses et reste chez les plantes. Les animaux et les autres règnes hors des plantes n’y figurent pas.",
         },
         graft: {
           title: "Proximité et greffe",
@@ -2893,7 +2893,7 @@ function it(): Dictionary {
         },
         scope: {
           title: "Che cosa include questa vista",
-          text: "Esistono cladogrammi per tutti i viventi. Questo inizia di proposito dai muschi e resta nelle piante. Animali e altri regni fuori dalle piante non sono inclusi.",
+          text: "Esistono cladogrammi per tutti i viventi. Il nostro cladogramma qui inizia di proposito dai muschi e resta nelle piante. Animali e altri regni fuori dalle piante non sono inclusi.",
         },
         graft: {
           title: "Vicinanza e innesto",
