@@ -82,7 +82,9 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
               ? copy.meta.impressum
               : pathname === "/datenschutz"
                 ? copy.meta.privacy
-                : copy.meta.home;
+                : pathname === "/intern-stats"
+                  ? "Interne Statistik — exotimap"
+                  : copy.meta.home;
     const apply = () => {
       if (document.title !== title) document.title = title;
     };

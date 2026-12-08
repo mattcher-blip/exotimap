@@ -27,6 +27,7 @@ import {
   type ResolvedSpecies,
   type UiLang,
 } from "@/lib/cladogramData";
+import { trackAction } from "@/lib/analytics";
 import { binomialPrefix } from "@/lib/taxonResolve";
 import { foldTaxonName, synonymHint } from "@/lib/taxonSynonyms";
 import { exactVernacular, vernacularHint } from "@/lib/vernacularNames";
@@ -1113,6 +1114,10 @@ export function CladogramExplorer() {
   }
 
   function selectFamily(id: string) {
+    trackAction("cladogram_filter_family", {
+      target: id.slice(0, 80),
+      path: "/kladogramm",
+    });
     setFamilyOpen(false);
     setSearchNotice(null);
     setQuery("");
@@ -1121,6 +1126,11 @@ export function CladogramExplorer() {
   }
 
   function chooseHit(id: string, notice: string | null = null) {
+    const taxon = taxonById(id);
+    trackAction("cladogram_hit", {
+      target: (taxon?.name || id).slice(0, 80),
+      path: "/kladogramm",
+    });
     setSearchNotice(notice);
     setSearchOpen(false);
     const nextFocus = familyAncestor(id);
@@ -1307,6 +1317,11 @@ export function CladogramExplorer() {
   async function runSearch() {
     const clean = query.trim();
     if (!clean) return;
+    trackAction("cladogram_search", {
+      target: clean.slice(0, 80),
+      path: "/kladogramm",
+      meta: { chars: clean.length },
+    });
     const local = searchCladogram(clean, locale);
     if (local.length > 0) {
       const hit = local[Math.max(0, Math.min(activeHit, local.length - 1))];

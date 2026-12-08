@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { PlantDetailModal } from "@/components/PlantDetailModal";
 import { PageShell } from "@/components/PageShell";
 import { usePrefs } from "@/components/Preferences";
+import { trackAction } from "@/lib/analytics";
 import { fill } from "@/lib/i18n";
 import { readStoredLocale } from "@/lib/localeChoice";
 import { resolveTaxonQuery } from "@/lib/cladogramData";
@@ -57,6 +58,11 @@ export function LexiconView() {
   async function lookup(nextQuery: string, id?: string) {
     const clean = nextQuery.trim();
     if (!clean) return;
+    trackAction("lexicon_search", {
+      target: clean.slice(0, 80),
+      path: "/lexikon",
+      meta: { chars: clean.length },
+    });
     const ticket = ++requestRef.current;
     setModal({ open: true, taxonId: null, status: "loading", title: clean });
     try {
@@ -103,6 +109,10 @@ export function LexiconView() {
   function openKnown(name: string) {
     const hit = resolveTaxonQuery(name);
     if (!hit.exact || !hit.taxon) return false;
+    trackAction("lexicon_hit", {
+      target: hit.taxon.name.slice(0, 80),
+      path: "/lexikon",
+    });
     setModal({ open: true, taxonId: hit.taxon.id });
     return true;
   }
@@ -123,6 +133,10 @@ export function LexiconView() {
   }
 
   function openEntry(entry: LexiconEntry) {
+    trackAction("lexicon_entry", {
+      target: (entry.term[locale] || entry.id).slice(0, 80),
+      path: "/lexikon",
+    });
     if (entry.wiki && openKnown(entry.wiki)) return;
     if (openKnown(entry.term[locale])) return;
     void lookup(entry.term[locale], entry.id);

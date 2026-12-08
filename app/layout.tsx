@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import { AnalyticsBeacon } from "@/components/AnalyticsBeacon";
 import { PreferencesProvider } from "@/components/Preferences";
 import { localeBootScript } from "@/lib/localeChoice";
 import "./globals.css";
@@ -41,7 +42,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             __html: localeBootScript(),
           }}
         />
-        <PreferencesProvider>{children}</PreferencesProvider>
+        <PreferencesProvider>
+          <AnalyticsBeacon />
+          {children}
+        </PreferencesProvider>
       </body>
     </html>
   );
