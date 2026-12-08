@@ -200,6 +200,14 @@ export type Dictionary = {
     graftLegend: string;
     graftNone: string;
     graftMissing: string;
+    filterLabel: string;
+    filters: {
+      all: string;
+      woody: string;
+      climber: string;
+      edible: string;
+      hardy: string;
+    };
   };
   panel: {
     close: string;
@@ -662,6 +670,14 @@ function de(): Dictionary {
       graftLegend: "Weiß pulsierende Knoten sind belegte Veredlungspartner aus den vorhandenen Beispieldaten.",
       graftNone: "Für diesen Treffer liegen im Kladogramm keine belegten Veredlungskandidaten vor. Eine Verträglichkeit muss stets fachlich geprüft werden.",
       graftMissing: "Wir konnten leider keine verlässliche Quelle für eine Veredlung finden.",
+      filterLabel: "Pflanzenfilter",
+      filters: {
+        all: "Alle Pflanzen",
+        woody: "Bäume & Sträucher",
+        climber: "Kletterpflanzen",
+        edible: "Essbar",
+        hardy: "Frosttolerant / Kalthaus",
+      },
     },
     panel: {
       close: "Schließen",
@@ -1225,6 +1241,14 @@ function en(): Dictionary {
       graftLegend: "Nodes pulsing white are documented graft partners from the sample data.",
       graftNone: "This hit has no documented graft candidates in the cladogram. Compatibility must always be checked professionally.",
       graftMissing: "We could not find a reliable source for a graft.",
+      filterLabel: "Plant filter",
+      filters: {
+        all: "All plants",
+        woody: "Trees & shrubs",
+        climber: "Climbers",
+        edible: "Edible",
+        hardy: "Frost-tolerant / cool house",
+      },
     },
     panel: {
       close: "Close",
@@ -1679,6 +1703,14 @@ function pt(): Dictionary {
       graftLegend: "Nós a pulsar a branco são parceiros de enxertia documentados nos dados de exemplo.",
       graftNone: "Para este resultado não há candidatos de enxertia documentados no cladograma. A compatibilidade tem de ser sempre verificada por um especialista.",
       graftMissing: "Não encontrámos uma fonte fiável para uma enxertia.",
+      filterLabel: "Filtro de plantas",
+      filters: {
+        all: "Todas as plantas",
+        woody: "Árvores e arbustos",
+        climber: "Trepadeiras",
+        edible: "Comestível",
+        hardy: "Tolerante à geada / estufa fria",
+      },
     },
     panel: {
       close: "Fechar",
@@ -2133,6 +2165,14 @@ function es(): Dictionary {
       graftLegend: "Los nodos que palpitan en blanco son compañeros de injerto documentados en los datos de ejemplo.",
       graftNone: "Para este resultado no hay candidatos de injerto documentados en el cladograma. La compatibilidad debe comprobarse siempre de forma técnica.",
       graftMissing: "No hemos encontrado una fuente fiable para un injerto.",
+      filterLabel: "Filtro de plantas",
+      filters: {
+        all: "Todas las plantas",
+        woody: "Árboles y arbustos",
+        climber: "Trepadoras",
+        edible: "Comestible",
+        hardy: "Tolerante a las heladas / invernadero frío",
+      },
     },
     panel: {
       close: "Cerrar",
@@ -2587,6 +2627,14 @@ function fr(): Dictionary {
       graftLegend: "Les nœuds qui pulsent en blanc sont des partenaires de greffe documentés dans les données d’exemple.",
       graftNone: "Pour ce résultat, le cladogramme ne contient aucun candidat de greffe documenté. La compatibilité doit toujours être vérifiée sur le plan technique.",
       graftMissing: "Nous n'avons pas trouvé de source fiable pour une greffe.",
+      filterLabel: "Filtre de plantes",
+      filters: {
+        all: "Toutes les plantes",
+        woody: "Arbres et arbustes",
+        climber: "Plantes grimpantes",
+        edible: "Comestible",
+        hardy: "Tolérant au gel / serre froide",
+      },
     },
     panel: {
       close: "Fermer",
@@ -3041,6 +3089,14 @@ function it(): Dictionary {
       graftLegend: "I nodi che pulsano in bianco sono partner di innesto documentati nei dati di esempio.",
       graftNone: "Per questo risultato il cladogramma non ha candidati di innesto documentati. La compatibilità va sempre verificata sul piano tecnico.",
       graftMissing: "Non abbiamo trovato una fonte affidabile per un innesto.",
+      filterLabel: "Filtro piante",
+      filters: {
+        all: "Tutte le piante",
+        woody: "Alberi e arbusti",
+        climber: "Rampicanti",
+        edible: "Commestibile",
+        hardy: "Tollerante al gelo / serra fredda",
+      },
     },
     panel: {
       close: "Chiudi",

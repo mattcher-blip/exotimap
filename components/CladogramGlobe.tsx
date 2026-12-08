@@ -186,10 +186,11 @@ type GlobeProps = {
   onDone: (id: string) => void;
   onIntroEnd?: () => void;
   graftIds?: ReadonlySet<string>;
+  filterIds?: ReadonlySet<string> | null;
 };
 
 export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function CladogramGlobe(
-  { model, streetId, focusTarget, selected, pathIds, species, groups, label, portraitLabel, onOpen, onPortrait, onToggle, onProgress, onDone, onIntroEnd, graftIds },
+  { model, streetId, focusTarget, selected, pathIds, species, groups, label, portraitLabel, onOpen, onPortrait, onToggle, onProgress, onDone, onIntroEnd, graftIds, filterIds },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -844,12 +845,17 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                 const focused = clusterOwns(streetId, genusId, item.node.id) || clusterOwns(selected, genusId, item.node.id);
                 const graft = Boolean(graftIds && [...graftIds].some((id) => clusterOwns(id, genusId, item.node.id)));
                 const ring = radius + 4;
+                const listed = !filterIds || filterIds.has(item.node.id) || focused || graft;
+                const marked = Boolean(filterIds?.has(item.node.id));
                 return (
                   <g
                     key={item.node.id}
                     pointerEvents={shown ? "auto" : "none"}
-                    style={{ opacity: (quiet && !focused && !graft ? 0.55 : 1) * counterFade, transition: "opacity 240ms ease" }}
+                    style={{ opacity: ((quiet && !focused && !graft ? 0.55 : 1) * (listed ? 1 : 0.28)) * counterFade, transition: "opacity 240ms ease" }}
                   >
+                    {marked ? (
+                      <circle cx={item.sx} cy={item.sy} r={radius + 7} fill="none" stroke="var(--chart-gold)" strokeWidth={2} pointerEvents="none" />
+                    ) : null}
                     {shown && graft ? (
                       <g pointerEvents="none">
                         <circle className="graft-pulse-ring" cx={item.sx} cy={item.sy} r={ring} fill="none" stroke="#10211a" strokeWidth={4.2} />
@@ -884,8 +890,13 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                   </g>
                 );
               }
+              const listed = !filterIds || filterIds.has(item.node.id) || item.node.id === streetId || item.node.id === selected || Boolean(graftIds?.has(item.node.id));
+              const marked = Boolean(filterIds?.has(item.node.id));
               return (
-                <g key={item.node.id} opacity={quiet ? 0.22 + depth * 0.18 : 0.16 + depth * 0.84}>
+                <g key={item.node.id} opacity={(quiet ? 0.22 + depth * 0.18 : 0.16 + depth * 0.84) * (listed ? 1 : 0.28)}>
+                  {marked ? (
+                    <circle cx={item.sx} cy={item.sy} r={dot + 6} fill="none" stroke="var(--chart-gold)" strokeWidth={1.8} pointerEvents="none" />
+                  ) : null}
                   {item.node.id === streetId ? (
                     <circle
                       className="search-pulse-ring"
@@ -969,7 +980,15 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
               const record = taxonById(item.id);
               if (!record) return null;
               return (
-                <div key={item.id} className="absolute" style={{ left: item.sx, top: item.sy }}>
+                <div
+                  key={item.id}
+                  className="absolute"
+                  style={{
+                    left: item.sx,
+                    top: item.sy,
+                    opacity: !filterIds || filterIds.has(item.id) || item.id === streetId || Boolean(graftIds?.has(item.id)) ? 1 : 0.28,
+                  }}
+                >
                   <TaxonPortrait
                     taxon={record}
                     size={item.size}

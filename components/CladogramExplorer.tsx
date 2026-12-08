@@ -36,6 +36,7 @@ import { clearScanFocus } from "@/lib/scanFocus";
 import { takeScanFocus } from "@/lib/scanFocus";
 */
 import { fill, type Dictionary } from "@/lib/i18n";
+import { matchingIds, type PlantFilter } from "@/lib/plantFilter";
 import {
   /* descendantIds, */
   /* displayName, */
@@ -428,6 +429,7 @@ export function CladogramExplorer() {
   streetIdRef.current = streetId;
   const [searchHitId, setSearchHitId] = useState<string | null>(null);
   const [graftMode, setGraftMode] = useState(false);
+  const [plantFilter, setPlantFilter] = useState<PlantFilter>("all");
   const [graftNotice, setGraftNotice] = useState(false);
   const [mode, setMode] = useState<CladogramView>("globe");
   const [modeReady, setModeReady] = useState(false);
@@ -510,6 +512,7 @@ export function CladogramExplorer() {
     [collapsed, focusId, catalogVersion, mode],
   );
   const graftAnchor = searchHitId && streetId === searchHitId ? searchHitId : null;
+  const filterIds = useMemo(() => matchingIds(plantFilter), [plantFilter, catalogVersion]);
   const graftIds = useMemo(() => {
     if (!graftMode || !graftAnchor) return new Set<string>();
     const present = new Set(model.nodes.filter((node) => !node.remainder).map((node) => node.id));
@@ -1933,6 +1936,23 @@ export function CladogramExplorer() {
         <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex w-full min-w-0 max-w-full items-start justify-between gap-1.5 overflow-hidden p-2 sm:gap-2 sm:p-3">
           <div className="pointer-events-auto flex min-w-0 flex-col items-start gap-2">
             {/* <ViewSwitch mode={mode} onChange={changeMode} labels={t.cladogram} /> */}
+            <label className="relative block max-w-[12.5rem]">
+              <span className="sr-only">{t.cladogram.filterLabel}</span>
+              <select
+                value={plantFilter}
+                onChange={(event) => setPlantFilter(event.target.value as PlantFilter)}
+                className="surface h-10 w-full cursor-pointer appearance-none truncate rounded-full pr-8 pl-3 text-xs font-semibold text-forest outline-none sm:h-11 sm:text-sm"
+              >
+                <option value="all">{t.cladogram.filters.all}</option>
+                <option value="woody">{t.cladogram.filters.woody}</option>
+                <option value="climber">{t.cladogram.filters.climber}</option>
+                <option value="edible">{t.cladogram.filters.edible}</option>
+                <option value="hardy">{t.cladogram.filters.hardy}</option>
+              </select>
+              <svg viewBox="0 0 20 20" className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-forest" aria-hidden="true">
+                <path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </label>
             {graftAnchor ? (
               <button
                 type="button"
@@ -1981,6 +2001,7 @@ export function CladogramExplorer() {
             onDone={(id) => arrive(id, true)}
             onIntroEnd={revealGuide}
             graftIds={graftIds}
+            filterIds={filterIds}
           />
         ) : null}
         {graftNotice ? (
