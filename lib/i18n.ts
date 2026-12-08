@@ -47,6 +47,9 @@ export type Dictionary = {
       spotterLead: string;
       spotterAccent: string;
       spotterText: string;
+      memoryLead: string;
+      memoryAccent: string;
+      memoryText: string;
       comingSoon: string;
     };
     heroLabel: string;
@@ -59,7 +62,7 @@ export type Dictionary = {
     seeds: string;
     gymno: string;
   };
-  meta: { home: string; cladogram: string; lexicon: string; grafting: string; garden: string; spotter: string; impressum: string; privacy: string };
+  meta: { home: string; cladogram: string; lexicon: string; grafting: string; garden: string; spotter: string; memory: string; impressum: string; privacy: string };
   grafting: {
     eyebrow: string;
     title: string;
@@ -458,6 +461,9 @@ function de(): Dictionary {
         spotterLead: "Spotter-",
         spotterAccent: "Entdecker",
         spotterText: "Regionen, Lebensräume und seltene Highlights.",
+        memoryLead: "Fruit ",
+        memoryAccent: "Memory",
+        memoryText: "Frucht-Paare finden — mit Fotos, Namen und Herkunft.",
         comingSoon: "Coming soon",
       },
       heroLabel: "Stilisiertes Kladogramm von den Landpflanzen bis zu den Myrtengewächsen",
@@ -477,6 +483,7 @@ function de(): Dictionary {
       grafting: "Veredeln — exotimap",
       garden: "Klima & Garten-Check — exotimap",
       spotter: "Spotter-Entdecker — exotimap",
+      memory: "Fruit Memory — exotimap",
       impressum: "Impressum — exotimap",
       privacy: "Datenschutz — exotimap",
     },
@@ -1062,6 +1069,9 @@ function en(): Dictionary {
         spotterLead: "Spotter ",
         spotterAccent: "Explorer",
         spotterText: "Regions, habitats and rare highlights.",
+        memoryLead: "Fruit ",
+        memoryAccent: "Memory",
+        memoryText: "Match fruit pairs — with photos, names and origins.",
         comingSoon: "Coming soon",
       },
       heroLabel: "Stylised cladogram from the land plants to the myrtle family",
@@ -1081,6 +1091,7 @@ function en(): Dictionary {
       grafting: "Grafting — exotimap",
       garden: "Climate & Garden Check — exotimap",
       spotter: "Spotter Explorer — exotimap",
+      memory: "Fruit Memory — exotimap",
       impressum: "Legal notice — exotimap",
       privacy: "Privacy — exotimap",
     },
@@ -1556,6 +1567,9 @@ function pt(): Dictionary {
         spotterLead: "Explorador ",
         spotterAccent: "Spotter",
         spotterText: "Regiões, habitats e destaques raros.",
+        memoryLead: "Fruit ",
+        memoryAccent: "Memory",
+        memoryText: "Encontre pares de frutas — com fotos, nomes e origem.",
         comingSoon: "Coming soon",
       },
       heroLabel: "Cladograma estilizado das plantas terrestres até às mirtáceas",
@@ -1568,7 +1582,7 @@ function pt(): Dictionary {
       seeds: "Plantas com semente",
       gymno: "Gimnospérmicas",
     },
-    meta: { home: "exotimap — cladograma das plantas terrestres e das mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", grafting: "Enxertia — exotimap", garden: "Clima e jardim — exotimap", spotter: "Explorador Spotter — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidade — exotimap" },
+    meta: { home: "exotimap — cladograma das plantas terrestres e das mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", grafting: "Enxertia — exotimap", garden: "Clima e jardim — exotimap", spotter: "Explorador Spotter — exotimap", memory: "Fruit Memory — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidade — exotimap" },
     grafting: {
       eyebrow: "Oficina",
       title: "Enxertia de plantas",
@@ -2041,6 +2055,9 @@ function es(): Dictionary {
         spotterLead: "Explorador ",
         spotterAccent: "Spotter",
         spotterText: "Regiones, hábitats y rarezas.",
+        memoryLead: "Fruit ",
+        memoryAccent: "Memory",
+        memoryText: "Empareja frutas — con fotos, nombres y origen.",
         comingSoon: "Coming soon",
       },
       heroLabel: "Cladograma estilizado desde las plantas terrestres hasta las mirtáceas",
@@ -2053,7 +2070,7 @@ function es(): Dictionary {
       seeds: "Plantas con semilla",
       gymno: "Gimnospermas",
     },
-    meta: { home: "exotimap — cladograma de las plantas terrestres y las mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", grafting: "Injerto — exotimap", garden: "Clima y jardín — exotimap", spotter: "Explorador Spotter — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidad — exotimap" },
+    meta: { home: "exotimap — cladograma de las plantas terrestres y las mirtáceas", cladogram: "Cladograma — exotimap", lexicon: "Léxico — exotimap", grafting: "Injerto — exotimap", garden: "Clima y jardín — exotimap", spotter: "Explorador Spotter — exotimap", memory: "Fruit Memory — exotimap", impressum: "Aviso legal — exotimap", privacy: "Privacidad — exotimap" },
     grafting: {
       eyebrow: "Taller",
       title: "Injerto de plantas",
@@ -2526,6 +2543,9 @@ function fr(): Dictionary {
         spotterLead: "Explorateur ",
         spotterAccent: "Spotter",
         spotterText: "Régions, milieux et raretés.",
+        memoryLead: "Fruit ",
+        memoryAccent: "Memory",
+        memoryText: "Associez des fruits — photos, noms et origines.",
         comingSoon: "Coming soon",
       },
       heroLabel: "Cladogramme stylisé des plantes terrestres jusqu’aux myrtacées",
@@ -2538,7 +2558,7 @@ function fr(): Dictionary {
       seeds: "Plantes à graines",
       gymno: "Gymnospermes",
     },
-    meta: { home: "exotimap — cladogramme des plantes terrestres et des myrtacées", cladogram: "Cladogramme — exotimap", lexicon: "Lexique — exotimap", grafting: "Greffe — exotimap", garden: "Climat et jardin — exotimap", spotter: "Explorateur Spotter — exotimap", impressum: "Mentions légales — exotimap", privacy: "Confidentialité — exotimap" },
+    meta: { home: "exotimap — cladogramme des plantes terrestres et des myrtacées", cladogram: "Cladogramme — exotimap", lexicon: "Lexique — exotimap", grafting: "Greffe — exotimap", garden: "Climat et jardin — exotimap", spotter: "Explorateur Spotter — exotimap", memory: "Fruit Memory — exotimap", impressum: "Mentions légales — exotimap", privacy: "Confidentialité — exotimap" },
     grafting: {
       eyebrow: "Atelier",
       title: "Greffer les plantes",
@@ -3011,6 +3031,9 @@ function it(): Dictionary {
         spotterLead: "Esploratore ",
         spotterAccent: "Spotter",
         spotterText: "Regioni, habitat e rarità.",
+        memoryLead: "Fruit ",
+        memoryAccent: "Memory",
+        memoryText: "Abbina frutti — con foto, nomi e origine.",
         comingSoon: "Coming soon",
       },
       heroLabel: "Cladogramma stilizzato dalle piante terrestri alle mirtacee",
@@ -3023,7 +3046,7 @@ function it(): Dictionary {
       seeds: "Piante con seme",
       gymno: "Gimnosperme",
     },
-    meta: { home: "exotimap — cladogramma delle piante terrestri e delle mirtacee", cladogram: "Cladogramma — exotimap", lexicon: "Lessico — exotimap", grafting: "Innesto — exotimap", garden: "Clima e giardino — exotimap", spotter: "Esploratore Spotter — exotimap", impressum: "Note legali — exotimap", privacy: "Privacy — exotimap" },
+    meta: { home: "exotimap — cladogramma delle piante terrestri e delle mirtacee", cladogram: "Cladogramma — exotimap", lexicon: "Lessico — exotimap", grafting: "Innesto — exotimap", garden: "Clima e giardino — exotimap", spotter: "Esploratore Spotter — exotimap", memory: "Fruit Memory — exotimap", impressum: "Note legali — exotimap", privacy: "Privacy — exotimap" },
     grafting: {
       eyebrow: "Officina",
       title: "Innestare le piante",

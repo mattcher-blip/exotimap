@@ -78,6 +78,8 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
               ? copy.meta.garden
               : pathname === "/spotter-entdecker"
                 ? copy.meta.spotter
+                : pathname === "/memory"
+                  ? copy.meta.memory
                 : pathname === "/impressum"
               ? copy.meta.impressum
               : pathname === "/datenschutz"

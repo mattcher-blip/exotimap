@@ -16,6 +16,17 @@ export function HomeView() {
       accent: t.home.tiles.cladogramAccent,
       accentClass: "text-forest",
       text: t.home.tiles.cladogramText,
+      cta: true,
+    },
+    {
+      href: "/memory",
+      external: false,
+      image: "/tiles/tile-cladogram.jpg",
+      lead: t.home.tiles.memoryLead,
+      accent: t.home.tiles.memoryAccent,
+      accentClass: "text-gold",
+      text: t.home.tiles.memoryText,
+      cta: true,
     },
     /* BotanikLexikon — ausgeblendet, Fokus bleibt auf dem Kladogramm
     {
@@ -61,8 +72,7 @@ export function HomeView() {
         <h1 id="start" className="max-w-2xl text-2xl leading-tight font-semibold tracking-tight text-balance text-ink sm:text-3xl md:text-2xl">
           {t.home.headline}
         </h1>
-        {/* Mit den ausgeblendeten Kacheln wieder: grid-cols-2 grid-rows-2 */}
-        <ul className="mt-4 grid w-full min-w-0 flex-1 grid-cols-1 gap-3.5 sm:mt-5 sm:gap-4 md:mt-3 md:min-h-0">
+        <ul className="mt-4 grid w-full min-w-0 flex-1 grid-cols-1 gap-3.5 sm:mt-5 sm:grid-cols-2 sm:gap-4 md:mt-3 md:min-h-0">
           {tiles.map((tile) => {
             const body = (
               <>
@@ -97,9 +107,9 @@ export function HomeView() {
                   </h2>
                   <p className="mt-1 line-clamp-2 text-xs leading-snug text-white/80">{tile.text}</p>
                 </span>
-                {tile.href === "/kladogramm" ? (
+                {"cta" in tile && tile.cta ? (
                   <span className="absolute right-4 bottom-4 z-10 inline-flex min-h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-semibold text-paper shadow-[0_12px_28px_-10px_rgba(0,0,0,0.75)] transition-colors group-hover:bg-forest-mid sm:right-5 sm:bottom-5">
-                    {t.home.open}
+                    {tile.href === "/memory" ? t.home.tiles.memoryAccent : t.home.open}
                     <svg viewBox="0 0 24 24" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M5 12h14M13 6l6 6-6 6" />
                     </svg>
