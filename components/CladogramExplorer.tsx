@@ -29,7 +29,9 @@ import {
 import { binomialPrefix } from "@/lib/taxonResolve";
 import { foldTaxonName, synonymHint } from "@/lib/taxonSynonyms";
 import { exactVernacular, vernacularHint } from "@/lib/vernacularNames";
+/* Scanner-Sprung zum Globus vorerst aus
 import { clearScanFocus, takeScanFocus } from "@/lib/scanFocus";
+*/
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
   descendantIds,
@@ -354,8 +356,10 @@ export function CladogramExplorer() {
   const globeRef = useRef<GlobeHandle>(null);
   const [globeTarget, setGlobeTarget] = useState<string | null>(null);
   const modeRef = useRef<CladogramView>("globe");
+  /* Scanner-Sprung zum Globus vorerst aus
   const focusIdRef = useRef(START_FAMILY);
   const scanTargetRef = useRef<string | null>(null);
+  */
   const globeRiding = useRef(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ dist: number; cx: number; cy: number } | null>(null);
@@ -422,7 +426,7 @@ export function CladogramExplorer() {
   const [mode, setMode] = useState<CladogramView>("globe");
   const [modeReady, setModeReady] = useState(false);
   modeRef.current = mode;
-  focusIdRef.current = focusId;
+  /* focusIdRef.current = focusId; */
   const [stations, setStations] = useState<RideStation[]>([]);
   const [marker, setMarker] = useState<{ x: number; y: number; t: number } | null>(null);
 
@@ -477,6 +481,7 @@ export function CladogramExplorer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modeReady]);
 
+  /* Automatischer Sprung und Pulsieren nach einem Scan vorerst aus
   useEffect(() => {
     if (!modeReady) return;
     const onScan = (event: Event) => {
@@ -489,9 +494,8 @@ export function CladogramExplorer() {
     const pending = takeScanFocus();
     if (pending) void focusScannedName(pending);
     return () => window.removeEventListener("exotimap-scan", onScan);
-    // focusScannedName liest den aktuellen Fokus über Refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modeReady, locale]);
+  */
 
   const model = useMemo(
     () => layoutTree(collapsed, focusId, mode === "tree" ? { leaf: 0.5, crown: 1.38, time: 1.22 } : undefined),
@@ -670,6 +674,7 @@ export function CladogramExplorer() {
     return { x: clientX - rect.left, y: clientY - rect.top };
   }
 
+  /* Scanner-Puls öffnete das Modal und blendete den Ring aus
   function openScanDetail(id: string) {
     if (scanTargetRef.current === id) {
       scanTargetRef.current = null;
@@ -679,6 +684,7 @@ export function CladogramExplorer() {
     }
     setDetailId(id);
   }
+  */
 
   function focusNode(id: string, nextTab: PanelTab = "overview") {
     const record = taxonById(id);
@@ -689,12 +695,9 @@ export function CladogramExplorer() {
     }
     pendingRide.current = null;
     cancelRide();
-    const fromScan = scanTargetRef.current === id;
-    if (scanTargetRef.current) scanTargetRef.current = null;
     setSelected(null);
     setDetailId(id);
-    if (fromScan) streetIdRef.current = null;
-    setStreetId(fromScan ? null : id);
+    setStreetId(id);
     setSearchHitId(null);
     setGraftMode(false);
     setTab(nextTab);
@@ -919,7 +922,6 @@ export function CladogramExplorer() {
   }
 
   function restoreOpeningView() {
-    scanTargetRef.current = null;
     cancelRide();
     setSearchHitId(null);
     setGraftMode(false);
@@ -950,16 +952,6 @@ export function CladogramExplorer() {
 
   function changeMode(next: CladogramView) {
     if (next === modeRef.current) return;
-    const scanned = scanTargetRef.current;
-    scanTargetRef.current = null;
-    if (scanned) {
-      cancelRide();
-      setSearchHitId(null);
-      setSearchNotice(null);
-      if (next === "tree") enteredTree.current = true;
-      setMode(next);
-      return;
-    }
     const target = streetId ?? selected;
     const taxon = target ? taxonById(target) : undefined;
     const rideTo = next === "tree" && Boolean(target && taxon && taxon.rank !== "family");
@@ -1030,7 +1022,6 @@ export function CladogramExplorer() {
   }
 
   function selectFamily(id: string) {
-    scanTargetRef.current = null;
     setFamilyOpen(false);
     setSearchNotice(null);
     setQuery("");
@@ -1051,6 +1042,7 @@ export function CladogramExplorer() {
     startRide(id);
   }
 
+  /* Automatischer Scanner-Sprung, Hinweis und Pulsieren vorerst aus
   function focusOnGlobe(id: string, notice: string | null) {
     scanTargetRef.current = id;
     const switching = modeRef.current !== "globe";
@@ -1132,6 +1124,7 @@ export function CladogramExplorer() {
       setSearchNotice(t.cladogram.noHit);
     }
   }
+  */
 
   function revealResolved(id: string) {
     const taxon = taxonById(id);
@@ -1898,7 +1891,7 @@ export function CladogramExplorer() {
             label={t.cladogram.globeLabel}
             portraitLabel={t.cladogram.portrait}
             onOpen={focusNode}
-            onPortrait={openScanDetail}
+            onPortrait={setDetailId}
             onToggle={toggleBranch}
             onProgress={(progress) => setMarker({ x: 0, y: 0, t: progress })}
             onDone={(id) => arrive(id, true)}
@@ -2184,7 +2177,7 @@ export function CladogramExplorer() {
                     pulse={item.id === streetId || graftIds.has(item.id)}
                     pulseTone={item.id === streetId ? "search" : "graft"}
                     eager={item.top + item.size > 0 && item.top < (chartH > 0 ? chartH : 100000) - PORTRAIT_FOOTER && item.left + item.size > 0 && (chartW <= 0 || item.left < chartW)}
-                    onOpen={() => openScanDetail(item.id)}
+                    onOpen={() => setDetailId(item.id)}
                   />
                 </div>
               ))}
@@ -2194,7 +2187,7 @@ export function CladogramExplorer() {
         ) : null}
 
         {marker && stations.length > 0 ? (
-          <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center px-3">
+          <div className="pointer-events-none absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-3">
             <div
               className="surface pointer-events-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-3xl px-4 py-2"
               role="status"
@@ -2254,7 +2247,7 @@ export function CladogramExplorer() {
           </div>
         ) : null}
 
-        <div className={`pointer-events-auto absolute inset-x-0 bottom-3 z-30 flex w-full min-w-0 max-w-full justify-center overflow-x-hidden px-3 ${selectedTaxon ? "sm:pr-[24rem]" : ""}`}>
+        <div className={`pointer-events-auto absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex w-full min-w-0 max-w-full justify-center overflow-x-hidden px-3 ${selectedTaxon ? "sm:pr-[24rem]" : ""}`}>
           <div ref={familyListRef} className="w-full max-w-xs">
             {familyOpen ? (
               <div className="surface mb-2 flex max-h-72 flex-col overflow-hidden rounded-2xl">

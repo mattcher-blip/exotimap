@@ -1,5 +1,8 @@
 "use client";
 
+/* Untere Fußleiste (Kladogramm, Scan) und Pflanzen-Scanner sind vorerst ausgeblendet.
+   Die bisherige Implementierung bleibt hier stehen.
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -27,16 +30,13 @@ export function MobileNav() {
 
   const items: ({ href: string; label: string } | null)[] = [
     { href: "/kladogramm", label: t.nav.cladogram },
-    /* BotanikLexikon — ausgeblendet, Fokus bleibt auf dem Kladogramm
-    { href: "/lexikon", label: t.nav.lexicon },
-    */
+    // BotanikLexikon — ausgeblendet, Fokus bleibt auf dem Kladogramm
+    // { href: "/lexikon", label: t.nav.lexicon },
     null,
-    /* Klima & Garten-Check — ausgeblendet, Dateien bleiben im Projekt
-    { href: "/garten-check", label: t.nav.garden },
-    */
-    /* Spotter-Entdecker — ausgeblendet, Dateien bleiben im Projekt
-    { href: "/spotter-entdecker", label: t.nav.discover },
-    */
+    // Klima & Garten-Check — ausgeblendet, Dateien bleiben im Projekt
+    // { href: "/garten-check", label: t.nav.garden },
+    // Spotter-Entdecker — ausgeblendet, Dateien bleiben im Projekt
+    // { href: "/spotter-entdecker", label: t.nav.discover },
   ];
 
   return (
@@ -82,4 +82,9 @@ export function MobileNav() {
       <PlantScanner open={scanOpen} onClose={() => setScanOpen(false)} />
     </>
   );
+}
+*/
+
+export function MobileNav() {
+  return null;
 }
