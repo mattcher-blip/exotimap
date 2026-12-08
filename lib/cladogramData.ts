@@ -5,8 +5,9 @@
 
 import { attachFamilyFans } from "@/lib/familyFans";
 import { EXTRA_NODES, FAMILY_REPARENT } from "@/lib/plantFamilies";
-import { acceptedNamesMatchingSynonym, exactSynonym, foldTaxonName } from "@/lib/taxonSynonyms";
-import { exactVernacular, taxaMatchingVernacular } from "@/lib/vernacularNames";
+import { searchCladogram } from "@/lib/cladogramSearch";
+import { exactSynonym, foldTaxonName } from "@/lib/taxonSynonyms";
+import { exactVernacular } from "@/lib/vernacularNames";
 
 export type TaxonRank =
   | "clade"
@@ -2086,6 +2087,104 @@ for (const extra of EXTRA_NODES) {
 
 attachFamilyFans(TAXA);
 
+function addTaxon(taxon: TaxonRecord) {
+  if (TAXA.some((item) => item.id === taxon.id)) return;
+  if (taxon.parentId && !TAXA.some((item) => item.id === taxon.parentId)) return;
+  seenTaxonIds.add(taxon.id);
+  TAXA.push(taxon);
+}
+
+addTaxon({
+  id: "malus-domestica",
+  name: "Malus domestica",
+  rank: "species",
+  parentId: "malus",
+  mya: 0,
+  summary: "Kulturapfel. Die verbreitete Obstform der Gattung Malus.",
+  commonNames: { de: "Apfel", en: "apple", es: "manzana", fr: "pomme", it: "mela", pt: "maçã" },
+});
+addTaxon({
+  id: "fragaria",
+  name: "Fragaria",
+  rank: "genus",
+  parentId: "rosaceae",
+  mya: 0,
+  summary: "Erdbeeren. Kriechende Rosengewächse mit fleischigen Sammelfrüchten.",
+  commonNames: { de: "Erdbeeren", en: "strawberries", es: "fresas", fr: "fraisiers", it: "fragole", pt: "morangos" },
+});
+addTaxon({
+  id: "fragaria-ananassa",
+  name: "Fragaria ananassa",
+  rank: "species",
+  parentId: "fragaria",
+  mya: 0,
+  summary: "Gartenerdbeere. Die übliche Kulturerdbeere in der Gattung Fragaria.",
+  commonNames: { de: "Erdbeere", en: "strawberry", es: "fresa", fr: "fraise", it: "fragola", pt: "morango" },
+});
+addTaxon({
+  id: "prunus",
+  name: "Prunus",
+  rank: "genus",
+  parentId: "rosaceae",
+  mya: 0,
+  summary: "Steinobst der Rosengewächse, darunter Pflaume, Kirsche, Aprikose und Mandel.",
+  commonNames: { de: "Steinobst", en: "prunus", es: "prunus", fr: "prunus", it: "prunus", pt: "prunus" },
+});
+addTaxon({
+  id: "prunus-domestica",
+  name: "Prunus domestica",
+  rank: "species",
+  parentId: "prunus",
+  mya: 0,
+  summary: "Pflaume. Steinobst der Gattung Prunus.",
+  commonNames: { de: "Pflaume", en: "plum", es: "ciruela", fr: "prune", it: "prugna", pt: "ameixa" },
+});
+addTaxon({
+  id: "prunus-avium",
+  name: "Prunus avium",
+  rank: "species",
+  parentId: "prunus",
+  mya: 0,
+  summary: "Süßkirsche. Steinobst der Gattung Prunus.",
+  commonNames: { de: "Kirsche", en: "cherry", es: "cereza", fr: "cerise", it: "ciliegia", pt: "cereja" },
+});
+addTaxon({
+  id: "moraceae--artocarpus-heterophyllus",
+  name: "Artocarpus heterophyllus",
+  rank: "species",
+  parentId: "moraceae--artocarpus",
+  mya: 0,
+  summary: "Jackfrucht. Große Sammelfrucht an einem tropischen Baum der Moraceae.",
+  commonNames: { de: "Jackfrucht", en: "jackfruit", es: "jaca", fr: "jacquier", it: "giaca", pt: "jaca" },
+});
+addTaxon({
+  id: "annonaceae--annona-cherimola",
+  name: "Annona cherimola",
+  rank: "species",
+  parentId: "annonaceae--annona",
+  mya: 0,
+  summary: "Cherimoya. Essbare Sammelfrucht der Gattung Annona.",
+  commonNames: { de: "Cherimoya", en: "cherimoya", es: "chirimoya", fr: "chérimole", it: "cerimolia", pt: "cherimólia" },
+});
+addTaxon({
+  id: "annonaceae--annona-squamosa",
+  name: "Annona squamosa",
+  rank: "species",
+  parentId: "annonaceae--annona",
+  mya: 0,
+  summary: "Zimtapfel. Essbare Sammelfrucht der Gattung Annona, im Englischen Sugar Apple.",
+  commonNames: { de: "Zimtapfel", en: "sugar apple", es: "anón", fr: "pomme cannelle", it: "mela canella", pt: "fruta-do-conde" },
+});
+addTaxon({
+  id: "sapotaceae--chrysophyllum-cainito",
+  name: "Chrysophyllum cainito",
+  rank: "species",
+  parentId: "sapotaceae--chrysophyllum",
+  mya: 0,
+  summary: "Sternapfel. Tropischer Baum der Sapotaceae mit essbarer Frucht.",
+  commonNames: { de: "Sternapfel", en: "star apple", es: "caimito", fr: "caïmite", it: "cainito", pt: "caimito" },
+});
+
 /** Gerichtete Beispielbeziehungen. Edelreis → Unterlage. */
 export const GRAFTING: GraftingRelation[] = [
   {
@@ -2576,9 +2675,10 @@ export function resolveTaxonQuery(query: string): { taxon: TaxonRecord | null; e
   if (!needle) return { taxon: null, exact: false };
   const hits = searchTaxa(query, 12);
   if (hits.length > 0) {
+    const folded = foldTaxonName(query);
     const exact = hits.find((taxon) => {
       const labels = [taxon.name, taxon.dwc?.scientificName, ...Object.values(taxon.commonNames ?? {})];
-      return labels.some((label) => label?.toLowerCase() === needle);
+      return labels.some((label) => foldTaxonName(label ?? "") === folded);
     });
     return { taxon: exact ?? hits[0], exact: Boolean(exact) };
   }
@@ -2597,37 +2697,8 @@ export function resolveTaxonQuery(query: string): { taxon: TaxonRecord | null; e
   return { taxon: best?.taxon ?? null, exact: false };
 }
 
-export function searchTaxa(query: string, limit = 8) {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return [];
-  const found = taxaCatalog()
-    .map((taxon) => {
-      const fields = [
-        taxon.name,
-        taxon.cladeLabel,
-        ...(taxon.synonyms ?? []),
-        ...Object.values(taxon.commonNames ?? {}),
-        taxon.dwc?.scientificName,
-        taxon.dwc?.scientificNameAuthorship,
-        taxon.dwc?.taxonID,
-      ].filter((value): value is string => Boolean(value));
-      if (taxon.remainder || taxon.shelf) return null;
-      if (!fields.some((field) => field.toLowerCase().includes(needle))) return null;
-      const rank = fields.some((field) => field.toLowerCase().startsWith(needle)) ? 0 : 1;
-      return { taxon, rank };
-    })
-    .filter((entry): entry is { taxon: TaxonRecord; rank: number } => entry !== null);
-  const seen = new Set(found.map((entry) => entry.taxon.id));
-  for (const acceptedName of [...acceptedNamesMatchingSynonym(query), ...taxaMatchingVernacular(query)]) {
-    const taxon = taxonByFoldedName(acceptedName);
-    if (!taxon || seen.has(taxon.id)) continue;
-    seen.add(taxon.id);
-    found.push({ taxon, rank: 0 });
-  }
-  return found
-    .sort((a, b) => a.rank - b.rank || a.taxon.name.localeCompare(b.taxon.name, "de"))
-    .slice(0, limit)
-    .map((entry) => entry.taxon);
+export function searchTaxa(query: string, limit = 12) {
+  return searchCladogram(query).slice(0, limit).map((hit) => hit.taxon);
 }
 
 export function rootstocksFor(scionId: string) {

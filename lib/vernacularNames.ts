@@ -39,6 +39,10 @@ export function vernacularsOfTaxon(scientificName: string) {
   return namesByTaxon.get(foldTaxonName(scientificName)) ?? [];
 }
 
+export function vernacularEntries() {
+  return data.entries ?? [];
+}
+
 export function exactVernacular(query: string): VernacularHit | null {
   const needle = foldTaxonName(query);
   if (needle.length < 3 || scientificKeys.has(needle)) return null;

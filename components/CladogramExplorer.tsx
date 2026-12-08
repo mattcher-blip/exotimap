@@ -19,7 +19,6 @@ import {
   italicName,
   rememberGenus,
   resolveTaxonQuery,
-  searchTaxa,
   setGenusRemainder,
   speciesUnder,
   TAXA,
@@ -35,6 +34,7 @@ import { clearScanFocus } from "@/lib/scanFocus";
 /* Scanner-Sprung zum Globus vorerst aus
 import { takeScanFocus } from "@/lib/scanFocus";
 */
+import { searchCladogram } from "@/lib/cladogramSearch";
 import { fill, type Dictionary } from "@/lib/i18n";
 import { matchingIds, type PlantFilter } from "@/lib/plantFilter";
 import {
@@ -548,7 +548,7 @@ export function CladogramExplorer() {
   const modelIndex = useMemo(() => new Map(model.nodes.map((node) => [node.id, node])), [model]);
   frameState.current = { model, focusId };
 
-  const results = useMemo(() => searchTaxa(query), [query, catalogVersion]);
+  const results = useMemo(() => searchCladogram(query, locale), [query, locale, catalogVersion]);
   const spokenTarget = exactVernacular(query);
   const spokenLocal = spokenTarget ? resolveTaxonQuery(spokenTarget.taxon) : null;
   const spokenIsLocal = Boolean(
@@ -559,7 +559,7 @@ export function CladogramExplorer() {
   const lookup = binomialPrefix(query) ?? (spokenTarget && !spokenIsLocal ? binomialPrefix(spokenTarget.taxon) : null);
   const liveVisible = useMemo(() => {
     if (!lookup) return [];
-    const known = new Set(results.map((taxon) => taxon.name.toLowerCase()));
+    const known = new Set(results.map((hit) => hit.taxon.name.toLowerCase()));
     return liveHits.filter(
       (hit) => hit.name.toLowerCase().startsWith(lookup.prefix.toLowerCase()) && !known.has(hit.name.toLowerCase()),
     );
@@ -1307,6 +1307,15 @@ export function CladogramExplorer() {
   async function runSearch() {
     const clean = query.trim();
     if (!clean) return;
+    const local = searchCladogram(clean, locale);
+    if (local.length > 0) {
+      const hit = local[Math.max(0, Math.min(activeHit, local.length - 1))];
+      const note = hit.matched
+        ? fill(t.cladogram.vernacularHit, { query: hit.matched, name: hit.taxon.name })
+        : taxonSearchNote(clean, hit.taxon.name);
+      chooseHit(hit.taxon.id, note);
+      return;
+    }
     const match = resolveTaxonQuery(clean);
     if (match.exact && match.taxon) {
       chooseHit(match.taxon.id, taxonSearchNote(clean, match.taxon.name));
@@ -1470,6 +1479,14 @@ export function CladogramExplorer() {
     }
     if (event.key === "Enter") {
       event.preventDefault();
+      const local = searchOpen ? results[activeHit] : undefined;
+      if (local) {
+        const note = local.matched
+          ? fill(t.cladogram.vernacularHit, { query: local.matched, name: local.taxon.name })
+          : taxonSearchNote(query, local.taxon.name);
+        chooseHit(local.taxon.id, note);
+        return;
+      }
       const picked = liveVisible[activeHit - results.length];
       if (searchOpen && picked) {
         const spoken = spokenTarget && foldTaxonName(spokenTarget.taxon) === foldTaxonName(picked.name) ? spokenTarget : null;
@@ -1863,33 +1880,29 @@ export function CladogramExplorer() {
                   role="listbox"
                   className="surface absolute top-[calc(100%+0.4rem)] z-40 max-h-72 w-full overflow-auto rounded-2xl p-1"
                 >
-                  {results.map((taxon, index) => {
-                    const note = taxonSearchNote(query, taxon.name);
+                  {results.map((hit, index) => {
+                    const note = hit.matched
+                      ? fill(t.cladogram.vernacularHit, { query: hit.matched, name: hit.taxon.name })
+                      : taxonSearchNote(query, hit.taxon.name);
+                    const title = [hit.localeName, hit.matched].filter((label, index, labels) => label && labels.indexOf(label) === index).join(" · ");
                     return (
-                    <li key={taxon.id} role="presentation">
+                    <li key={hit.taxon.id} role="presentation">
                       <button
                         type="button"
                         role="option"
                         aria-selected={index === activeHit}
                         onMouseDown={(event) => event.preventDefault()}
                         onMouseEnter={() => setActiveHit(index)}
-                        onClick={() => chooseHit(taxon.id, note)}
+                        onClick={() => chooseHit(hit.taxon.id, note)}
                         className={`flex w-full flex-col rounded-xl px-3 py-2 text-left ${
                           index === activeHit ? "bg-sage" : "hover:bg-sage/70"
                         }`}
                       >
-                        <span className={`text-sm text-forest ${italicName(taxon.rank) ? "italic" : ""}`}>
-                          {taxon.name}
+                        <span className="text-sm text-ink">{title || hit.taxon.name}</span>
+                        <span className="text-xs text-muted">
+                          <span className={`text-forest ${italicName(hit.taxon.rank) ? "italic" : ""}`}>{hit.taxon.name}</span>
+                          {hit.familyName ? ` · ${hit.familyName}` : ""}
                         </span>
-                        {note ? (
-                          <span className="text-xs leading-snug text-ink">
-                            {note}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-muted">
-                            {commonName(taxon, locale) !== taxon.name ? commonName(taxon, locale) : (taxon.cladeLabel ?? t.ranks[taxon.rank] ?? taxon.rank)}
-                          </span>
-                        )}
                       </button>
                     </li>
                     );
@@ -1931,7 +1944,7 @@ export function CladogramExplorer() {
                 <p className="surface absolute top-[calc(100%+0.4rem)] z-40 w-full rounded-2xl px-4 py-3 text-sm text-ink">
                   {searchNotice}
                 </p>
-              ) : searchOpen && query.trim() && results.length === 0 && liveVisible.length === 0 ? (
+              ) : searchOpen && foldTaxonName(query).length >= 3 && results.length === 0 && liveVisible.length === 0 ? (
                 <p className="surface absolute top-[calc(100%+0.4rem)] z-40 w-full rounded-2xl px-4 py-3 text-sm text-muted">
                   {waitingLookup ? t.cladogram.resolving : t.cladogram.noHit}
                 </p>
