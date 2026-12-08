@@ -15,7 +15,18 @@ import { foldTaxonName, synonymsOfAccepted } from "@/lib/taxonSynonyms";
 import { vernacularsOfTaxon } from "@/lib/vernacularNames";
 
 const LIST_RANKS = new Set(["family", "genus", "species"]);
-const RANK_ORDER: Record<string, number> = { family: 0, genus: 1, species: 2 };
+
+function defaultFamily() {
+  const found = taxaCatalog().find((taxon) => taxon.rank === "family" && taxon.name === "Myrtaceae");
+  return found?.id ?? "all";
+}
+
+/** Gattungen stehen geschlossen vor den Arten, jeweils alphabetisch. */
+function rankBucket(rank: string) {
+  if (rank === "genus") return 0;
+  if (rank === "species") return 1;
+  return 2;
+}
 const REGION_ORDER: RegionId[] = ["south", "americas", "asia", "africa", "oceania", "europe"];
 const TRAITS = ["woody", "climber", "edible", "hardy"] as const;
 
@@ -68,9 +79,7 @@ function buildRows(locale: UiLang): Row[] {
     });
   }
   rows.sort((left, right) => {
-    const byFamily = (left.familyName ?? "").localeCompare(right.familyName ?? "", "en");
-    if (byFamily) return byFamily;
-    const byRank = (RANK_ORDER[left.taxon.rank] ?? 9) - (RANK_ORDER[right.taxon.rank] ?? 9);
+    const byRank = rankBucket(left.taxon.rank) - rankBucket(right.taxon.rank);
     if (byRank) return byRank;
     return left.taxon.name.localeCompare(right.taxon.name, "en");
   });
@@ -159,7 +168,7 @@ export function CladogramOverview({
 }) {
   const copy = labels.cladogram.overview;
   const [region, setRegion] = useState<RegionId | "all">("all");
-  const [family, setFamily] = useState("all");
+  const [family, setFamily] = useState(defaultFamily);
   const [trait, setTrait] = useState<PlantFilter>("all");
   const [query, setQuery] = useState("");
   const rows = useMemo(() => buildRows(locale), [locale, catalogVersion]);
