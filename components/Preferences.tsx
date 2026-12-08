@@ -1,35 +1,52 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { dictionaries, isLocale, LOCALES, type Locale } from "@/lib/i18n";
+import { persistLocale, readStoredLocale, resolveLocale } from "@/lib/localeChoice";
 
 type Prefs = {
   locale: Locale;
+  ready: boolean;
   setLocale: (locale: Locale) => void;
   t: (typeof dictionaries)["de"];
 };
 
 const PrefsContext = createContext<Prefs | null>(null);
-const LANG_KEY = "exotimap-lang";
 
-function detectLocale(): Locale {
-  const fromUrl = new URLSearchParams(window.location.search).get("lang");
-  if (isLocale(fromUrl)) return fromUrl;
-  const stored = window.localStorage.getItem(LANG_KEY);
-  if (isLocale(stored)) return stored;
-  const nav = window.navigator.language.slice(0, 2).toLowerCase();
-  if (isLocale(nav)) return nav;
-  return "de";
+function detectLocale() {
+  const languages = window.navigator.languages?.length
+    ? window.navigator.languages
+    : [window.navigator.language ?? ""];
+  let timeZone = "";
+  try {
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    timeZone = "";
+  }
+  return resolveLocale({
+    stored: readStoredLocale(),
+    query: new URLSearchParams(window.location.search).get("lang"),
+    languages,
+    timeZone,
+  });
 }
 
 export function PreferencesProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocale] = useState<Locale>("de");
+  const [locale, setLocaleState] = useState<Locale>("de");
   const [ready, setReady] = useState(false);
+  const savedRef = useRef(false);
   const pathname = usePathname();
+  const chooseLocale = useCallback((next: Locale) => {
+    savedRef.current = true;
+    persistLocale(next);
+    setLocaleState(next);
+  }, []);
 
   useEffect(() => {
-    setLocale(detectLocale());
+    const detected = detectLocale();
+    savedRef.current = detected.saved;
+    setLocaleState(detected.locale);
     document.documentElement.dataset.theme = "dark";
     setReady(true);
   }, []);
@@ -38,7 +55,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     if (!ready) return;
     document.documentElement.lang = locale;
     document.documentElement.dataset.theme = "dark";
-    window.localStorage.setItem(LANG_KEY, locale);
+    if (savedRef.current) persistLocale(locale);
     const url = new URL(window.location.href);
     if (url.searchParams.get("lang") !== locale) {
       url.searchParams.set("lang", locale);
@@ -76,7 +93,10 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     return () => observer.disconnect();
   }, [ready, locale, pathname]);
 
-  const value = useMemo<Prefs>(() => ({ locale, setLocale, t: dictionaries[locale] }), [locale]);
+  const value = useMemo<Prefs>(
+    () => ({ locale, ready, setLocale: chooseLocale, t: dictionaries[locale] }),
+    [chooseLocale, locale, ready],
+  );
 
   return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;
 }

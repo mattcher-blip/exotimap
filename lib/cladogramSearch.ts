@@ -1,4 +1,4 @@
-import { taxaCatalog, taxonById, type TaxonRecord, type UiLang } from "@/lib/cladogramData";
+import { taxaCatalog, taxonById, textByLang, type TaxonRecord, type UiLang } from "@/lib/cladogramData";
 import { foldTaxonName, synonymsOfAccepted } from "@/lib/taxonSynonyms";
 import { vernacularEntries } from "@/lib/vernacularNames";
 
@@ -93,7 +93,7 @@ export function searchCladogram(query: string, locale: UiLang = "de") {
     )
     .slice(0, 16)
     .map((hit) => {
-      const spoken = hit.taxon.commonNames?.[locale]?.trim();
+      const spoken = textByLang(locale, hit.taxon.commonNames);
       const localeName = spoken && foldTaxonName(spoken) !== foldTaxonName(hit.taxon.name) ? spoken : null;
       const matched =
         hit.matched && localeName && foldTaxonName(hit.matched) === foldTaxonName(localeName) ? null : hit.matched;

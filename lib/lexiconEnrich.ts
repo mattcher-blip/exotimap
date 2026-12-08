@@ -683,10 +683,13 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
   ].filter(Boolean);
   if (scientific || epithet) {
     const focus = scientific ?? query.trim();
+    const speciesWord = { de: "Art", en: "species", es: "especie", fr: "espèce", it: "specie", pt: "espécie" }[locale];
+    const genusWord = { de: "Gattung", en: "genus", es: "género", fr: "genre", it: "genere", pt: "género" }[locale];
+    const plantWord = { de: "Pflanze", en: "plant", es: "planta", fr: "plante", it: "pianta", pt: "planta" }[locale];
     const speciesHint: [string, string][] = focus.includes(" ")
       ? locale === "en"
         ? [["en", "species"]]
-        : [[locale, locale === "de" ? "Art" : "species"], ["en", "species"]]
+        : [[locale, speciesWord], ["en", "species"]]
       : [];
     const jobs: [string, string][] = [
       ...speciesHint,
@@ -696,8 +699,8 @@ export async function enrichLexicon(query: string, locale: Locale, base: Lexicon
             ["en", "plant"] as [string, string],
           ]
         : [
-            [locale, locale === "de" ? "Gattung" : locale === "fr" ? "genre" : locale === "it" ? "genere" : "género"] as [string, string],
-            [locale, locale === "de" ? "Pflanze" : locale === "fr" ? "plante" : "planta"] as [string, string],
+            [locale, genusWord] as [string, string],
+            [locale, plantWord] as [string, string],
             ["en", "genus"] as [string, string],
             ["en", "plant"] as [string, string],
           ]),

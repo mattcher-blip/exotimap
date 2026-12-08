@@ -5,6 +5,7 @@ import { PlantDetailModal } from "@/components/PlantDetailModal";
 import { PageShell } from "@/components/PageShell";
 import { usePrefs } from "@/components/Preferences";
 import { fill } from "@/lib/i18n";
+import { readStoredLocale } from "@/lib/localeChoice";
 import { resolveTaxonQuery } from "@/lib/cladogramData";
 import { ALPHABET, groupTerms, type LexiconEntry, type LexiconExplanation } from "@/lib/lexiconCatalog";
 
@@ -15,7 +16,7 @@ type ModalState =
   | { open: true; taxonId: null; status: "ready"; title: string; notice: string | null; data: LexiconExplanation | null };
 
 export function LexiconView() {
-  const { locale, t } = usePrefs();
+  const { locale, ready, t } = usePrefs();
   const groups = useMemo(() => groupTerms(locale), [locale]);
   const present = useMemo(() => new Set(groups.map((group) => group.letter)), [groups]);
   const [query, setQuery] = useState("");
@@ -26,17 +27,18 @@ export function LexiconView() {
 
   const openedQuery = useRef(false);
   useEffect(() => {
+    if (!ready) return;
     const params = new URLSearchParams(window.location.search);
     const q = params.get("q")?.trim();
     if (!q || openedQuery.current) return;
-    const wanted = params.get("lang") || window.localStorage.getItem("exotimap-lang");
+    const wanted = readStoredLocale() || params.get("lang");
     if (wanted && wanted !== locale) return;
     openedQuery.current = true;
     setQuery(q);
     if (!openKnown(q)) void lookup(q);
     // The deep link should open once, after the chosen language is known.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale]);
+  }, [locale, ready]);
 
   useEffect(() => {
     if (!modal.open) return;

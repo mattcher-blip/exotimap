@@ -63,7 +63,18 @@ export type TaxonNode = {
 };
 
 export function textByLang(locale: UiLang, localized: LangText | undefined, fallback?: string) {
-  return localized?.[locale] || localized?.de || fallback;
+  const pick = (code: UiLang) => localized?.[code]?.trim() || undefined;
+  const own = pick(locale);
+  if (own) return own;
+  if (locale !== "en") {
+    const english = pick("en");
+    if (english) return english;
+  }
+  if (locale !== "de") {
+    const german = pick("de");
+    if (german) return german;
+  }
+  return fallback?.trim() || undefined;
 }
 
 export function commonName(taxon: { name: string; commonNames?: LangText }, locale: UiLang) {

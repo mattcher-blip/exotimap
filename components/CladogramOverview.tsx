@@ -58,6 +58,8 @@ function buildRows(locale: UiLang): Row[] {
     const seen = new Set<string>();
     const vernaculars: string[] = [];
     pushName(vernaculars, seen, scientific, taxon.commonNames?.[locale]);
+    if (locale !== "en") pushName(vernaculars, seen, scientific, taxon.commonNames?.en);
+    if (locale !== "de") pushName(vernaculars, seen, scientific, taxon.commonNames?.de);
     for (const value of Object.values(taxon.commonNames ?? {})) pushName(vernaculars, seen, scientific, value);
     for (const value of vernacularsOfTaxon(taxon.name)) pushName(vernaculars, seen, scientific, value);
     const origin = originOf(taxon);

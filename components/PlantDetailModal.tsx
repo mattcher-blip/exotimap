@@ -12,6 +12,7 @@ import { synonymsOfAccepted } from "@/lib/taxonSynonyms";
 import {
   commonName,
   italicName,
+  textByLang,
   taxonById,
   taxonImage,
   type LangText,
@@ -59,6 +60,22 @@ function floraSpotterMapUrl(name: string) {
   }
   if (term.length < 2) return "";
   return `https://www.floraspotter.com/app?view=map&search=${encodeURIComponent(term)}`;
+}
+
+function GatheringStatus({ label }: { label: string }) {
+  return (
+    <div
+      className="flex animate-pulse items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3"
+      role="status"
+      aria-live="polite"
+    >
+      <span
+        className="inline-block h-7 w-7 shrink-0 animate-spin rounded-full border-4 border-red-200 border-t-red-600 text-red-600"
+        aria-hidden="true"
+      />
+      <span className="text-sm font-semibold leading-snug text-red-600">{label} …</span>
+    </div>
+  );
 }
 
 function AnalysisProgress({ labels }: { labels: readonly string[] }) {
@@ -549,10 +566,13 @@ function useTaxonDossier(name: string, lang: string) {
 
 function localeProse(locale: string, localized: LangText | undefined, german?: string) {
   const lang = (["de", "en", "pt", "es", "fr", "it"] as const).find((code) => code === locale) as UiLang | undefined;
-  const own = lang ? localized?.[lang]?.trim() : undefined;
-  if (own) return own;
-  if (locale === "de") return german?.trim() || undefined;
-  return undefined;
+  const pick = (code: UiLang) => localized?.[code]?.trim() || undefined;
+  if (lang) {
+    const own = pick(lang);
+    if (own) return own;
+  }
+  if (locale === "de") return german?.trim() || pick("en");
+  return pick("en") || pick("de") || german?.trim() || undefined;
 }
 
 function brief(text: string | undefined, max = 160) {
@@ -864,11 +884,7 @@ export function PlantDetailModal({
               {explanation?.species?.length ? (
                 <Section title={t.lexicon.dossier.species}>{explanation.species.slice(0, 12).join(", ")}</Section>
               ) : null}
-              {!loading && !dossierState.settled ? (
-                <p className="text-sm text-[#3d5c4c]" role="status">
-                  {t.panel.infoGathering}
-                </p>
-              ) : null}
+              {!loading && !dossierState.settled ? <GatheringStatus label={t.panel.infoGathering} /> : null}
               {!loading && dossierState.settled ? (
                 <div className="border-t border-[#d5e7dc] pt-4">
                   <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} onOpen={onShowExternal} />
@@ -890,7 +906,7 @@ export function PlantDetailModal({
   const fruit = localeProse(locale, taxon.fruitNotesByLang, taxon.fruitNotes);
   const rank = t.ranks[taxon.rank] ?? taxon.cladeLabel ?? taxon.rank;
   const localName = (["de", "en", "pt", "es", "fr", "it"] as const).includes(locale as UiLang)
-    ? taxon.commonNames?.[locale as UiLang]
+    ? textByLang(locale as UiLang, taxon.commonNames)
     : undefined;
   const names = localName && localName !== taxon.name && localName !== common ? [localName] : [];
   const listedSynonyms = [...new Set([...(taxon.synonyms ?? []), ...synonymsOfAccepted(taxon.name)])];
@@ -899,7 +915,7 @@ export function PlantDetailModal({
   const lexiconDefinition = lexiconText(lexicon?.definition);
   const description = wiki.get("morphology") || features || lexiconDefinition;
   const fruitText = wiki.get("fruit") ?? fruit;
-  const temperature = wiki.get("temperature") ?? (locale === "de" ? taxon.minTempC : undefined);
+  const temperature = wiki.get("temperature") ?? taxon.minTempC?.trim();
   const sectionTitle: Record<DossierSectionId, string> = {
     morphology: t.panel.description,
     leaves: t.panel.leaves,
@@ -929,7 +945,7 @@ export function PlantDetailModal({
     { id: "flowers", title: sectionTitle.flowers, text: wiki.get("flowers") },
     { id: "fruit", title: sectionTitle.fruit, text: fruitText },
     { id: "seeds", title: sectionTitle.seeds, text: wiki.get("seeds") },
-    { id: "origin", title: t.panel.origin, text: locale === "de" ? taxon.origin : undefined },
+    { id: "origin", title: t.panel.origin, text: taxon.origin?.trim() },
     { id: "distribution", title: sectionTitle.distribution, text: wiki.get("distribution") },
     { id: "habitat", title: sectionTitle.habitat, text: wiki.get("habitat") },
     { id: "climate", title: sectionTitle.climate, text: wiki.get("climate") },
@@ -944,7 +960,7 @@ export function PlantDetailModal({
   const path = familyIndex >= 0 ? lineage.slice(familyIndex) : lineage;
   const wikiDistribution = wiki.get("distribution");
   const distribution = brief(
-    (wikiDistribution && matchesLocale(wikiDistribution, locale) ? wikiDistribution : undefined) ?? (locale === "de" ? taxon.origin : undefined),
+    (wikiDistribution && matchesLocale(wikiDistribution, locale) ? wikiDistribution : undefined) ?? taxon.origin?.trim(),
   );
   const habit = brief(growth);
   const lexiconDistribution = lexiconText(lexicon?.profile?.distribution);
@@ -1133,11 +1149,9 @@ export function PlantDetailModal({
             !shownProse.some((item) => sameStory(lexicon.record?.vernacular?.slice(0, 8).join(" · ") ?? "", item)) ? (
               <Section title={t.panel.names}>{lexicon.record.vernacular.slice(0, 8).join(" · ")}</Section>
             ) : null}
-            {taxon.graftingNotes && locale === "de" ? <Section title={t.panel.graft}>{taxon.graftingNotes}</Section> : null}
+            {taxon.graftingNotes ? <Section title={t.panel.graft}>{taxon.graftingNotes}</Section> : null}
             {lexiconPending || !dossierState.settled ? (
-              <p className="text-sm text-[#3d5c4c]" role="status">
-                {t.panel.infoGathering}
-              </p>
+              <GatheringStatus label={t.panel.infoGathering} />
             ) : extraFields.length === 0 && plantAnalysis.length === 0 && visibleCards.length === 0 ? (
               <p className="border-t border-[#d5e7dc] pt-4 text-sm text-[#3d5c4c]">{t.panel.empty}</p>
             ) : null}
