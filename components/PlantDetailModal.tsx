@@ -9,6 +9,7 @@ import { resolveTaxonQuery } from "@/lib/cladogramData";
 import type { LexiconExplanation } from "@/lib/lexiconCatalog";
 import { matchesLocale } from "@/lib/proseLanguage";
 import { synonymsOfAccepted } from "@/lib/taxonSynonyms";
+import { mergeProfileSections, profileSectionText } from "@/lib/taxonProfiles";
 import {
   commonName,
   italicName,
@@ -684,7 +685,7 @@ export function PlantDetailModal({
   );
   const remote = portrait.hit;
   const dossierState = useTaxonDossier(portraitName, locale);
-  const dossier = dossierState.sections;
+  const dossier = mergeProfileSections(portraitName, locale, dossierState.sections);
   useEffect(() => {
     setFailed(false);
     setShot(0);
@@ -1149,7 +1150,13 @@ export function PlantDetailModal({
             !shownProse.some((item) => sameStory(lexicon.record?.vernacular?.slice(0, 8).join(" · ") ?? "", item)) ? (
               <Section title={t.panel.names}>{lexicon.record.vernacular.slice(0, 8).join(" · ")}</Section>
             ) : null}
-            {taxon.graftingNotes ? <Section title={t.panel.graft}>{taxon.graftingNotes}</Section> : null}
+            {(() => {
+              const graft =
+                profileSectionText(taxon.name, "grafting", locale) ||
+                (taxon.graftingNotes && matchesLocale(taxon.graftingNotes, locale) ? taxon.graftingNotes : undefined) ||
+                taxon.graftingNotes;
+              return graft ? <Section title={t.panel.graft}>{graft}</Section> : null;
+            })()}
             {lexiconPending || !dossierState.settled ? (
               <GatheringStatus label={t.panel.infoGathering} />
             ) : extraFields.length === 0 && plantAnalysis.length === 0 && visibleCards.length === 0 ? (

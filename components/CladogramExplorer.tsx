@@ -36,6 +36,7 @@ import { clearScanFocus } from "@/lib/scanFocus";
 import { takeScanFocus } from "@/lib/scanFocus";
 */
 import { searchCladogram } from "@/lib/cladogramSearch";
+import { generaMatchingNeedle, hydrateGenusFully } from "@/lib/genusHydrate";
 import { fill, type Dictionary } from "@/lib/i18n";
 import { matchingIds, type PlantFilter } from "@/lib/plantFilter";
 import {
@@ -423,6 +424,7 @@ export function CladogramExplorer() {
   const [liveHits, setLiveHits] = useState<ResolvedSpecies[]>([]);
   const [liveQuery, setLiveQuery] = useState("");
   const [catalogVersion, setCatalogVersion] = useState(0);
+  const bumpCatalog = useCallback(() => setCatalogVersion((version) => version + 1), []);
   const [shelfGenus, setShelfGenus] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeHit, setActiveHit] = useState(0);
@@ -601,6 +603,25 @@ export function CladogramExplorer() {
       window.clearTimeout(timer);
     };
   }, [query]);
+
+  // Pull every accepted species behind genus counter/cluster nodes into the
+  // live catalog so overview + search hits for “Plinia” (etc.) are complete.
+  useEffect(() => {
+    const needle = foldTaxonName(query);
+    if (needle.length < 3) return;
+    const genera = generaMatchingNeedle(needle);
+    if (genera.length === 0) return;
+    let alive = true;
+    void (async () => {
+      for (const genusId of genera.slice(0, 4)) {
+        await hydrateGenusFully(genusId);
+      }
+      if (alive) bumpCatalog();
+    })().catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [query, bumpCatalog]);
 
   function commit(next: View) {
     viewRef.current = next;
@@ -2548,6 +2569,7 @@ export function CladogramExplorer() {
           <CladogramOverview
             locale={locale}
             catalogVersion={catalogVersion}
+            searchQuery={query}
             labels={t}
             suspendEscape={Boolean(detailId)}
             onClose={() => setOverviewOpen(false)}
@@ -2556,6 +2578,7 @@ export function CladogramExplorer() {
               setOverviewOpen(false);
               chooseHit(id);
             }}
+            onCatalogChange={bumpCatalog}
           />
         ) : null}
       </div>

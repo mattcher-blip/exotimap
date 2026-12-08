@@ -8,6 +8,7 @@ import {
   type TaxonRecord,
   type UiLang,
 } from "@/lib/cladogramData";
+import { generaMatchingNeedle, hydrateGenusFully } from "@/lib/genusHydrate";
 import { fill, type Dictionary } from "@/lib/i18n";
 import { familyOf, originOf, regionsInText, type RegionId } from "@/lib/originRegion";
 import { taxonTraits, type PlantFilter } from "@/lib/plantFilter";
@@ -53,7 +54,8 @@ function pushName(names: string[], seen: Set<string>, scientific: string, value?
 function buildRows(locale: UiLang): Row[] {
   const rows: Row[] = [];
   for (const taxon of taxaCatalog()) {
-    if (taxon.remainder || taxon.shelf || !LIST_RANKS.has(taxon.rank)) continue;
+    // Include shelf species loaded from counter/cluster nodes.
+    if (taxon.remainder || !LIST_RANKS.has(taxon.rank)) continue;
     const scientific = foldTaxonName(taxon.name);
     const seen = new Set<string>();
     const vernaculars: string[] = [];
@@ -157,31 +159,36 @@ function FilterSelect({
 export function CladogramOverview({
   locale,
   catalogVersion,
+  searchQuery,
   labels,
   suspendEscape,
   onClose,
   onOpen,
   onFocus,
+  onCatalogChange,
 }: {
   locale: UiLang;
   catalogVersion: number;
+  /** Shared with the header search (“Familie, Gattung oder Artname …”). */
+  searchQuery: string;
   labels: Dictionary;
   suspendEscape: boolean;
   onClose: () => void;
   onOpen: (id: string) => void;
   onFocus: (id: string) => void;
+  onCatalogChange: () => void;
 }) {
   const copy = labels.cladogram.overview;
   const [region, setRegion] = useState<RegionId | "all">("all");
   const [family, setFamily] = useState(defaultFamily);
   const [trait, setTrait] = useState<PlantFilter>("all");
-  const [query, setQuery] = useState("");
+  const [hydrating, setHydrating] = useState(false);
   const rows = useMemo(() => buildRows(locale), [locale, catalogVersion]);
   const families = useMemo(
     () => rows.filter((row) => row.taxon.rank === "family").map((row) => ({ id: row.taxon.id, name: row.taxon.name })),
     [rows],
   );
-  const needle = foldTaxonName(query);
+  const needle = foldTaxonName(searchQuery);
   const visible = rows.filter((row) => {
     if (region !== "all" && !row.regions.includes(region)) return false;
     if (family !== "all" && row.familyId !== family) return false;
@@ -189,6 +196,7 @@ export function CladogramOverview({
     if (needle && !row.haystack.includes(needle)) return false;
     return true;
   });
+
   useEffect(() => {
     if (suspendEscape) return;
     const onKey = (event: KeyboardEvent) => {
@@ -197,6 +205,31 @@ export function CladogramOverview({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, suspendEscape]);
+
+  // When the header search names a genus (e.g. “Plinia”), load every accepted
+  // species that sits behind counter/cluster nodes into the catalog.
+  useEffect(() => {
+    if (needle.length < 3) return;
+    const genera = generaMatchingNeedle(needle);
+    if (genera.length === 0) return;
+    let alive = true;
+    setHydrating(true);
+    void (async () => {
+      for (const genusId of genera.slice(0, 4)) {
+        await hydrateGenusFully(genusId);
+      }
+      if (alive) {
+        setHydrating(false);
+        onCatalogChange();
+      }
+    })().catch(() => {
+      if (alive) setHydrating(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [needle, onCatalogChange]);
+
   const count = fill(visible.length === 1 ? copy.countOne : copy.countMany, { n: visible.length });
 
   return (
@@ -219,10 +252,10 @@ export function CladogramOverview({
           </button>
           <h2 className="min-w-0 truncate text-sm font-semibold">{copy.title}</h2>
           <p className="ml-auto shrink-0 text-xs font-semibold text-muted" data-overview-count={visible.length}>
-            {count}
+            {hydrating ? labels.cladogram.loadingBranches : count}
           </p>
         </div>
-        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
           <FilterSelect label={copy.region} value={region} active={region !== "all"} onChange={(value) => setRegion(value as RegionId | "all")}>
             <option value="all">{copy.allRegions}</option>
             {REGION_ORDER.map((id) => (
@@ -247,18 +280,12 @@ export function CladogramOverview({
               </option>
             ))}
           </FilterSelect>
-          <label className="block min-w-0">
-            <span className="sr-only">{copy.search}</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={copy.search}
-              aria-label={copy.search}
-              className="surface h-10 w-full rounded-full px-3 text-xs text-ink outline-none placeholder:text-muted"
-            />
-          </label>
         </div>
+        {needle ? (
+          <p className="mt-2 truncate text-xs text-muted">
+            {labels.cladogram.searchLabel}: <span className="font-semibold text-ink">{searchQuery.trim()}</span>
+          </p>
+        ) : null}
       </div>
       <ul data-overview-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]">
         {visible.length === 0 ? (

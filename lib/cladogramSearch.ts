@@ -37,7 +37,8 @@ function scoreOf(folded: string, needle: string) {
 export function searchCladogram(query: string, locale: UiLang = "de") {
   const needle = foldTaxonName(query);
   if (needle.length < 2) return [];
-  const catalog = taxaCatalog().filter((taxon) => !taxon.remainder && !taxon.shelf);
+  // Include shelf species loaded from counter/cluster nodes.
+  const catalog = taxaCatalog().filter((taxon) => !taxon.remainder);
   const byFold = new Map<string, TaxonRecord>();
   for (const taxon of catalog) {
     const key = foldTaxonName(taxon.name);
@@ -91,7 +92,7 @@ export function searchCladogram(query: string, locale: UiLang = "de") {
         (RANK_WEIGHT[left.taxon.rank] ?? 9) - (RANK_WEIGHT[right.taxon.rank] ?? 9) ||
         left.taxon.name.localeCompare(right.taxon.name, "en"),
     )
-    .slice(0, 16)
+    .slice(0, 48)
     .map((hit) => {
       const spoken = textByLang(locale, hit.taxon.commonNames);
       const localeName = spoken && foldTaxonName(spoken) !== foldTaxonName(hit.taxon.name) ? spoken : null;

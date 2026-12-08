@@ -6,80 +6,12 @@ import { TaxonPortrait } from "@/components/PlantDetailModal";
 import { markColor } from "@/lib/familyColor";
 import { displayName } from "@/lib/cladogram-layout";
 import { fill } from "@/lib/i18n";
+import { taxonById } from "@/lib/cladogramData";
 import {
-  attachGenusSpecies,
-  genusProgress,
-  speciesUnder,
-  taxonById,
-} from "@/lib/cladogramData";
-
-type ShelfRow = { name: string; usageKey?: number };
-type ShelfMemory = {
-  ids: string[];
-  total: number;
-  scanned: number;
-  done: boolean;
-  pending: ShelfRow[];
-};
-
-const memory = new Map<string, ShelfMemory>();
-const inflight = new Map<string, Promise<{ ids: string[]; rest: number } | null>>();
-
-function restOf(genusId: string, state: ShelfMemory) {
-  const curated = speciesUnder(genusId).filter((taxon) => !taxon.shelf).length;
-  if (state.done && state.pending.length === 0) return 0;
-  return Math.max(0, state.total - curated - state.ids.length);
-}
-
-async function loadShelf(genusId: string) {
-  const pending = inflight.get(genusId);
-  if (pending) return pending;
-  const job = pullShelf(genusId).finally(() => inflight.delete(genusId));
-  inflight.set(genusId, job);
-  return job;
-}
-
-async function pullShelf(genusId: string) {
-  const genus = taxonById(genusId);
-  const known = genusProgress(genusId);
-  if (!genus) return null;
-  let state = memory.get(genusId);
-  if (!state) {
-    state = { ids: [], total: known?.total ?? 0, scanned: 0, done: false, pending: [] };
-    memory.set(genusId, state);
-  }
-  let gained = 0;
-  for (let guard = 0; gained < 50 && guard < 12; guard += 1) {
-    if (state.pending.length === 0) {
-      if (state.done) break;
-      const response = await fetch(`/api/genus-batch?genus=${encodeURIComponent(genus.name)}&offset=${state.scanned}&limit=50`);
-      if (!response.ok) break;
-      const page = (await response.json()) as {
-        total?: number;
-        nextOffset?: number;
-        end?: boolean;
-        species?: ShelfRow[];
-      };
-      const seen = new Set(speciesUnder(genusId).map((taxon) => taxon.name.toLowerCase()));
-      for (const row of state.pending) seen.add(row.name.toLowerCase());
-      for (const row of page.species ?? []) {
-        const name = row.name.trim();
-        if (!name || seen.has(name.toLowerCase())) continue;
-        state.pending.push({ name, usageKey: row.usageKey });
-        seen.add(name.toLowerCase());
-      }
-      if (typeof page.total === "number" && page.total > 0) state.total = page.total;
-      state.scanned = typeof page.nextOffset === "number" ? page.nextOffset : state.scanned;
-      if (page.end || (page.species ?? []).length === 0) state.done = true;
-    }
-    const take = state.pending.splice(0, 50 - gained);
-    if (take.length === 0) break;
-    const ids = attachGenusSpecies(genusId, take, take.length, true);
-    state.ids.push(...ids);
-    gained += ids.length;
-  }
-  return { ids: [...state.ids], rest: restOf(genusId, state) };
-}
+  genusHydrateIds,
+  genusHydrateRest,
+  hydrateGenusBatch,
+} from "@/lib/genusHydrate";
 
 export function GenusShelf({
   genusId,
@@ -99,10 +31,9 @@ export function GenusShelf({
   const loading = useRef(false);
   const grown = useRef(false);
   const genus = taxonById(genusId);
-  const cached = memory.get(genusId);
-  const [ids, setIds] = useState<string[]>(cached?.ids ?? []);
-  const [rest, setRest] = useState(() => (cached ? restOf(genusId, cached) : 0));
-  const [busy, setBusy] = useState(!cached?.ids.length);
+  const [ids, setIds] = useState<string[]>(() => genusHydrateIds(genusId));
+  const [rest, setRest] = useState(() => genusHydrateRest(genusId));
+  const [busy, setBusy] = useState(() => genusHydrateIds(genusId).length === 0);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -113,16 +44,16 @@ export function GenusShelf({
   }, [onClose, suspendEscape]);
 
   useEffect(() => {
-    const stored = memory.get(genusId);
-    if (stored && stored.ids.length > 0) {
-      setIds(stored.ids);
-      setRest(restOf(genusId, stored));
+    const stored = genusHydrateIds(genusId);
+    if (stored.length > 0) {
+      setIds(stored);
+      setRest(genusHydrateRest(genusId));
       setBusy(false);
       return;
     }
     let alive = true;
     setBusy(true);
-    void loadShelf(genusId)
+    void hydrateGenusBatch(genusId)
       .then((batch) => {
         if (!alive || !batch) return;
         setIds(batch.ids);
@@ -155,7 +86,7 @@ export function GenusShelf({
     grown.current = true;
     setBusy(true);
     try {
-      const batch = await loadShelf(genusId);
+      const batch = await hydrateGenusBatch(genusId);
       if (batch) {
         setIds(batch.ids);
         setRest(batch.rest);
