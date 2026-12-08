@@ -95,7 +95,7 @@ function analysisSections(
   ).flatMap(([id, title, text]) => (text && matchesLocale(text, locale) ? [{ id, title, text }] : []));
 }
 
-function FloraSpotterLink({ name, label, hint }: { name: string; label: string; hint: string }) {
+function FloraSpotterLink({ name, label, hint, onOpen }: { name: string; label: string; hint: string; onOpen?: () => void }) {
   const href = floraSpotterMapUrl(name);
   if (!href) return null;
   return (
@@ -105,6 +105,7 @@ function FloraSpotterLink({ name, label, hint }: { name: string; label: string; 
         href={href}
         target="_blank"
         rel="noreferrer"
+        onClick={() => onOpen?.()}
         className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#0c6e42] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#148554]"
       >
         {label}
@@ -635,6 +636,7 @@ export function PlantDetailModal({
   hint = null,
   title,
   onClose,
+  onShowExternal,
 }: {
   taxonId?: string | null;
   explanation?: LexiconExplanation | null;
@@ -643,6 +645,7 @@ export function PlantDetailModal({
   hint?: string | null;
   title?: string;
   onClose: () => void;
+  onShowExternal?: () => void;
 }) {
   const { locale, t } = usePrefs();
   const titleId = useId();
@@ -868,7 +871,7 @@ export function PlantDetailModal({
               ) : null}
               {!loading && dossierState.settled ? (
                 <div className="border-t border-[#d5e7dc] pt-4">
-                  <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} />
+                  <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} onOpen={onShowExternal} />
                 </div>
               ) : null}
             </div>
@@ -1140,7 +1143,7 @@ export function PlantDetailModal({
             ) : null}
             {!lexiconPending && dossierState.settled ? (
               <div className="border-t border-[#d5e7dc] pt-4">
-                <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} />
+                <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} onOpen={onShowExternal} />
               </div>
             ) : null}
           </div>

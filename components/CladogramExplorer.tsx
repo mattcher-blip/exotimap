@@ -825,15 +825,7 @@ export function CladogramExplorer() {
   }
 
   function resetView() {
-    if (modeRef.current === "globe") {
-      globeRef.current?.reset();
-      return;
-    }
-    const { w, h } = sizeRef.current;
-    if (w === 0 || h === 0) return;
-    if (rideRef.current) rideRef.current.follow = false;
-    treeAdjusted.current = false;
-    animateTo(viewFrame(model, focusId, w, h));
+    releaseFocus(true);
   }
 
   function frameNode(id: string) {
@@ -882,6 +874,7 @@ export function CladogramExplorer() {
   }
 
   function arrive(id: string, follow: boolean) {
+    if (streetIdRef.current !== id) return;
     keepSearchFrame.current = false;
     rideRef.current = null;
     globeRiding.current = false;
@@ -983,20 +976,27 @@ export function CladogramExplorer() {
     restoreOpeningView(camera);
   }
 
+  function stripTaxonParam() {
+    const url = new URL(window.location.href);
+    if (!url.pathname.startsWith("/kladogramm") || !url.searchParams.has("taxon")) return;
+    url.searchParams.delete("taxon");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  }
+
+  function releaseFocus(camera = true) {
+    clearSearch(camera);
+    clearScanFocus();
+    stripTaxonParam();
+  }
+
   const pathname = usePathname();
   const leftForHome = useRef(false);
   const clearForHome = useRef<() => void>(() => {});
   clearForHome.current = () => {
     flushSync(() => {
-      clearSearch(false);
+      releaseFocus(false);
       setOverviewOpen(false);
     });
-    clearScanFocus();
-    const url = new URL(window.location.href);
-    if (url.pathname.startsWith("/kladogramm") && url.searchParams.has("taxon")) {
-      url.searchParams.delete("taxon");
-      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    }
     globeRef.current?.reset(true);
   };
   useEffect(() => {
@@ -1033,9 +1033,8 @@ export function CladogramExplorer() {
     if (pathname !== "/") return;
     if (leftForHome.current) return;
     leftForHome.current = true;
-    clearSearch(false);
+    releaseFocus(false);
     setOverviewOpen(false);
-    clearScanFocus();
     // Der Explorer bleibt beim Seitenwechsel eingehängt. Der Effekt räumt nur auf der Startseite auf.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
@@ -1815,8 +1814,7 @@ export function CladogramExplorer() {
                     setSearchNotice(null);
                     setActiveHit(0);
                     if (!value.trim()) {
-                      setLiveHits([]);
-                      restoreOpeningView();
+                      releaseFocus();
                       return;
                     }
                     setSearchOpen(true);
@@ -1833,7 +1831,7 @@ export function CladogramExplorer() {
                   <button
                     type="button"
                     onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => clearSearch()}
+                    onClick={() => releaseFocus()}
                     aria-label={t.panel.close}
                     className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-semibold leading-none text-forest hover:bg-forest/10"
                   >
@@ -2554,6 +2552,9 @@ export function CladogramExplorer() {
             return spoken ? fill(t.cladogram.vernacularHit, { query: spoken.name, name: taxon.name }) : null;
           })()}
           onClose={() => setDetailId(null)}
+          onShowExternal={() => {
+            flushSync(() => releaseFocus(true));
+          }}
         />
       ) : null}
       <MobileNav />
