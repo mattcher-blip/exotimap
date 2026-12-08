@@ -64,6 +64,7 @@ import { CladogramGlobe, type GlobeHandle } from "@/components/CladogramGlobe";
 import { GenusShelf } from "@/components/GenusShelf";
 import { TaxonPanel, type PanelTab } from "@/components/TaxonPanel";
 import { PlantDetailModal /* TaxonPortrait */ } from "@/components/PlantDetailModal";
+import { CladogramOverview } from "@/components/CladogramOverview";
 import { familyColor /* lineColor, pointColor */ } from "@/lib/familyColor";
 
 type CladogramView = "globe" | "tree";
@@ -430,6 +431,7 @@ export function CladogramExplorer() {
   const [searchHitId, setSearchHitId] = useState<string | null>(null);
   const [graftMode, setGraftMode] = useState(false);
   const [plantFilter, setPlantFilter] = useState<PlantFilter>("all");
+  const [overviewOpen, setOverviewOpen] = useState(false);
   const [graftNotice, setGraftNotice] = useState(false);
   const [mode, setMode] = useState<CladogramView>("globe");
   const [modeReady, setModeReady] = useState(false);
@@ -980,7 +982,10 @@ export function CladogramExplorer() {
   const leftForHome = useRef(false);
   const clearForHome = useRef<() => void>(() => {});
   clearForHome.current = () => {
-    flushSync(() => clearSearch(false));
+    flushSync(() => {
+      clearSearch(false);
+      setOverviewOpen(false);
+    });
     clearScanFocus();
     const url = new URL(window.location.href);
     if (url.pathname.startsWith("/kladogramm") && url.searchParams.has("taxon")) {
@@ -1024,6 +1029,7 @@ export function CladogramExplorer() {
     if (leftForHome.current) return;
     leftForHome.current = true;
     clearSearch(false);
+    setOverviewOpen(false);
     clearScanFocus();
     // Der Explorer bleibt beim Seitenwechsel eingehängt. Der Effekt räumt nur auf der Startseite auf.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1953,6 +1959,16 @@ export function CladogramExplorer() {
                 <path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </label>
+            <button
+              type="button"
+              onClick={() => {
+                setGuideOpen(false);
+                setOverviewOpen(true);
+              }}
+              className="surface inline-flex min-h-10 items-center rounded-full px-3 text-xs font-semibold text-forest sm:min-h-11 sm:text-sm"
+            >
+              {t.cladogram.overview.open}
+            </button>
             {graftAnchor ? (
               <button
                 type="button"
@@ -2497,7 +2513,21 @@ export function CladogramExplorer() {
             onToggleBranch={isCollapsible(selectedTaxon.id) ? () => toggleBranch(selectedTaxon.id) : undefined}
           />
         ) : null}
-        <CladogramGuide open={guideOpen} suspendEscape={Boolean(detailId)} onClose={() => setGuideOpen(false)} />
+        <CladogramGuide open={guideOpen} suspendEscape={Boolean(detailId) || overviewOpen} onClose={() => setGuideOpen(false)} />
+        {overviewOpen ? (
+          <CladogramOverview
+            locale={locale}
+            catalogVersion={catalogVersion}
+            labels={t}
+            suspendEscape={Boolean(detailId)}
+            onClose={() => setOverviewOpen(false)}
+            onOpen={setDetailId}
+            onFocus={(id) => {
+              setOverviewOpen(false);
+              chooseHit(id);
+            }}
+          />
+        ) : null}
       </div>
       {shelfGenus ? (
         <GenusShelf

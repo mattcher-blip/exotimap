@@ -50,6 +50,13 @@ function matchesFilter(taxon: TaxonRecord, filter: Exclude<PlantFilter, "all">) 
   return false;
 }
 
+const TRAIT_ORDER = ["woody", "climber", "edible", "hardy"] as const;
+
+/** Merkmale eines Taxons, mit derselben Vererbung wie der Kladogramm-Filter. */
+export function taxonTraits(taxon: TaxonRecord) {
+  return TRAIT_ORDER.filter((trait) => matchesFilter(taxon, trait));
+}
+
 /** Passende Taxa über alle Familien. `null` ist der ungefilterte Normalzustand. */
 export function matchingIds(filter: PlantFilter) {
   if (filter === "all") return null;

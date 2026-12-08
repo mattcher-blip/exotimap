@@ -177,7 +177,7 @@ function loadPortrait(name: string) {
 
 const PORTRAIT_RANKS = new Set<TaxonRank>(["clade", "family", "subfamily", "genus", "species"]);
 
-function useTaxonPortrait(name: string, enabled: boolean) {
+export function useTaxonPortrait(name: string, enabled: boolean) {
   const key = portraitKey(name);
   const [hit, setHit] = useState<PortraitHit | null>(() => portraitMemory.get(key) ?? null);
   const [settled, setSettled] = useState(() => portraitMemory.has(key));

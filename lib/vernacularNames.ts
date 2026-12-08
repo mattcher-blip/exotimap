@@ -16,6 +16,7 @@ const data = catalog as VernacularCatalog;
 
 const scientificKeys = new Set((data.scientificNames ?? []).map((name) => foldTaxonName(name)));
 const byKey = new Map<string, VernacularHit>();
+const namesByTaxon = new Map<string, string[]>();
 
 for (const entry of data.entries ?? []) {
   const key = foldTaxonName(entry.name);
@@ -23,6 +24,19 @@ for (const entry of data.entries ?? []) {
   const previous = byKey.get(key);
   if (previous && foldTaxonName(previous.taxon) !== foldTaxonName(entry.taxon)) continue;
   if (!previous) byKey.set(key, { name: entry.name, taxon: entry.taxon });
+}
+
+for (const row of byKey.values()) {
+  const key = foldTaxonName(row.taxon);
+  if (!key) continue;
+  const list = namesByTaxon.get(key) ?? [];
+  list.push(row.name);
+  namesByTaxon.set(key, list);
+}
+
+/** Trivialnamen, die im Katalog auf diesen wissenschaftlichen Namen zeigen. */
+export function vernacularsOfTaxon(scientificName: string) {
+  return namesByTaxon.get(foldTaxonName(scientificName)) ?? [];
 }
 
 export function exactVernacular(query: string): VernacularHit | null {

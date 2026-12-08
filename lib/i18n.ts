@@ -208,6 +208,29 @@ export type Dictionary = {
       edible: string;
       hardy: string;
     };
+    overview: {
+      open: string;
+      title: string;
+      back: string;
+      show: string;
+      countOne: string;
+      countMany: string;
+      search: string;
+      region: string;
+      family: string;
+      trait: string;
+      allRegions: string;
+      allFamilies: string;
+      empty: string;
+      regions: {
+        south: string;
+        americas: string;
+        asia: string;
+        africa: string;
+        oceania: string;
+        europe: string;
+      };
+    };
   };
   panel: {
     close: string;
@@ -677,6 +700,29 @@ function de(): Dictionary {
         climber: "Kletterpflanzen",
         edible: "Essbar",
         hardy: "Frosttolerant / Kalthaus",
+      },
+      overview: {
+        open: "Übersicht",
+        title: "Übersicht",
+        back: "Zurück",
+        show: "Im Kladogramm",
+        countOne: "{n} Eintrag",
+        countMany: "{n} Einträge",
+        search: "Name, Synonym oder Trivialname",
+        region: "Region / Herkunft",
+        family: "Familie",
+        trait: "Merkmal",
+        allRegions: "Alle Regionen",
+        allFamilies: "Alle Familien",
+        empty: "Keine Einträge für diese Auswahl.",
+        regions: {
+          south: "Südamerika",
+          americas: "Mittel- & Nordamerika",
+          asia: "Asien",
+          africa: "Afrika",
+          oceania: "Australien & Ozeanien",
+          europe: "Europa / Mittelmeer",
+        },
       },
     },
     panel: {
@@ -1249,6 +1295,29 @@ function en(): Dictionary {
         edible: "Edible",
         hardy: "Frost-tolerant / cool house",
       },
+      overview: {
+        open: "Overview",
+        title: "Overview",
+        back: "Back",
+        show: "In the cladogram",
+        countOne: "{n} entry",
+        countMany: "{n} entries",
+        search: "Name, synonym or common name",
+        region: "Region / origin",
+        family: "Family",
+        trait: "Trait",
+        allRegions: "All regions",
+        allFamilies: "All families",
+        empty: "No entries for this selection.",
+        regions: {
+          south: "South America",
+          americas: "Central & North America",
+          asia: "Asia",
+          africa: "Africa",
+          oceania: "Australia & Oceania",
+          europe: "Europe / Mediterranean",
+        },
+      },
     },
     panel: {
       close: "Close",
@@ -1710,6 +1779,29 @@ function pt(): Dictionary {
         climber: "Trepadeiras",
         edible: "Comestível",
         hardy: "Tolerante à geada / estufa fria",
+      },
+      overview: {
+        open: "Visão geral",
+        title: "Visão geral",
+        back: "Voltar",
+        show: "No cladograma",
+        countOne: "{n} entrada",
+        countMany: "{n} entradas",
+        search: "Nome, sinónimo ou nome comum",
+        region: "Região / origem",
+        family: "Família",
+        trait: "Característica",
+        allRegions: "Todas as regiões",
+        allFamilies: "Todas as famílias",
+        empty: "Nenhuma entrada para esta seleção.",
+        regions: {
+          south: "América do Sul",
+          americas: "América Central e do Norte",
+          asia: "Ásia",
+          africa: "África",
+          oceania: "Austrália e Oceânia",
+          europe: "Europa / Mediterrâneo",
+        },
       },
     },
     panel: {
@@ -2173,6 +2265,29 @@ function es(): Dictionary {
         edible: "Comestible",
         hardy: "Tolerante a las heladas / invernadero frío",
       },
+      overview: {
+        open: "Vista general",
+        title: "Vista general",
+        back: "Volver",
+        show: "En el cladograma",
+        countOne: "{n} entrada",
+        countMany: "{n} entradas",
+        search: "Nombre, sinónimo o nombre común",
+        region: "Región / origen",
+        family: "Familia",
+        trait: "Característica",
+        allRegions: "Todas las regiones",
+        allFamilies: "Todas las familias",
+        empty: "Ninguna entrada para esta selección.",
+        regions: {
+          south: "Sudamérica",
+          americas: "América Central y del Norte",
+          asia: "Asia",
+          africa: "África",
+          oceania: "Australia y Oceanía",
+          europe: "Europa / Mediterráneo",
+        },
+      },
     },
     panel: {
       close: "Cerrar",
@@ -2635,6 +2750,29 @@ function fr(): Dictionary {
         edible: "Comestible",
         hardy: "Tolérant au gel / serre froide",
       },
+      overview: {
+        open: "Aperçu",
+        title: "Aperçu",
+        back: "Retour",
+        show: "Dans le cladogramme",
+        countOne: "{n} entrée",
+        countMany: "{n} entrées",
+        search: "Nom, synonyme ou nom commun",
+        region: "Région / origine",
+        family: "Famille",
+        trait: "Caractère",
+        allRegions: "Toutes les régions",
+        allFamilies: "Toutes les familles",
+        empty: "Aucune entrée pour cette sélection.",
+        regions: {
+          south: "Amérique du Sud",
+          americas: "Amérique centrale et du Nord",
+          asia: "Asie",
+          africa: "Afrique",
+          oceania: "Australie et Océanie",
+          europe: "Europe / Méditerranée",
+        },
+      },
     },
     panel: {
       close: "Fermer",
@@ -3096,6 +3234,29 @@ function it(): Dictionary {
         climber: "Rampicanti",
         edible: "Commestibile",
         hardy: "Tollerante al gelo / serra fredda",
+      },
+      overview: {
+        open: "Panoramica",
+        title: "Panoramica",
+        back: "Indietro",
+        show: "Nel cladogramma",
+        countOne: "{n} voce",
+        countMany: "{n} voci",
+        search: "Nome, sinonimo o nome comune",
+        region: "Regione / origine",
+        family: "Famiglia",
+        trait: "Carattere",
+        allRegions: "Tutte le regioni",
+        allFamilies: "Tutte le famiglie",
+        empty: "Nessuna voce per questa selezione.",
+        regions: {
+          south: "Sudamerica",
+          americas: "America centrale e del Nord",
+          asia: "Asia",
+          africa: "Africa",
+          oceania: "Australia e Oceania",
+          europe: "Europa / Mediterraneo",
+        },
       },
     },
     panel: {
