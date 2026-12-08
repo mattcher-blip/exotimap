@@ -152,11 +152,11 @@ body {
 }
 
 .graft-pulse-point {
-  animation: graft-point 2.6s ease-in-out infinite;
+  animation: graft-point 1.05s ease-in-out infinite;
 }
 
 .graft-pulse-ring {
-  animation: graft-ring 2.6s ease-in-out infinite;
+  animation: graft-ring 1.05s ease-in-out infinite;
 }
 
 .graft-pulse-frame {
@@ -246,22 +246,22 @@ body {
 @keyframes graft-point {
   0%,
   100% {
-    opacity: 0.45;
+    opacity: 1;
   }
   50% {
-    opacity: 0.95;
+    opacity: 0.12;
   }
 }
 
 @keyframes graft-ring {
   0%,
   100% {
-    transform: scale(0.92);
-    opacity: 0.28;
+    transform: scale(0.85);
+    opacity: 1;
   }
   50% {
-    transform: scale(1.28);
-    opacity: 0.8;
+    transform: scale(1.7);
+    opacity: 0;
   }
 }
 

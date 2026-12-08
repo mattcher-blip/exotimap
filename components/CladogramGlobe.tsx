@@ -76,7 +76,7 @@ function openingCamera(sphere: Sphere, width: number, height: number): Camera {
 }
 
 function nearCamera(sphere: Sphere, width: number, height: number): Camera {
-  const zoom = clamp(Math.min(width, height) / 125, 5.6, 8.2);
+  const zoom = clamp(Math.min(width, height) / 72, 10.5, 15.5);
   const reserve = Math.min(88, height * 0.12);
   const availH = Math.max(1, height - reserve);
   const radius = Math.min(width, availH) * 0.4 * zoom;

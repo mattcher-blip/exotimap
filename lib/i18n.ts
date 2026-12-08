@@ -199,6 +199,7 @@ export type Dictionary = {
     graftToggle: string;
     graftLegend: string;
     graftNone: string;
+    graftMissing: string;
   };
   panel: {
     close: string;
@@ -660,6 +661,7 @@ function de(): Dictionary {
       graftToggle: "Mögliche Veredlung",
       graftLegend: "Weiß pulsierende Knoten sind belegte Veredlungspartner aus den vorhandenen Beispieldaten.",
       graftNone: "Für diesen Treffer liegen im Kladogramm keine belegten Veredlungskandidaten vor. Eine Verträglichkeit muss stets fachlich geprüft werden.",
+      graftMissing: "Wir konnten leider keine verlässliche Quelle für eine Veredlung finden.",
     },
     panel: {
       close: "Schließen",
@@ -1222,6 +1224,7 @@ function en(): Dictionary {
       graftToggle: "Possible graft",
       graftLegend: "Nodes pulsing white are documented graft partners from the sample data.",
       graftNone: "This hit has no documented graft candidates in the cladogram. Compatibility must always be checked professionally.",
+      graftMissing: "We could not find a reliable source for a graft.",
     },
     panel: {
       close: "Close",
@@ -1675,6 +1678,7 @@ function pt(): Dictionary {
       graftToggle: "Enxertia possível",
       graftLegend: "Nós a pulsar a branco são parceiros de enxertia documentados nos dados de exemplo.",
       graftNone: "Para este resultado não há candidatos de enxertia documentados no cladograma. A compatibilidade tem de ser sempre verificada por um especialista.",
+      graftMissing: "Não encontrámos uma fonte fiável para uma enxertia.",
     },
     panel: {
       close: "Fechar",
@@ -2128,6 +2132,7 @@ function es(): Dictionary {
       graftToggle: "Injerto posible",
       graftLegend: "Los nodos que palpitan en blanco son compañeros de injerto documentados en los datos de ejemplo.",
       graftNone: "Para este resultado no hay candidatos de injerto documentados en el cladograma. La compatibilidad debe comprobarse siempre de forma técnica.",
+      graftMissing: "No hemos encontrado una fuente fiable para un injerto.",
     },
     panel: {
       close: "Cerrar",
@@ -2581,6 +2586,7 @@ function fr(): Dictionary {
       graftToggle: "Greffe possible",
       graftLegend: "Les nœuds qui pulsent en blanc sont des partenaires de greffe documentés dans les données d’exemple.",
       graftNone: "Pour ce résultat, le cladogramme ne contient aucun candidat de greffe documenté. La compatibilité doit toujours être vérifiée sur le plan technique.",
+      graftMissing: "Nous n'avons pas trouvé de source fiable pour une greffe.",
     },
     panel: {
       close: "Fermer",
@@ -3034,6 +3040,7 @@ function it(): Dictionary {
       graftToggle: "Innesto possibile",
       graftLegend: "I nodi che pulsano in bianco sono partner di innesto documentati nei dati di esempio.",
       graftNone: "Per questo risultato il cladogramma non ha candidati di innesto documentati. La compatibilità va sempre verificata sul piano tecnico.",
+      graftMissing: "Non abbiamo trovato una fonte affidabile per un innesto.",
     },
     panel: {
       close: "Chiudi",

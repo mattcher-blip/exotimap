@@ -34,24 +34,24 @@ import { clearScanFocus, takeScanFocus } from "@/lib/scanFocus";
 */
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
-  descendantIds,
-  displayName,
+  /* descendantIds, */
+  /* displayName, */
   easeInOut,
-  fadeIn,
+  /* fadeIn, */
   introClock,
   isCollapsible,
   openingRide,
-  labelPriority,
+  /* labelPriority, */
   layoutTree,
-  packPortraitRows,
-  PORTRAIT_BLEED_X,
-  PORTRAIT_BLEED_Y,
-  PORTRAIT_FOOTER,
-  PORTRAIT_SHELF_SIZE,
+  /* packPortraitRows, */
+  /* PORTRAIT_BLEED_X, */
+  /* PORTRAIT_BLEED_Y, */
+  /* PORTRAIT_FOOTER, */
+  /* PORTRAIT_SHELF_SIZE, */
   lineageOf,
   pointAlong,
   streetRoute,
-  wantsLabel,
+  /* wantsLabel, */
   type CladogramModel,
   type Point,
 } from "@/lib/cladogram-layout";
@@ -59,8 +59,8 @@ import { CladogramGuide, cladogramGuideHidden } from "@/components/CladogramGuid
 import { CladogramGlobe, type GlobeHandle } from "@/components/CladogramGlobe";
 import { GenusShelf } from "@/components/GenusShelf";
 import { TaxonPanel, type PanelTab } from "@/components/TaxonPanel";
-import { PlantDetailModal, TaxonPortrait } from "@/components/PlantDetailModal";
-import { familyColor, lineColor, pointColor } from "@/lib/familyColor";
+import { PlantDetailModal /* TaxonPortrait */ } from "@/components/PlantDetailModal";
+import { familyColor /* lineColor, pointColor */ } from "@/lib/familyColor";
 
 type CladogramView = "globe" | "tree";
 const VIEW_KEY = "exotimap-cladogram-view";
@@ -71,8 +71,8 @@ const START_FAMILY = "myrtaceae";
 const MIN_K = 0.05;
 const MAX_K = 48;
 /** Zähler-Kreise bleiben im weiten Baumausschnitt aus und blenden erst beim Heranzoomen ein. */
-const COUNTER_SCALE_IN = 1.15;
-const COUNTER_SCALE_FULL = 1.65;
+/* const COUNTER_SCALE_IN = 1.15; */
+/* const COUNTER_SCALE_FULL = 1.65; */
 const INITIAL_VIEW: View = { x: 0, y: 0, k: 0.3 };
 
 type ActiveRide = {
@@ -263,6 +263,7 @@ function bannerStations(stations: { id: string; t: number }[], locale: UiLang): 
   return unique;
 }
 
+/* Globus/Baum-Umschalter vorerst aus
 function ViewSwitch({
   mode,
   onChange,
@@ -308,6 +309,7 @@ function ViewSwitch({
     </div>
   );
 }
+*/
 
 function ZoomGroup({
   onOut,
@@ -423,6 +425,7 @@ export function CladogramExplorer() {
   streetIdRef.current = streetId;
   const [searchHitId, setSearchHitId] = useState<string | null>(null);
   const [graftMode, setGraftMode] = useState(false);
+  const [graftNotice, setGraftNotice] = useState(false);
   const [mode, setMode] = useState<CladogramView>("globe");
   const [modeReady, setModeReady] = useState(false);
   modeRef.current = mode;
@@ -431,11 +434,13 @@ export function CladogramExplorer() {
   const [marker, setMarker] = useState<{ x: number; y: number; t: number } | null>(null);
 
   useEffect(() => {
+    /* Gespeicherte Baumansicht vorerst aus
     const stored = window.localStorage.getItem(VIEW_KEY);
     if (stored === "tree") {
       enteredTree.current = true;
       setMode("tree");
     } else if (stored === "globe") setMode("globe");
+    */
     setModeReady(true);
   }, []);
 
@@ -509,7 +514,20 @@ export function CladogramExplorer() {
   }, [graftAnchor, graftMode, model.nodes]);
   useEffect(() => {
     setGraftMode(false);
+    setGraftNotice(false);
   }, [searchHitId]);
+  useEffect(() => {
+    if (!graftMode || !graftAnchor || graftIds.size > 0) {
+      setGraftNotice(false);
+      return;
+    }
+    setGraftNotice(true);
+    const timer = window.setTimeout(() => {
+      setGraftNotice(false);
+      setGraftMode(false);
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, [graftMode, graftAnchor, graftIds.size]);
   const families = useMemo(
     () => TAXA.filter((taxon) => taxon.rank === "family").sort((left, right) => left.name.localeCompare(right.name, "en")),
     [],
@@ -950,6 +968,7 @@ export function CladogramExplorer() {
     restoreOpeningView();
   }
 
+  /* Umschalten auf die Baumansicht vorerst aus
   function changeMode(next: CladogramView) {
     if (next === modeRef.current) return;
     const target = streetId ?? selected;
@@ -968,6 +987,7 @@ export function CladogramExplorer() {
     setGlobeTarget(next === "globe" ? target ?? focusId : null);
     setMode(next);
   }
+  */
 
   function startRide(id: string) {
     rideRef.current = null;
@@ -1537,6 +1557,7 @@ export function CladogramExplorer() {
     return new Set(lineageOf(pathKey).map((node) => node.id));
   }, [pathKey]);
 
+  /* Baum-Beschriftung vorerst aus
   const visibleLabels = useMemo(() => {
     const placed: { sx: number; sy: number; span: number }[] = [];
     const visible = new Set<string>();
@@ -1565,6 +1586,7 @@ export function CladogramExplorer() {
     }
     return visible;
   }, [focusId, model.nodes, pathIds, streetId, view.k, view.y]);
+  */
 
   const selectedTaxon = selected ? taxonById(selected) : undefined;
   const shownFamilyId = loadingFamily ?? focusId;
@@ -1582,6 +1604,7 @@ export function CladogramExplorer() {
         .map((node) => taxonById(node.id))
         .filter((node): node is NonNullable<typeof node> => Boolean(node))
     : [];
+  /* Baumkanten, Zähler und Porträts vorerst aus
   const quietEdges = model.edges.filter((edge) => !pathIds.has(edge.targetId));
   const focusEdges = model.edges.filter((edge) => pathIds.has(edge.targetId));
   const streetMode = Boolean(streetId);
@@ -1693,6 +1716,7 @@ export function CladogramExplorer() {
   const counterFade = fadeIn(view.k, COUNTER_SCALE_IN, COUNTER_SCALE_FULL);
   const stroke = 1.35 / view.k;
   const focusStroke = 2.15 / view.k;
+  */
 
   return (
     <div className="contain-inline flex h-dvh max-h-dvh w-full min-w-0 max-w-full flex-col overflow-hidden bg-cream text-ink">
@@ -1850,7 +1874,7 @@ export function CladogramExplorer() {
       <div className="contain-inline relative min-h-0 w-full min-w-0 max-w-full flex-1 overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex w-full min-w-0 max-w-full items-start justify-between gap-1.5 overflow-hidden p-2 sm:gap-2 sm:p-3">
           <div className="pointer-events-auto flex min-w-0 flex-col items-start gap-2">
-            <ViewSwitch mode={mode} onChange={changeMode} labels={t.cladogram} />
+            {/* <ViewSwitch mode={mode} onChange={changeMode} labels={t.cladogram} /> */}
             {graftAnchor ? (
               <button
                 type="button"
@@ -1861,12 +1885,14 @@ export function CladogramExplorer() {
                 {t.cladogram.graftToggle}
               </button>
             ) : null}
+            {/* Textbanner zur Veredlung vorerst aus
             {graftMode && graftAnchor ? (
               <p role="status" className="surface flex max-w-[17rem] items-start gap-2 rounded-2xl px-3 py-2 text-xs leading-relaxed text-ink">
                 {graftIds.size > 0 ? <span className="graft-pulse-point mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-white shadow-[0_0_0_1px_rgba(16,33,26,0.45)]" aria-hidden="true" /> : null}
                 {graftIds.size > 0 ? t.cladogram.graftLegend : t.cladogram.graftNone}
               </p>
             ) : null}
+            */}
           </div>
           <div className={`pointer-events-auto ${selectedTaxon ? "sm:mr-[24.25rem]" : ""}`}>
             <ZoomGroup
@@ -1899,6 +1925,31 @@ export function CladogramExplorer() {
             graftIds={graftIds}
           />
         ) : null}
+        {graftNotice ? (
+          <div
+            className="absolute inset-0 z-40 flex items-center justify-center bg-[#10211a]/55 px-6"
+            onClick={() => {
+              setGraftNotice(false);
+              setGraftMode(false);
+            }}
+          >
+            <div role="status" className="relative w-full max-w-md rounded-[1.6rem] bg-[#f7fbf6] px-8 py-7 text-center shadow-xl">
+              <button
+                type="button"
+                aria-label={t.panel.close}
+                onClick={() => {
+                  setGraftNotice(false);
+                  setGraftMode(false);
+                }}
+                className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-lg text-[#163328]"
+              >
+                ×
+              </button>
+              <p className="text-base leading-relaxed font-semibold text-[#163328]">{t.cladogram.graftMissing}</p>
+            </div>
+          </div>
+        ) : null}
+        {/* Baumansicht vorerst aus
         {mode === "tree" ? (
         <div
           ref={frameRef}
@@ -2185,6 +2236,7 @@ export function CladogramExplorer() {
           ) : null}
         </div>
         ) : null}
+        */}
 
         {marker && stations.length > 0 ? (
           <div className="pointer-events-none absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-3">
