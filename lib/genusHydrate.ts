@@ -25,10 +25,21 @@ type ShelfMemory = {
 const memory = new Map<string, ShelfMemory>();
 const inflight = new Map<string, Promise<{ ids: string[]; rest: number } | null>>();
 
-function restOf(genusId: string, state: ShelfMemory) {
+/** Still-not-attached shelf rows (drives GenusShelf “more”). */
+function unloadedRest(genusId: string, state: ShelfMemory) {
   const curated = speciesUnder(genusId).filter((taxon) => !taxon.shelf).length;
-  if (state.done && state.pending.length === 0) return 0;
   return Math.max(0, state.total - curated - state.ids.length);
+}
+
+/**
+ * Cladogram counter badge: species that are not drawn as individual tips
+ * (already-hydrated shelf entries + not yet attached). Full overview hydrate
+ * must not wipe this badge to 0.
+ */
+function badgeRest(genusId: string, state: ShelfMemory) {
+  const curated = speciesUnder(genusId).filter((taxon) => !taxon.shelf).length;
+  const total = state.total > 0 ? state.total : curated + state.ids.length + state.pending.length;
+  return Math.max(0, total - curated);
 }
 
 async function pullShelf(genusId: string, targetGain = 50) {
@@ -72,13 +83,14 @@ async function pullShelf(genusId: string, targetGain = 50) {
     state.ids.push(...ids);
     gained += ids.length;
   }
-  const rest = restOf(genusId, state);
+  const rest = unloadedRest(genusId, state);
   rememberGenus(genusId, {
     total: state.total,
     scanned: state.scanned,
     done: state.done && state.pending.length === 0,
   });
-  setGenusRemainder(genusId, rest);
+  // Badge stays visible/clickable even after a full search hydrate.
+  setGenusRemainder(genusId, badgeRest(genusId, state));
   return { ids: [...state.ids], rest };
 }
 
@@ -111,7 +123,19 @@ export async function hydrateGenusFully(genusId: string) {
 export function genusHydrateRest(genusId: string) {
   const state = memory.get(genusId);
   if (!state) return genusProgress(genusId)?.total ?? 0;
-  return restOf(genusId, state);
+  return unloadedRest(genusId, state);
+}
+
+/** Cladogram counter value after hydrates (shelf + pending). */
+export function genusBadgeRest(genusId: string) {
+  const state = memory.get(genusId);
+  if (!state) {
+    const known = genusProgress(genusId);
+    if (!known) return 0;
+    const curated = speciesUnder(genusId).filter((taxon) => !taxon.shelf).length;
+    return Math.max(0, known.total - curated);
+  }
+  return badgeRest(genusId, state);
 }
 
 export function genusHydrateIds(genusId: string) {

@@ -21,22 +21,55 @@ function familyNameOf(taxon: TaxonRecord) {
   return null;
 }
 
-function scoreOf(folded: string, needle: string) {
+export function taxonGenusToken(taxon: { name: string }) {
+  return foldTaxonName(taxon.name).split(" ")[0] ?? "";
+}
+
+/** Single-token query that exactly names a curated genus (e.g. “Plinia”). */
+export function exactGenusForQuery(query: string) {
+  const needle = foldTaxonName(query);
+  if (needle.length < 2 || needle.includes(" ")) return null;
+  return (
+    taxaCatalog().find(
+      (taxon) => taxon.rank === "genus" && !taxon.remainder && foldTaxonName(taxon.name) === needle,
+    ) ?? null
+  );
+}
+
+function scoreOf(folded: string, needle: string, genusLocked: boolean) {
   if (needle.length < 2 || !folded) return null;
   if (folded === needle) return 0;
-  const tokens = folded.split(" ");
-  if (needle.length >= 3 && tokens.includes(needle)) return 1;
-  if (needle.length >= 3 && (folded.includes(needle) || tokens.some((token) => token.startsWith(needle)))) return 2;
+  const tokens = folded.split(" ").filter(Boolean);
+  // Exact token (“Plinia …” / trivial name word).
+  if (tokens.includes(needle)) return 1;
+  // While locking to a known genus, do not fuzzy-match “pliniinae” or foreign synonyms.
+  if (genusLocked) return null;
+  // Incomplete typing: “plini” → Plinia, but not “plinia” → Pliniinae.
+  if (needle.length >= 3 && tokens.some((token) => token.startsWith(needle) && token.length > needle.length)) {
+    return 2;
+  }
   return null;
+}
+
+function keepForGenusQuery(taxon: TaxonRecord, needle: string, matchedLabel: string | null) {
+  const genus = taxonGenusToken(taxon);
+  if (genus === needle) return true;
+  // Vernacular / common-name hits for a genus word are intentionally ignored;
+  // users looking for “Jaboticaba” type that trivial name instead.
+  void matchedLabel;
+  return false;
 }
 
 /**
  * Globale Suche über den ganzen Kladogramm-Bestand.
- * 0 = exakter Name, 1 = eigenständiges Wort im Trivialnamen, 2 = Teilwort oder Synonym.
+ * 0 = exakter Name, 1 = eigenständiges Wort im Trivialnamen, 2 = Teilwort-Präfix.
+ * Gattungsabfragen wie „Plinia“ bleiben auf diese Gattung beschränkt.
  */
 export function searchCladogram(query: string, locale: UiLang = "de") {
   const needle = foldTaxonName(query);
   if (needle.length < 2) return [];
+  const genusHit = exactGenusForQuery(query);
+  const genusLocked = Boolean(genusHit);
   // Include shelf species loaded from counter/cluster nodes.
   const catalog = taxaCatalog().filter((taxon) => !taxon.remainder);
   const byFold = new Map<string, TaxonRecord>();
@@ -55,6 +88,7 @@ export function searchCladogram(query: string, locale: UiLang = "de") {
   };
   const best = new Map<string, { taxon: TaxonRecord; score: number; matched: string | null }>();
   const keep = (taxon: TaxonRecord, score: number, label: string) => {
+    if (genusLocked && !keepForGenusQuery(taxon, needle, label)) return;
     const matched = foldTaxonName(label) === foldTaxonName(taxon.name) ? null : label;
     const current = best.get(taxon.id);
     if (!current || score < current.score) {
@@ -65,23 +99,34 @@ export function searchCladogram(query: string, locale: UiLang = "de") {
   };
 
   for (const taxon of catalog) {
-    const labels = [taxon.name, taxon.cladeLabel, ...Object.values(taxon.commonNames ?? {}), ...(taxon.synonyms ?? []), ...synonymsOfAccepted(taxon.name)];
+    const labels = [
+      taxon.name,
+      taxon.cladeLabel,
+      ...Object.values(taxon.commonNames ?? {}),
+      ...(taxon.synonyms ?? []),
+      // Historical synonyms of *other* genera (e.g. Eugenia ← “Plinia rubra”)
+      // must not pull those genera into a locked genus query.
+      ...(genusLocked ? [] : synonymsOfAccepted(taxon.name)),
+    ];
     for (const label of labels) {
       if (!label) continue;
-      const score = scoreOf(foldTaxonName(label), needle);
+      const score = scoreOf(foldTaxonName(label), needle, genusLocked);
       if (score === null) continue;
       keep(taxon, score, label);
     }
   }
-  for (const entry of vernacularEntries()) {
-    const taxon = resolveName(entry.taxon);
-    if (!taxon) continue;
-    for (const part of entry.name.split(/[,;]/)) {
-      const label = part.trim();
-      if (!label) continue;
-      const score = scoreOf(foldTaxonName(label), needle);
-      if (score === null) continue;
-      keep(taxon, score, label);
+  // Vernaculars: skip for exact genus locks so “Plinia” stays taxonomic.
+  if (!genusLocked) {
+    for (const entry of vernacularEntries()) {
+      const taxon = resolveName(entry.taxon);
+      if (!taxon) continue;
+      for (const part of entry.name.split(/[,;]/)) {
+        const label = part.trim();
+        if (!label) continue;
+        const score = scoreOf(foldTaxonName(label), needle, false);
+        if (score === null) continue;
+        keep(taxon, score, label);
+      }
     }
   }
 

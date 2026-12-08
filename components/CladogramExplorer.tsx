@@ -36,7 +36,7 @@ import { clearScanFocus } from "@/lib/scanFocus";
 import { takeScanFocus } from "@/lib/scanFocus";
 */
 import { searchCladogram } from "@/lib/cladogramSearch";
-import { generaMatchingNeedle, hydrateGenusFully } from "@/lib/genusHydrate";
+import { generaMatchingNeedle, genusBadgeRest, hydrateGenusFully } from "@/lib/genusHydrate";
 import { fill, type Dictionary } from "@/lib/i18n";
 import { matchingIds, type PlantFilter } from "@/lib/plantFilter";
 import {
@@ -615,6 +615,7 @@ export function CladogramExplorer() {
     void (async () => {
       for (const genusId of genera.slice(0, 4)) {
         await hydrateGenusFully(genusId);
+        setGenusRemainder(genusId, genusBadgeRest(genusId));
       }
       if (alive) bumpCatalog();
     })().catch(() => undefined);
@@ -1638,7 +1639,8 @@ export function CladogramExplorer() {
               rememberGenus(genus.id, { total: 0, scanned: 0, done: true });
               continue;
             }
-            const rest = row.total - speciesUnder(genus.id).length;
+            const curated = speciesUnder(genus.id).filter((taxon) => !taxon.shelf).length;
+            const rest = row.total - curated;
             rememberGenus(genus.id, { total: row.total, scanned: 0, done: rest <= 0 });
             if (rest > 0) {
               setGenusRemainder(genus.id, rest);

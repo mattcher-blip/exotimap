@@ -8,10 +8,12 @@ import {
   type TaxonRecord,
   type UiLang,
 } from "@/lib/cladogramData";
-import { generaMatchingNeedle, hydrateGenusFully } from "@/lib/genusHydrate";
+import { generaMatchingNeedle, genusBadgeRest, hydrateGenusFully } from "@/lib/genusHydrate";
+import { setGenusRemainder } from "@/lib/cladogramData";
 import { fill, type Dictionary } from "@/lib/i18n";
 import { familyOf, originOf, regionsInText, type RegionId } from "@/lib/originRegion";
 import { taxonTraits, type PlantFilter } from "@/lib/plantFilter";
+import { exactGenusForQuery, taxonGenusToken } from "@/lib/cladogramSearch";
 import { foldTaxonName, synonymsOfAccepted } from "@/lib/taxonSynonyms";
 import { vernacularsOfTaxon } from "@/lib/vernacularNames";
 
@@ -189,11 +191,20 @@ export function CladogramOverview({
     [rows],
   );
   const needle = foldTaxonName(searchQuery);
+  const genusLock = exactGenusForQuery(searchQuery);
   const visible = rows.filter((row) => {
     if (region !== "all" && !row.regions.includes(region)) return false;
     if (family !== "all" && row.familyId !== family) return false;
     if (trait !== "all" && !row.traits.includes(trait)) return false;
-    if (needle && !row.haystack.includes(needle)) return false;
+    if (needle) {
+      // Gattungsabfrage „Plinia“: nur diese Gattung / ihre Arten — keine
+      // historischen Synonyme anderer Gattungen (Eugenia ← Plinia rubra).
+      if (genusLock) {
+        if (taxonGenusToken(row.taxon) !== needle) return false;
+      } else if (!row.haystack.includes(needle)) {
+        return false;
+      }
+    }
     return true;
   });
 
@@ -217,6 +228,8 @@ export function CladogramOverview({
     void (async () => {
       for (const genusId of genera.slice(0, 4)) {
         await hydrateGenusFully(genusId);
+        // Re-assert counter badge after full hydrate (shelf species stay bundled).
+        setGenusRemainder(genusId, genusBadgeRest(genusId));
       }
       if (alive) {
         setHydrating(false);
