@@ -301,7 +301,6 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
     const familyClose = closeOn(familyPoint);
     introPoints.current = points;
     introOrangeRef.current = 0;
-    applyCamera(closeOn(tip));
     const startedAt = performance.now();
     let heldFamily = false;
     const paintOrange = (opacity: number) => {
@@ -309,9 +308,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       introOrangeRef.current = opacity;
       setIntroOrange(opacity);
     };
-    const step = (now: number) => {
-      if (introRef.current !== token) return;
-      const clock = introClock(now - startedAt);
+    const place = (clock: ReturnType<typeof introClock>) => {
       paintOrange(clock.orange);
       if (clock.phase === 2) {
         heldFamily = false;
@@ -328,7 +325,14 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
           pitch: familyClose.pitch + (target.pitch - familyClose.pitch) * blend,
           zoom: familyClose.zoom + (target.zoom - familyClose.zoom) * blend,
         });
+      } else {
+        applyCamera(closeOn(tip));
       }
+    };
+    const step = (now: number) => {
+      if (introRef.current !== token) return;
+      const clock = introClock(now - startedAt);
+      place(clock);
       if (!clock.done) motionRef.current = requestAnimationFrame(step);
       else {
         openingActive.current = false;
@@ -339,6 +343,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
         callbacks.current.onIntroEnd?.();
       }
     };
+    place(introClock(0));
     motionRef.current = requestAnimationFrame(step);
   }
 

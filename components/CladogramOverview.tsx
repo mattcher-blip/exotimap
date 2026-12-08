@@ -123,11 +123,13 @@ function OverviewThumb({ taxon }: { taxon: TaxonRecord }) {
 function FilterSelect({
   label,
   value,
+  active,
   onChange,
   children,
 }: {
   label: string;
   value: string;
+  active: boolean;
   onChange: (value: string) => void;
   children: ReactNode;
 }) {
@@ -138,11 +140,12 @@ function FilterSelect({
         aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="surface h-10 w-full cursor-pointer appearance-none truncate rounded-full pr-8 pl-3 text-xs font-semibold text-forest outline-none"
+        className={`surface h-10 w-full cursor-pointer appearance-none truncate rounded-full pr-8 pl-3 text-xs font-semibold outline-none ${active ? "choice-active" : "text-forest"}`}
+        style={active ? { background: "#f97316", color: "#000000", borderColor: "#f97316", colorScheme: "light" } : undefined}
       >
         {children}
       </select>
-      <svg viewBox="0 0 20 20" className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-forest" aria-hidden="true">
+      <svg viewBox="0 0 20 20" className={`pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 ${active ? "choice-active-mark" : "text-forest"}`} style={active ? { color: "#000000" } : undefined} aria-hidden="true">
         <path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </label>
@@ -218,7 +221,7 @@ export function CladogramOverview({
           </p>
         </div>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <FilterSelect label={copy.region} value={region} onChange={(value) => setRegion(value as RegionId | "all")}>
+          <FilterSelect label={copy.region} value={region} active={region !== "all"} onChange={(value) => setRegion(value as RegionId | "all")}>
             <option value="all">{copy.allRegions}</option>
             {REGION_ORDER.map((id) => (
               <option key={id} value={id}>
@@ -226,7 +229,7 @@ export function CladogramOverview({
               </option>
             ))}
           </FilterSelect>
-          <FilterSelect label={copy.family} value={family} onChange={setFamily}>
+          <FilterSelect label={copy.family} value={family} active={family !== "all"} onChange={setFamily}>
             <option value="all">{copy.allFamilies}</option>
             {families.map((entry) => (
               <option key={entry.id} value={entry.id}>
@@ -234,7 +237,7 @@ export function CladogramOverview({
               </option>
             ))}
           </FilterSelect>
-          <FilterSelect label={copy.trait} value={trait} onChange={(value) => setTrait(value as PlantFilter)}>
+          <FilterSelect label={copy.trait} value={trait} active={trait !== "all"} onChange={(value) => setTrait(value as PlantFilter)}>
             <option value="all">{labels.cladogram.filters.all}</option>
             {TRAITS.map((id) => (
               <option key={id} value={id}>

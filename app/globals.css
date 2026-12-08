@@ -102,6 +102,23 @@ body {
   border-color: var(--forest);
 }
 
+.choice-active {
+  background: #f97316;
+  color: #000000;
+  border-color: #f97316;
+  box-shadow: none;
+  color-scheme: light;
+}
+
+.choice-active option {
+  background: #ffffff;
+  color: #000000;
+}
+
+.choice-active-mark {
+  color: #000000;
+}
+
 ::selection {
   background: var(--sage);
   color: var(--ink);

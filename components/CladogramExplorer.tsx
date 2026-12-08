@@ -659,9 +659,7 @@ export function CladogramExplorer() {
       introOrangeRef.current = opacity;
       setIntroOrange(opacity);
     };
-    const step = (now: number) => {
-      if (!introRunning.current) return;
-      const clock = introClock(now - started);
+    const place = (clock: ReturnType<typeof introClock>) => {
       paintOrange(clock.orange);
       if (clock.phase === 2) {
         heldFamily = false;
@@ -678,7 +676,14 @@ export function CladogramExplorer() {
           x: familyClose.x + (end.x - familyClose.x) * blend,
           y: familyClose.y + (end.y - familyClose.y) * blend,
         });
+      } else {
+        commit(frameOf(tip, startK));
       }
+    };
+    const step = (now: number) => {
+      if (!introRunning.current) return;
+      const clock = introClock(now - started);
+      place(clock);
       if (!clock.done) animRef.current = requestAnimationFrame(step);
       else {
         introRunning.current = false;
@@ -690,7 +695,7 @@ export function CladogramExplorer() {
         revealGuide();
       }
     };
-    commit(frameOf(tip, startK));
+    place(introClock(0));
     animRef.current = requestAnimationFrame(step);
   }
 
@@ -1947,7 +1952,8 @@ export function CladogramExplorer() {
               <select
                 value={plantFilter}
                 onChange={(event) => setPlantFilter(event.target.value as PlantFilter)}
-                className="surface h-10 w-full cursor-pointer appearance-none truncate rounded-full pr-8 pl-3 text-xs font-semibold text-forest outline-none sm:h-11 sm:text-sm"
+                className={`surface h-10 w-full cursor-pointer appearance-none truncate rounded-full pr-8 pl-3 text-xs font-semibold outline-none sm:h-11 sm:text-sm ${plantFilter === "all" ? "text-forest" : "choice-active"}`}
+                style={plantFilter === "all" ? undefined : { background: "#f97316", color: "#000000", borderColor: "#f97316", colorScheme: "light" }}
               >
                 <option value="all">{t.cladogram.filters.all}</option>
                 <option value="woody">{t.cladogram.filters.woody}</option>
@@ -1955,7 +1961,7 @@ export function CladogramExplorer() {
                 <option value="edible">{t.cladogram.filters.edible}</option>
                 <option value="hardy">{t.cladogram.filters.hardy}</option>
               </select>
-              <svg viewBox="0 0 20 20" className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-forest" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className={`pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 ${plantFilter === "all" ? "text-forest" : "choice-active-mark"}`} style={plantFilter === "all" ? undefined : { color: "#000000" }} aria-hidden="true">
                 <path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </label>
@@ -1974,7 +1980,8 @@ export function CladogramExplorer() {
                 type="button"
                 aria-pressed={graftMode}
                 onClick={() => setGraftMode((on) => !on)}
-                className={`surface inline-flex min-h-10 items-center rounded-full px-3 text-xs font-semibold sm:min-h-11 sm:text-sm ${graftMode ? "bg-forest text-paper" : "text-forest"}`}
+                className={`surface inline-flex min-h-10 items-center rounded-full px-3 text-xs font-semibold sm:min-h-11 sm:text-sm ${graftMode ? "choice-active" : "text-forest"}`}
+                style={graftMode ? { background: "#f97316", color: "#000000", borderColor: "#f97316" } : undefined}
               >
                 {t.cladogram.graftToggle}
               </button>
@@ -2457,12 +2464,12 @@ export function CladogramExplorer() {
                       role="option"
                       aria-selected={family.id === shownFamilyId}
                       className={`block w-full touch-pan-y rounded-xl px-3 py-2 text-left text-sm ${
-                        family.id === shownFamilyId ? "font-semibold text-paper" : "text-ink"
+                        family.id === shownFamilyId ? "choice-active font-semibold" : "text-ink"
                       }`}
                       style={{
                         touchAction: "pan-y",
-                        background: `color-mix(in srgb, ${familyColor(family.id) ?? "var(--leaf)"} ${family.id === shownFamilyId ? "46%" : "24%"}, ${family.id === shownFamilyId ? "#10211a" : "transparent"})`,
-                        boxShadow: family.id === shownFamilyId ? `inset 4px 0 0 ${familyColor(family.id) ?? "var(--leaf)"}` : undefined,
+                        background: family.id === shownFamilyId ? "#f97316" : `color-mix(in srgb, ${familyColor(family.id) ?? "var(--leaf)"} 24%, transparent)`,
+                        color: family.id === shownFamilyId ? "#000000" : undefined,
                       }}
                       onClick={(event) => {
                         if (familyPress.current?.moved) {
@@ -2487,11 +2494,8 @@ export function CladogramExplorer() {
               aria-haspopup="listbox"
               aria-label={t.cladogram.familyMenu}
               onClick={() => setFamilyOpen((open) => !open)}
-              className="surface flex h-11 w-full items-center justify-between rounded-full px-4 text-sm font-semibold text-forest"
-              style={{
-                boxShadow: `inset 4px 0 0 ${familyColor(shownFamilyId) ?? "var(--leaf)"}`,
-                background: `color-mix(in srgb, ${familyColor(shownFamilyId) ?? "var(--leaf)"} 24%, var(--paper))`,
-              }}
+              className="surface choice-active flex h-11 w-full items-center justify-between rounded-full px-4 text-sm font-semibold"
+              style={{ background: "#f97316", color: "#000000", borderColor: "#f97316" }}
             >
               <span>{shownFamilyName}</span>
               <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${familyOpen ? "rotate-180" : ""}`} aria-hidden="true">
