@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { usePathname } from "next/navigation";
 import { MobileNav } from "@/components/MobileNav";
 import { SiteHeader } from "@/components/SiteHeader";
 import { usePrefs } from "@/components/Preferences";
@@ -29,8 +31,9 @@ import {
 import { binomialPrefix } from "@/lib/taxonResolve";
 import { foldTaxonName, synonymHint } from "@/lib/taxonSynonyms";
 import { exactVernacular, vernacularHint } from "@/lib/vernacularNames";
+import { clearScanFocus } from "@/lib/scanFocus";
 /* Scanner-Sprung zum Globus vorerst aus
-import { clearScanFocus, takeScanFocus } from "@/lib/scanFocus";
+import { takeScanFocus } from "@/lib/scanFocus";
 */
 import { fill, type Dictionary } from "@/lib/i18n";
 import {
@@ -939,16 +942,18 @@ export function CladogramExplorer() {
     globeRef.current?.play(id);
   }
 
-  function restoreOpeningView() {
+  function restoreOpeningView(camera = true) {
     cancelRide();
     setSearchHitId(null);
     setGraftMode(false);
+    setGraftNotice(false);
     setSelected(null);
     setDetailId(null);
     setShelfGenus(null);
     setSearchNotice(null);
     setSearchOpen(false);
     shelfFromSearch.current = false;
+    if (!camera) return;
     if (modeRef.current === "globe") {
       globeRef.current?.reset();
       return;
@@ -961,12 +966,65 @@ export function CladogramExplorer() {
     });
   }
 
-  function clearSearch() {
+  function clearSearch(camera = true) {
     setQuery("");
     setLiveHits([]);
     setActiveHit(0);
-    restoreOpeningView();
+    restoreOpeningView(camera);
   }
+
+  const pathname = usePathname();
+  const leftForHome = useRef(false);
+  const clearForHome = useRef<() => void>(() => {});
+  clearForHome.current = () => {
+    flushSync(() => clearSearch(false));
+    clearScanFocus();
+    const url = new URL(window.location.href);
+    if (url.pathname.startsWith("/kladogramm") && url.searchParams.has("taxon")) {
+      url.searchParams.delete("taxon");
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+    globeRef.current?.reset(true);
+  };
+  useEffect(() => {
+    const isHome = (href: string) => {
+      try {
+        return new URL(href, window.location.href).pathname === "/";
+      } catch {
+        return false;
+      }
+    };
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = (event.target as Element | null)?.closest?.("a[href]");
+      const href = anchor?.getAttribute("href");
+      if (!href || !isHome(href)) return;
+      leftForHome.current = true;
+      clearForHome.current();
+    };
+    const onNavigate = (event: Event) => {
+      const destination = (event as Event & { destination?: { url?: string } }).destination?.url;
+      if (!destination || !isHome(destination)) return;
+      leftForHome.current = true;
+      clearForHome.current();
+    };
+    document.addEventListener("click", onClick, true);
+    const navigation = (window as Window & { navigation?: EventTarget }).navigation;
+    navigation?.addEventListener("navigate", onNavigate);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      navigation?.removeEventListener("navigate", onNavigate);
+    };
+  }, []);
+  useEffect(() => {
+    if (pathname !== "/") return;
+    if (leftForHome.current) return;
+    leftForHome.current = true;
+    clearSearch(false);
+    clearScanFocus();
+    // Der Explorer bleibt beim Seitenwechsel eingehängt. Der Effekt räumt nur auf der Startseite auf.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   /* Umschalten auf die Baumansicht vorerst aus
   function changeMode(next: CladogramView) {
@@ -1761,7 +1819,7 @@ export function CladogramExplorer() {
                   <button
                     type="button"
                     onMouseDown={(event) => event.preventDefault()}
-                    onClick={clearSearch}
+                    onClick={() => clearSearch()}
                     aria-label={t.panel.close}
                     className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-semibold leading-none text-forest hover:bg-forest/10"
                   >

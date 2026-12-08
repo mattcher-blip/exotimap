@@ -28,7 +28,7 @@ import {
 
 export type GlobeHandle = {
   zoomBy: (factor: number) => void;
-  reset: () => void;
+  reset: (immediate?: boolean) => void;
   play: (id: string) => void;
   finish: () => void;
   stop: () => void;
@@ -383,7 +383,7 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
       stopMotion();
       setCamera((current) => ({ ...current, zoom: clamp(current.zoom * factor, ZOOM_MIN, ZOOM_MAX) }));
     },
-    reset() {
+    reset(immediate = false) {
       if (rideRef.current) rideRef.current.follow = false;
       rideRef.current = null;
       adjustedRef.current = true;
@@ -395,10 +395,14 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
         modelRef.current.nodes.find((item) => item.rank === "family") ??
         modelRef.current.nodes.find((item) => item.id === selected);
       const box = hostRef.current?.getBoundingClientRect();
+      if (!box || box.width < 2 || box.height < 2) {
+        adjustedRef.current = false;
+        return;
+      }
       const next = node
-        ? openingCamera(sphereOf(node.x, node.y, modelRef.current), box?.width ?? 390, box?.height ?? 640)
+        ? openingCamera(sphereOf(node.x, node.y, modelRef.current), box.width, box.height)
         : INITIAL;
-      animateCamera(from, next, 800, applyCamera, (id) => {
+      animateCamera(from, next, immediate ? 0 : 800, applyCamera, (id) => {
         motionRef.current = id;
       }, () => {
         adjustedRef.current = false;
