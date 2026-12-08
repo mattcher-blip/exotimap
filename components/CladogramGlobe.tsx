@@ -65,6 +65,17 @@ function sphereOf(x: number, y: number, model: CladogramModel): Sphere {
   };
 }
 
+function clusterOwns(id: string | null | undefined, genusId: string | undefined, clusterId: string) {
+  if (!id) return false;
+  if (id === clusterId || (genusId !== undefined && id === genusId)) return true;
+  let current = taxonById(id);
+  for (let step = 0; current && step < 16; step += 1) {
+    if (genusId && (current.id === genusId || current.parentId === genusId)) return true;
+    current = current.parentId ? taxonById(current.parentId) : undefined;
+  }
+  return false;
+}
+
 function cameraFor(sphere: Sphere, zoom: number, pitchOffset: number): Camera {
   return { yaw: -sphere.lon, pitch: sphere.lat + pitchOffset, zoom };
 }
@@ -829,12 +840,33 @@ export const CladogramGlobe = forwardRef<GlobeHandle, GlobeProps>(function Clado
                 const count = String(item.node.remainder);
                 const radius = Math.max(14, 8 + count.length * 3.4);
                 const shown = counterFade >= 0.35;
+                const genusId = item.node.parentId ?? undefined;
+                const focused = clusterOwns(streetId, genusId, item.node.id) || clusterOwns(selected, genusId, item.node.id);
+                const graft = Boolean(graftIds && [...graftIds].some((id) => clusterOwns(id, genusId, item.node.id)));
+                const ring = radius + 4;
                 return (
                   <g
                     key={item.node.id}
                     pointerEvents={shown ? "auto" : "none"}
-                    style={{ opacity: (quiet ? 0.55 : 1) * counterFade, transition: "opacity 240ms ease" }}
+                    style={{ opacity: (quiet && !focused && !graft ? 0.55 : 1) * counterFade, transition: "opacity 240ms ease" }}
                   >
+                    {shown && graft ? (
+                      <g pointerEvents="none">
+                        <circle className="graft-pulse-ring" cx={item.sx} cy={item.sy} r={ring} fill="none" stroke="#10211a" strokeWidth={4.2} />
+                        <circle className="graft-pulse-ring" cx={item.sx} cy={item.sy} r={ring} fill="none" stroke="#fff" strokeWidth={2.2} />
+                      </g>
+                    ) : shown && focused ? (
+                      <circle
+                        className="search-pulse-ring"
+                        cx={item.sx}
+                        cy={item.sy}
+                        r={ring}
+                        fill="none"
+                        stroke="var(--chart-street)"
+                        strokeWidth={2.4}
+                        pointerEvents="none"
+                      />
+                    ) : null}
                     <circle cx={item.sx} cy={item.sy} r={radius} fill="var(--chart-street)" stroke="var(--chart-paper)" strokeWidth={1.8} />
                     <text
                       x={item.sx}
