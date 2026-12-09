@@ -50,11 +50,16 @@ const EXCLUDED_COMMON_SPECIES = new Set(
 );
 
 /**
- * Reject maps, bark/trunk, whole trees/crowns, flowers/leaves, and graphics.
+ * Reject distribution/land maps, bark/trunk, whole trees/crowns, flowers/leaves, and graphics.
  * Patterns stay specific enough to avoid wiping legitimate fruit filenames.
  */
-const NON_FRUIT_SUBJECT_RE =
-  /(?:^|[^a-z0-9])(?:map|maps|distribution|range|karte|areal|locator)(?:[^a-z0-9]|$)|map[_-]|[_-]map|area[_-]?map|map[_-]?area|(?:^|[^a-z0-9])(?:bark|trunk|stamm|staemme|stämme|rinde|holz|wood|woody|timber|canopy|habit(?:us)?|crown|wald)(?:[^a-z0-9]|$)|(?:^|[^a-z0-9])(?:tree|trees|baum|baeume|bäume|krone)(?:[^a-z0-9]|$)|flower|flowers|blossom|blossoms|inflorescence|bluete|blüte|bluet|blatt|blaetter|blätter|(?:^|[^a-z0-9])(?:leaf|leaves)(?:[^a-z0-9]|$)|diagram|schema|schematic|infographic|illustration|drawing|sketch|clipart|vector|\.svg(?:$|\?)|[_-]svg|logo|icon|emoji|formula|molecule|skeleton|cladogram|phylogen|chart|graph|table|spreadsheet|flag|coat.of.arms|wikipedia-logo|commons-logo|ambox|pencil|symbol|silhouette/i;
+const MAP_SUBJECT_RE =
+  /(?:^|[^a-z0-9])(?:map|maps|karte|karten|distribution|distributions|range|ranges|region|regions|areal|area|areas|locator|locators|outline|outlines|umriss|umrisse|choropleth|verbreitung|verbreitungskarte|worldmap|world[_-]?map|continent|continents|country[_-]?map|native[_-]?range|occurrence[_-]?map)(?:[^a-z0-9]|$)|map[_-]|[_-]map|karte[_-]|[_-]karte|area[_-]?map|map[_-]?area|range[_-]?map|map[_-]?range|distribution[_-]|[_-]distribution/i;
+
+const NON_FRUIT_SUBJECT_RE = new RegExp(
+  `${MAP_SUBJECT_RE.source}|(?:^|[^a-z0-9])(?:bark|trunk|stamm|staemme|stämme|rinde|holz|wood|woody|timber|canopy|habit(?:us)?|crown|wald)(?:[^a-z0-9]|$)|(?:^|[^a-z0-9])(?:tree|trees|baum|baeume|bäume|krone)(?:[^a-z0-9]|$)|flower|flowers|blossom|blossoms|inflorescence|bluete|blüte|bluet|blatt|blaetter|blätter|(?:^|[^a-z0-9])(?:leaf|leaves)(?:[^a-z0-9]|$)|diagram|schema|schematic|infographic|illustration|drawing|sketch|clipart|vector|\\.svg(?:$|\\?)|[_-]svg|logo|icon|emoji|formula|molecule|skeleton|cladogram|phylogen|chart|graph|table|spreadsheet|flag|coat.of.arms|wikipedia-logo|commons-logo|ambox|pencil|symbol|silhouette`,
+  "i",
+);
 
 /** Positive fruit-photo signals in filenames / paths / tags / alt text. */
 const FRUIT_SUBJECT_RE =
@@ -211,9 +216,14 @@ function basenameOf(pathOrFile: string) {
   return segments[segments.length - 1] ?? cleaned;
 }
 
+/** True when path/name/tags look like distribution or land maps. */
+export function looksLikeMapAsset(...parts: Array<string | null | undefined>) {
+  return MAP_SUBJECT_RE.test(assetText(...parts));
+}
+
 /** True when path/name/tags look like maps, bark, trees, flowers, leaves, or graphics. */
 export function looksLikeNonFruitAsset(...parts: Array<string | null | undefined>) {
-  return NON_FRUIT_SUBJECT_RE.test(assetText(...parts));
+  return looksLikeMapAsset(...parts) || NON_FRUIT_SUBJECT_RE.test(assetText(...parts));
 }
 
 /** True when the asset clearly signals a fruit photograph. */

@@ -343,7 +343,7 @@ export function FruitKinshipQuiz({
                   })
                 }
               >
-                FloraSpotter
+                {copy.openFlora}
               </a>
             </li>
           ))}

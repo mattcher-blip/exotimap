@@ -11,7 +11,6 @@ import type { UiLang } from "@/lib/cladogramData";
 import { memoryCopy } from "@/lib/fruitMemoryI18n";
 import {
   cladogramFruitUrl,
-  EXOTENINSEL_URL,
   floraSpotterFruitUrl,
   fruitMemoryPoolSize,
   memoryBlurb,
@@ -151,7 +150,7 @@ function boardGridClass(pairs: number) {
 }
 
 export function FruitMemoryGame() {
-  const { locale, t: site } = usePrefs();
+  const { locale } = usePrefs();
   const copy = memoryCopy[locale];
   const titleId = useId();
   const [hub, setHub] = useState<HubArea>("beginner");
@@ -763,7 +762,7 @@ export function FruitMemoryGame() {
                     href={floraSpotterFruitUrl(fruit.scientificName)}
                     target="_blank"
                     rel="noreferrer"
-                    className="shrink-0 text-xs font-semibold text-forest"
+                    className="shrink-0 max-w-[9.5rem] text-right text-xs font-semibold leading-snug text-forest"
                     onClick={() =>
                       trackAction("memory_floraspotter_click", {
                         path: "/memory",
@@ -772,7 +771,7 @@ export function FruitMemoryGame() {
                       })
                     }
                   >
-                    FloraSpotter
+                    {copy.openFlora}
                   </a>
                 </li>
               ))}
@@ -785,15 +784,6 @@ export function FruitMemoryGame() {
               >
                 {copy.nextRound}
               </button>
-              <a
-                href={EXOTENINSEL_URL}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => trackAction("memory_exoteninsel_click", { path: "/memory" })}
-                className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-forest"
-              >
-                {copy.shop}
-              </a>
               <button
                 type="button"
                 onClick={closeWinOverlay}
@@ -802,7 +792,6 @@ export function FruitMemoryGame() {
                 {copy.close}
               </button>
             </div>
-            <p className="mt-3 text-[11px] text-muted">{site.footer.sister}</p>
           </div>
         </div>
       ) : null}
