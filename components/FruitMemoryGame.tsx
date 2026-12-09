@@ -230,28 +230,30 @@ export function FruitMemoryGame() {
   const pairTotal = cards.length / 2;
 
   useEffect(() => {
-    if (hub !== "beginner" || !ready || cards.length === 0 || won) return;
+    // One-shot per round: do not re-open the overlay after the player dismisses it
+    // while the board is still fully matched (that was why "Schließen" appeared broken).
+    if (hub !== "beginner" || !ready || cards.length === 0) return;
     if (!cards.every((card) => card.matched)) return;
+    if (progressAppliedRef.current) return;
+
+    progressAppliedRef.current = true;
     setWon(true);
     setRunning(false);
     playTone(ensureAudio(), muted, "win");
-    if (!progressAppliedRef.current) {
-      progressAppliedRef.current = true;
-      const result = applyRoundToProgress(readMemoryProgress(), {
-        pairs: pairTotal,
-        moves,
-        seconds,
-        difficulty,
-      });
-      writeMemoryProgress(result.state);
-      setProgress(result.state);
-      setRoundReward({
-        gained: result.gained,
-        leveledUp: result.leveledUp,
-        previousRank: result.previousRank,
-        nextRank: result.nextRank,
-      });
-    }
+    const result = applyRoundToProgress(readMemoryProgress(), {
+      pairs: pairTotal,
+      moves,
+      seconds,
+      difficulty,
+    });
+    writeMemoryProgress(result.state);
+    setProgress(result.state);
+    setRoundReward({
+      gained: result.gained,
+      leveledUp: result.leveledUp,
+      previousRank: result.previousRank,
+      nextRank: result.nextRank,
+    });
     trackAction("memory_complete", {
       path: "/memory",
       meta: {
@@ -264,7 +266,11 @@ export function FruitMemoryGame() {
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hub, cards, ready, won, muted, mode, difficulty, moves, seconds, pairTotal]);
+  }, [hub, cards, ready, muted, mode, difficulty, moves, seconds, pairTotal]);
+
+  function closeWinOverlay() {
+    setWon(false);
+  }
 
   useEffect(() => {
     setFoundPhotoBroken(false);
@@ -659,18 +665,36 @@ export function FruitMemoryGame() {
       {hub === "beginner" && won ? (
         <div
           className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 p-3 sm:items-center sm:p-6"
-          onMouseDown={(event) => event.target === event.currentTarget && setWon(false)}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeWinOverlay();
+          }}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby={`${titleId}-win`}
-            className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-[1.75rem] border border-line bg-cream p-5 shadow-[0_30px_80px_-24px_rgba(0,0,0,0.85)]"
+            className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-[1.75rem] border border-line bg-cream p-5 shadow-[0_30px_80px_-24px_rgba(0,0,0,0.85)]"
+            onMouseDown={(event) => event.stopPropagation()}
           >
-            <p className="text-xs font-semibold tracking-[0.16em] text-gold uppercase">{copy.winTitle}</p>
-            <h2 id={`${titleId}-win`} className="mt-1 text-2xl font-semibold text-ink">
-              {rankLabel((roundReward?.nextRank ?? currentRank).id, locale)}
-            </h2>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold tracking-[0.16em] text-gold uppercase">
+                  {copy.winTitle}
+                </p>
+                <h2 id={`${titleId}-win`} className="mt-1 text-2xl font-semibold text-ink">
+                  {rankLabel((roundReward?.nextRank ?? currentRank).id, locale)}
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label={copy.close}
+                title={copy.close}
+                onClick={closeWinOverlay}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-xl leading-none text-muted hover:border-forest hover:text-ink"
+              >
+                ×
+              </button>
+            </div>
             <p className="mt-2 text-sm leading-relaxed text-muted">
               {fillTemplate(copy.winSummary, {
                 seconds,
@@ -772,8 +796,8 @@ export function FruitMemoryGame() {
               </a>
               <button
                 type="button"
-                onClick={() => setWon(false)}
-                className="rounded-full px-4 py-2 text-sm font-semibold text-muted"
+                onClick={closeWinOverlay}
+                className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-muted hover:text-ink"
               >
                 {copy.close}
               </button>
