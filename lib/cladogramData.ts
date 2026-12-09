@@ -2454,6 +2454,43 @@ addTaxon({
   summary: "Rambutan. Tropische Frucht der Sapindaceae.",
   commonNames: { de: "Rambutan", en: "rambutan", es: "rambután", fr: "ramboutan", it: "rambutan", pt: "rambutan" },
 });
+
+/** Fan-Knoten (z. B. Litchi) nachträglich mit echten Kurztexten und Trivialnamen füllen. */
+function patchFanTaxon(name: string, patch: Partial<TaxonRecord>) {
+  const taxon = TAXA.find((item) => item.name === name);
+  if (!taxon) return;
+  Object.assign(taxon, patch);
+}
+
+patchFanTaxon("Litchi", {
+  summary: "Gattung der Sapindaceae; bekannt vor allem durch die Kultur-Litschi.",
+  commonNames: {
+    de: "Litschi-Gattung",
+    en: "lychee",
+    es: "lichi",
+    fr: "litchi",
+    it: "lichi",
+    pt: "lichia",
+  },
+});
+
+patchFanTaxon("Litchi chinensis", {
+  summary:
+    "Litschi. Immergrüner Obstbaum der Sapindaceae mit warziger, rötlicher Schale und glasig-süßem Arillus um einen großen Samen.",
+  fruitNotes:
+    "Steinfruchtähnliche Sammelfrucht: dünne, warzige bis leicht stachelige Schale, darunter ein weißlicher, aromatisch-süßer Arillus um einen glänzend braunen Samen.",
+  growthHabit: "Immergrüner Kleinbaum oder großer Strauch; in Kultur oft als Hochstamm oder Kübelgehölz.",
+  origin: "Südchina und angrenzendes Südostasien; weltweit in den Tropen und Subtropen kultiviert.",
+  minTempC: "Etwa 0 bis −2 °C kurzzeitig; junge Pflanzen frostempfindlich.",
+  commonNames: {
+    de: "Litschi",
+    en: "lychee",
+    es: "lichi",
+    fr: "litchi",
+    it: "lichi",
+    pt: "lichia",
+  },
+});
 addTaxon({
   id: "oxalidaceae--averrhoa-bilimbi",
   name: "Averrhoa bilimbi",

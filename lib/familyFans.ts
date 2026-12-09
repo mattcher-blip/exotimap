@@ -491,8 +491,8 @@ export function attachFamilyFans(taxa: TaxonRecord[]) {
             mya: Math.min(taxon.mya, branchMya),
             summary:
               meta.rank === "subfamily"
-                ? "Unterfamilie. Im Ausschnitt nur mit Beispielgattungen."
-                : "Teilgruppe. Im Ausschnitt nur mit Beispielgattungen.",
+                ? "Unterfamilie im Familienausschnitt des Kladogramms."
+                : "Teilgruppe im Familienausschnitt des Kladogramms.",
           });
         }
         parentId = id;
@@ -510,7 +510,8 @@ export function attachFamilyFans(taxa: TaxonRecord[]) {
             rank: "genus",
             parentId,
             mya: genus.species.length > 0 ? genusMya : tipMya,
-            summary: "Beispielgattung dieser Familie.",
+            // Keine Platzhalter-Prosa: Modal füllt über Dossier/Profil/Wikipedia.
+            summary: "",
           });
         }
         for (const epithet of genus.species) {
@@ -523,7 +524,8 @@ export function attachFamilyFans(taxa: TaxonRecord[]) {
             rank: "species",
             parentId: genusId,
             mya: tipMya,
-            summary: "Beispielart. Eine Abbildung wird über den wissenschaftlichen Namen gesucht.",
+            // Keine „Beispielart…“-Texte — Inhalte kommen aus Profil, Wikipedia-Dossier oder Lexikon.
+            summary: "",
           });
         }
       }

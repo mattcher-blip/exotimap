@@ -3,16 +3,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { LeafMark } from "@/components/LeafMark";
 import { usePrefs } from "@/components/Preferences";
-import { ShareCardModal } from "@/components/ShareCardModal";
-import { trackAction } from "@/lib/analytics";
 import { lineageOf } from "@/lib/cladogram-layout";
 import { markColor } from "@/lib/familyColor";
 import { resolveTaxonQuery } from "@/lib/cladogramData";
 import type { LexiconExplanation } from "@/lib/lexiconCatalog";
 import { matchesLocale } from "@/lib/proseLanguage";
-import type { ShareCardPayload } from "@/lib/shareCardCanvas";
-import { shareCardCopy } from "@/lib/shareCardI18n";
-import { shareFruitImageUrl } from "@/lib/fruitMemoryPool";
 import { synonymsOfAccepted } from "@/lib/taxonSynonyms";
 import { mergeProfileSections, profileSectionText } from "@/lib/taxonProfiles";
 import {
@@ -118,23 +113,35 @@ function analysisSections(
   ).flatMap(([id, title, text]) => (text && matchesLocale(text, locale) ? [{ id, title, text }] : []));
 }
 
-function FloraSpotterLink({ name, label, hint, onOpen }: { name: string; label: string; hint: string; onOpen?: () => void }) {
+function FloraSpotterLink({ name, label, onOpen }: { name: string; label: string; onOpen?: () => void }) {
   const href = floraSpotterMapUrl(name);
   if (!href) return null;
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm leading-relaxed text-[#3d5c4c]">{hint}</p>
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        onClick={() => onOpen?.()}
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#0c6e42] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#148554]"
-      >
-        {label}
-      </a>
-    </div>
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      onClick={() => onOpen?.()}
+      className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#0c6e42] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#148554]"
+    >
+      {label}
+    </a>
   );
+}
+
+/** Fan-/Stub-Texte aus dem Kladogramm — nicht als botanischer Inhalt anzeigen. */
+function isStubProse(text: string | undefined) {
+  if (!text) return true;
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return true;
+  return /beispielart|beispielgattung|abbildung wird über den wissenschaftlichen namen gesucht|im ausschnitt nur mit beispiel|example species|an image is (?:being )?sought/i.test(
+    clean,
+  );
+}
+
+function usableProse(locale: string, localized: LangText | undefined, german?: string) {
+  const text = localeProse(locale, localized, german);
+  return isStubProse(text) ? undefined : text;
 }
 
 const portraitMemory = new Map<string, PortraitHit | null>();
@@ -570,7 +577,7 @@ function useTaxonDossier(name: string, lang: string) {
   return { sections, settled };
 }
 
-function localeProse(locale: string, localized: LangText | undefined, german?: string) {
+function localeProse(locale: string, localized: LangText | undefined, german?: string): string | undefined {
   const lang = (["de", "en", "pt", "es", "fr", "it"] as const).find((code) => code === locale) as UiLang | undefined;
   const pick = (code: UiLang) => localized?.[code]?.trim() || undefined;
   if (lang) {
@@ -682,37 +689,6 @@ export function PlantDetailModal({
   const [shot, setShot] = useState(0);
   const [lexicon, setLexicon] = useState<LexiconExplanation | null>(null);
   const [lexiconPending, setLexiconPending] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
-  const [sharePayload, setSharePayload] = useState<ShareCardPayload | null>(null);
-  const [sharePath, setSharePath] = useState("/kladogramm");
-  const shareCopy = shareCardCopy[locale];
-
-  function openTaxonShare(opts: {
-    common: string;
-    scientific: string;
-    family?: string;
-    origin?: string;
-    imageUrl?: string;
-  }) {
-    setSharePayload({
-      kind: "discovery",
-      commonName: opts.common,
-      scientificName: opts.scientific,
-      family: opts.family,
-      origin: opts.origin,
-      imageUrl: opts.imageUrl,
-      brand: shareCopy.brandSite,
-    });
-    setSharePath(
-      `/kladogramm?taxon=${encodeURIComponent(opts.scientific)}&lang=${locale}`,
-    );
-    setShareOpen(true);
-    trackAction("taxon_share_card", {
-      path: typeof window !== "undefined" ? window.location.pathname : "/kladogramm",
-      target: opts.scientific,
-      meta: { via: "open_discovery_card" },
-    });
-  }
   const local = taxon ? taxonImage(taxon) : undefined;
   const portraitName = taxon?.name || lookupName;
   const portrait = useModalPortrait(
@@ -924,34 +900,12 @@ export function PlantDetailModal({
               {!loading && !dossierState.settled ? <GatheringStatus label={t.panel.infoGathering} /> : null}
               {!loading && dossierState.settled ? (
                 <div className="space-y-3 border-t border-[#d5e7dc] pt-4">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openTaxonShare({
-                        common: heading,
-                        scientific: heading,
-                        family: profile?.family,
-                        origin: profile?.distribution,
-                        imageUrl: shareFruitImageUrl(heading, [picture?.url]) || undefined,
-                      })
-                    }
-                    className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#0c6e42] bg-white px-4 py-2.5 text-sm font-semibold text-[#0c6e42] transition-colors hover:bg-[#e7f6ee]"
-                  >
-                    {shareCopy.openShare}
-                  </button>
-                  <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} onOpen={onShowExternal} />
+                  <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} onOpen={onShowExternal} />
                 </div>
               ) : null}
             </div>
           </div>
         </div>
-        <ShareCardModal
-          open={shareOpen}
-          onClose={() => setShareOpen(false)}
-          payload={sharePayload}
-          sharePath={sharePath}
-          analyticsLabel="taxon_share_card"
-        />
       </div>
     );
   }
@@ -960,9 +914,9 @@ export function PlantDetailModal({
     .map((node) => taxonById(node.id))
     .filter((item): item is TaxonRecord => Boolean(item));
   const family = lineage.find((item) => item.rank === "family");
-  const features = localeProse(locale, taxon.descriptions, taxon.summary);
-  const growth = localeProse(locale, taxon.growthHabitByLang, taxon.growthHabit);
-  const fruit = localeProse(locale, taxon.fruitNotesByLang, taxon.fruitNotes);
+  const features = usableProse(locale, taxon.descriptions, taxon.summary);
+  const growth = usableProse(locale, taxon.growthHabitByLang, taxon.growthHabit);
+  const fruit = usableProse(locale, taxon.fruitNotesByLang, taxon.fruitNotes);
   const rank = t.ranks[taxon.rank] ?? taxon.cladeLabel ?? taxon.rank;
   const localName = (["de", "en", "pt", "es", "fr", "it"] as const).includes(locale as UiLang)
     ? textByLang(locale as UiLang, taxon.commonNames)
@@ -992,7 +946,7 @@ export function PlantDetailModal({
     care: t.panel.care,
   };
   const fields: { id: string; title: string; text?: string }[] = [
-    { id: "description", title: sectionTitle.morphology, text: description },
+    { id: "description", title: sectionTitle.morphology, text: isStubProse(description) ? undefined : description },
     { id: "placement", title: t.lexicon.sections.placement, text: lexiconText(lexicon?.context) },
     {
       id: "examples",
@@ -1002,7 +956,7 @@ export function PlantDetailModal({
     { id: "growth", title: t.panel.growth, text: growth },
     { id: "leaves", title: sectionTitle.leaves, text: wiki.get("leaves") },
     { id: "flowers", title: sectionTitle.flowers, text: wiki.get("flowers") },
-    { id: "fruit", title: sectionTitle.fruit, text: fruitText },
+    { id: "fruit", title: sectionTitle.fruit, text: isStubProse(fruitText) ? undefined : fruitText },
     { id: "seeds", title: sectionTitle.seeds, text: wiki.get("seeds") },
     { id: "origin", title: t.panel.origin, text: taxon.origin?.trim() },
     { id: "distribution", title: sectionTitle.distribution, text: wiki.get("distribution") },
@@ -1222,38 +1176,12 @@ export function PlantDetailModal({
             ) : null}
             {!lexiconPending && dossierState.settled ? (
               <div className="space-y-3 border-t border-[#d5e7dc] pt-4">
-                <button
-                  type="button"
-                  onClick={() =>
-                    openTaxonShare({
-                      common: common !== taxon.name ? common : taxon.name,
-                      scientific: taxon.name,
-                      family: family?.name,
-                      origin: taxon.origin?.trim() || distribution || undefined,
-                      imageUrl:
-                        shareFruitImageUrl(taxon.name, [
-                          current?.url,
-                          taxonImage(taxon),
-                        ]) || undefined,
-                    })
-                  }
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#0c6e42] bg-white px-4 py-2.5 text-sm font-semibold text-[#0c6e42] transition-colors hover:bg-[#e7f6ee]"
-                >
-                  {shareCopy.openShare}
-                </button>
-                <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} onOpen={onShowExternal} />
+                <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} onOpen={onShowExternal} />
               </div>
             ) : null}
           </div>
         </div>
       </div>
-      <ShareCardModal
-        open={shareOpen}
-        onClose={() => setShareOpen(false)}
-        payload={sharePayload}
-        sharePath={sharePath}
-        analyticsLabel="taxon_share_card"
-      />
     </div>
   );
 }
