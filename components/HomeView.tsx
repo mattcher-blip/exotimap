@@ -66,64 +66,130 @@ export function HomeView() {
     */
   ];
 
+  const solo = tiles.length === 1;
+
   return (
     <PageShell fit>
       <section
-        className="mx-auto flex w-full max-w-6xl flex-1 flex-col overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5 md:min-h-0 md:py-3"
+        className={`mx-auto flex w-full min-w-0 flex-1 flex-col overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5 md:min-h-0 md:py-3 ${
+          solo ? "max-w-6xl xl:max-w-7xl" : "max-w-6xl"
+        }`}
         aria-labelledby="start"
       >
-        <h1 id="start" className="max-w-2xl text-2xl leading-tight font-semibold tracking-tight text-balance text-ink sm:text-3xl md:text-2xl">
+        <h1
+          id="start"
+          className={`max-w-2xl leading-tight font-semibold tracking-tight text-balance text-ink ${
+            solo
+              ? "text-2xl sm:text-3xl md:text-2xl lg:text-3xl"
+              : "text-2xl sm:text-3xl md:text-2xl"
+          }`}
+        >
           {t.home.headline}
         </h1>
-        <ul className="mt-4 grid w-full min-w-0 flex-1 grid-cols-1 gap-3.5 sm:mt-5 sm:grid-cols-2 sm:gap-4 md:mt-3 md:min-h-0">
+        <ul
+          className={`mt-4 grid w-full min-w-0 flex-1 gap-3.5 sm:mt-5 sm:gap-4 md:mt-3 md:min-h-0 ${
+            solo ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
+          }`}
+        >
           {tiles.map((tile) => {
             const body = (
               <>
                 <img
                   src={tile.image}
                   alt=""
-                  className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
+                  className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
                 />
                 {"blend" in tile && tile.blend ? (
                   <img
                     src={tile.blend}
                     alt=""
-                    className="absolute inset-0 h-full w-full object-cover object-[78%_center] transition duration-700 group-hover:scale-[1.04]"
+                    className={`absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03] ${
+                      solo
+                        ? "object-[72%_center] md:object-[68%_center] lg:object-[62%_center] xl:object-[58%_center]"
+                        : "object-[78%_center]"
+                    }`}
                     style={{
-                      maskImage: "linear-gradient(90deg, transparent 0%, transparent 16%, rgba(0,0,0,0.28) 34%, rgba(0,0,0,0.72) 48%, #000 62%, #000 100%)",
-                      WebkitMaskImage: "linear-gradient(90deg, transparent 0%, transparent 16%, rgba(0,0,0,0.28) 34%, rgba(0,0,0,0.72) 48%, #000 62%, #000 100%)",
+                      maskImage: solo
+                        ? "linear-gradient(90deg, transparent 0%, transparent 10%, rgba(0,0,0,0.22) 28%, rgba(0,0,0,0.7) 44%, #000 58%, #000 100%)"
+                        : "linear-gradient(90deg, transparent 0%, transparent 16%, rgba(0,0,0,0.28) 34%, rgba(0,0,0,0.72) 48%, #000 62%, #000 100%)",
+                      WebkitMaskImage: solo
+                        ? "linear-gradient(90deg, transparent 0%, transparent 10%, rgba(0,0,0,0.22) 28%, rgba(0,0,0,0.7) 44%, #000 58%, #000 100%)"
+                        : "linear-gradient(90deg, transparent 0%, transparent 16%, rgba(0,0,0,0.28) 34%, rgba(0,0,0,0.72) 48%, #000 62%, #000 100%)",
                     }}
                   />
                 ) : null}
                 <span
                   className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,9,0.9)_0%,rgba(7,11,9,0.55)_32%,transparent_64%)]"
                   style={{
-                    maskImage: "linear-gradient(90deg, #000 0%, #000 28%, transparent 52%)",
-                    WebkitMaskImage: "linear-gradient(90deg, #000 0%, #000 28%, transparent 52%)",
+                    maskImage: solo
+                      ? "linear-gradient(90deg, #000 0%, #000 34%, transparent 58%)"
+                      : "linear-gradient(90deg, #000 0%, #000 28%, transparent 52%)",
+                    WebkitMaskImage: solo
+                      ? "linear-gradient(90deg, #000 0%, #000 34%, transparent 58%)"
+                      : "linear-gradient(90deg, #000 0%, #000 28%, transparent 52%)",
                   }}
                   aria-hidden="true"
                 />
-                <span className="relative z-10 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
-                  <h2 className="text-sm leading-tight tracking-tight text-white sm:text-base">
+                <span
+                  className={`relative z-10 max-w-[18rem] drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)] sm:max-w-sm md:max-w-md ${
+                    solo ? "lg:max-w-xl" : ""
+                  }`}
+                >
+                  <h2
+                    className={`leading-tight tracking-tight text-white ${
+                      solo
+                        ? "text-base sm:text-lg md:text-xl lg:text-2xl"
+                        : "text-sm sm:text-base"
+                    }`}
+                  >
                     <span className="font-light text-white/90">{tile.lead}</span>
                     <span className={`font-bold ${tile.accentClass}`}>{tile.accent}</span>
                   </h2>
-                  <p className="mt-1 line-clamp-2 text-xs leading-snug text-white/80">{tile.text}</p>
+                  <p
+                    className={`mt-1 leading-snug text-white/80 ${
+                      solo
+                        ? "line-clamp-3 text-xs sm:text-sm md:mt-2 md:line-clamp-3 md:text-sm lg:text-base"
+                        : "line-clamp-2 text-xs"
+                    }`}
+                  >
+                    {tile.text}
+                  </p>
                 </span>
                 {"cta" in tile && tile.cta ? (
-                  <span className="absolute right-4 bottom-4 z-10 inline-flex min-h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-semibold text-paper shadow-[0_12px_28px_-10px_rgba(0,0,0,0.75)] transition-colors group-hover:bg-forest-mid sm:right-5 sm:bottom-5">
+                  <span
+                    className={`absolute z-10 inline-flex min-h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-semibold text-paper shadow-[0_12px_28px_-10px_rgba(0,0,0,0.75)] transition-colors group-hover:bg-forest-mid ${
+                      solo
+                        ? "right-4 bottom-4 sm:right-6 sm:bottom-6 md:right-7 md:bottom-7 lg:min-h-12 lg:px-6 lg:text-base"
+                        : "right-4 bottom-4 sm:right-5 sm:bottom-5"
+                    }`}
+                  >
                     {tile.href === "/memory" ? t.home.tiles.memoryAccent : t.home.open}
-                    <svg viewBox="0 0 24 24" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
                       <path d="M5 12h14M13 6l6 6-6 6" />
                     </svg>
                   </span>
                 ) : null}
               </>
             );
-            const className =
-              "group relative flex h-full min-h-[220px] w-full min-w-0 max-w-full items-start overflow-hidden rounded-3xl border border-white/10 p-3 shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:p-4";
+            const className = solo
+              ? "group relative flex h-full min-h-[240px] w-full min-w-0 max-w-full items-start overflow-hidden rounded-3xl border border-white/10 p-4 shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:min-h-[300px] sm:p-5 md:min-h-0 md:p-6 lg:p-7"
+              : "group relative flex h-full min-h-[220px] w-full min-w-0 max-w-full items-start overflow-hidden rounded-3xl border border-white/10 p-3 shadow-[0_22px_48px_-30px_rgba(0,0,0,0.75)] sm:p-4";
             return (
-              <li key={tile.lead + tile.accent} className="min-w-0 overflow-hidden md:h-full md:min-h-0">
+              <li
+                key={tile.lead + tile.accent}
+                className={`min-w-0 overflow-hidden md:h-full md:min-h-0 ${
+                  solo ? "w-full" : ""
+                }`}
+              >
                 {tile.href ? (
                   <Link
                     href={tile.href}
