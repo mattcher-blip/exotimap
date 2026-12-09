@@ -4,7 +4,6 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePrefs } from "@/components/Preferences";
 import { MemoryCardImage } from "@/components/MemoryCardImage";
-import { ShareCardModal } from "@/components/ShareCardModal";
 import { trackAction } from "@/lib/analytics";
 import type { UiLang } from "@/lib/cladogramData";
 import { fillAncestor, type MemoryCopy } from "@/lib/fruitMemoryI18n";
@@ -22,11 +21,8 @@ import {
   fruitMemoryPoolSize,
   memoryCommonName,
   preloadMemoryImages,
-  shareFruitImageUrl,
   type MemoryFruit,
 } from "@/lib/fruitMemoryPool";
-import type { ShareCardPayload } from "@/lib/shareCardCanvas";
-import { shareCardCopy } from "@/lib/shareCardI18n";
 
 type Phase = "intro" | "ask" | "reveal" | "done";
 
@@ -170,11 +166,7 @@ export function FruitKinshipQuiz({
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [showSpotlight, setShowSpotlight] = useState(false);
-  const [shareNote, setShareNote] = useState("");
   const [seen, setSeen] = useState<MemoryFruit[]>([]);
-  const [shareOpen, setShareOpen] = useState(false);
-  const [sharePayload, setSharePayload] = useState<ShareCardPayload | null>(null);
-  const shareCopy = shareCardCopy[locale];
 
   function ensureAudio() {
     if (typeof window === "undefined") return null;
@@ -211,7 +203,6 @@ export function FruitKinshipQuiz({
     setStreak(0);
     setBestStreak(0);
     setShowSpotlight(false);
-    setShareNote("");
     setSeen([]);
     setPhase(round.length === 0 ? "intro" : "ask");
     trackAction("memory_start", {
@@ -270,27 +261,6 @@ export function FruitKinshipQuiz({
     setPickedId(null);
     setShowSpotlight(false);
     setPhase("ask");
-  }
-
-  function openGameShare() {
-    const nextStars = starFromScore(correctCount, Math.max(1, total), bestStreak);
-    const nextRank = rankLabel(copy, correctCount, Math.max(1, total));
-    setSharePayload({
-      kind: "game",
-      eyebrow: copy.hubAdvanced,
-      title: copy.advancedTitle,
-      rank: nextRank,
-      stars: nextStars,
-      streak: bestStreak,
-      scoreLine: `${correctCount}/${Math.max(1, total)} · ${copy.streak} ${bestStreak}`,
-      fruits: seen.slice(0, 3).map((fruit) => ({
-        name: memoryCommonName(fruit, locale as UiLang),
-        imageUrl: shareFruitImageUrl(fruit.scientificName, [fruit.imageUrl]) || fruit.imageUrl,
-      })),
-      brand: shareCopy.brandMemory,
-    });
-    setShareOpen(true);
-    trackAction("memory_share", { path: "/memory", meta: { via: "open_card", mode: "kinship" } });
   }
 
   const stars = starFromScore(correctCount, Math.max(1, total), bestStreak);
@@ -381,10 +351,10 @@ export function FruitKinshipQuiz({
         <div className="mt-5 flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={openGameShare}
+            onClick={startRound}
             className="rounded-full bg-forest px-4 py-2 text-sm font-semibold text-paper"
           >
-            {copy.share}
+            {copy.advancedNew}
           </button>
           <a
             href={EXOTENINSEL_URL}
@@ -400,24 +370,8 @@ export function FruitKinshipQuiz({
           >
             {copy.shop}
           </a>
-          <button
-            type="button"
-            onClick={startRound}
-            className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-muted"
-          >
-            {copy.advancedNew}
-          </button>
         </div>
-        {shareNote ? <p className="mt-3 text-xs text-gold">{shareNote}</p> : null}
         <p className="mt-3 text-[11px] text-muted">{site.footer.sister}</p>
-        <ShareCardModal
-          open={shareOpen}
-          onClose={() => setShareOpen(false)}
-          payload={sharePayload}
-          sharePath={`/memory?lang=${locale}`}
-          analyticsLabel="memory_share_card"
-          analyticsMeta={{ hub: "advanced", mode: "kinship" }}
-        />
       </section>
     );
   }

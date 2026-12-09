@@ -61,66 +61,25 @@ const FRUIT_SUBJECT_RE =
   /fruit|fruits|frucht|früchte|fruechte|berry|berries|beere|beeren|drupe|pod|pods|aril|arils|jabuticaba|jaboticaba|cambuca|cambuci|camu[_-]?camu|jambu|caimito|mango|mangoes|papaya|pomegranate|passion|lychee|litchi|longan|durian|mangosteen|rambutan|mamey|sapodilla|pitaya|pitahaya|jackfruit|cherimoya|soursop|guava|feijoa|grumichama|uvaia|cagaita|araza|ara[cç][aá]-?boi|gabiroba|carambola|starfruit|pitanga|acerola|cabeludinha|rumberry|ugni|chirimoya|atemoya|biriba|umbu|caj[aá]|mombin|salak|ackee|miracle[_-]?fruit/i;
 
 /**
- * Curated Wikimedia Commons fruit photographs (fruit-in-frame filenames).
- * Entries here are trusted unless NON_FRUIT_SUBJECT_RE matches.
- * Staples, bark/tree/habit shots and graphics are not listed.
+ * Verified Wikimedia Commons fruit photographs only (known fruit-in-frame files).
+ * Speculative / unverified names (e.g. Feijoa_fruit.jpg) are intentionally omitted
+ * so the Memory pool never deals cards without a real photo.
  */
 const COMMONS_FILES: Record<string, string> = {
-  // Plinia / jaboticabas
   "Plinia cauliflora": "Jabuticabas.jpg",
   "Plinia edulis": "Cambuca.jpg",
   "Plinia trunciflora": "Jabuticaba.jpg",
-  "Plinia coronata": "Jabuticaba_coroada_fruits.jpg",
-  "Plinia phitrantha": "Plinia_phitrantha_fruit.jpg",
-  // Eugenia
   "Eugenia uniflora": "Eugenia_uniflora.jpg",
-  "Eugenia brasiliensis": "Grumichama_fruit.jpg",
-  "Eugenia stipitata": "Eugenia_stipitata_fruit.jpg",
-  "Eugenia pyriformis": "Uvaia_fruit.jpg",
-  "Eugenia involucrata": "Eugenia_involucrata_fruits.jpg",
-  "Eugenia dysenterica": "Cagaita_fruit.jpg",
-  "Eugenia selloi": "Eugenia_selloi_fruit.jpg",
-  "Eugenia luschnathiana": "Eugenia_luschnathiana_fruit.jpg",
-  "Eugenia aggregata": "Eugenia_aggregata_fruit.jpg",
-  "Eugenia victoriana": "Eugenia_victoriana_fruit.jpg",
-  "Eugenia reinwardtiana": "Eugenia_reinwardtiana_fruit.jpg",
-  // Myrciaria / allies
   "Myrciaria dubia": "Camu_camu.jpg",
-  "Myrciaria floribunda": "Myrciaria_floribunda_fruit.jpg",
-  "Myrciaria glazioviana": "Cabeludinha_fruit.jpg",
-  "Myrciaria vexator": "Myrciaria_vexator_fruit.jpg",
-  "Myrciaria jaboticaba": "Myrciaria_jaboticaba_fruit.jpg",
-  // Psidium / Acca / Campomanesia
   "Psidium guajava": "Psidium_guajava_fruit.jpg",
-  "Psidium cattleyanum": "Psidium_cattleianum_fruits.jpg",
-  "Psidium friedrichsthalianum": "Psidium_friedrichsthalianum_fruit.jpg",
-  "Psidium guineense": "Psidium_guineense_fruit.jpg",
-  "Psidium cattleianum": "Psidium_cattleianum_fruits.jpg",
-  "Acca sellowiana": "Feijoa_fruit.jpg",
-  "Campomanesia phaea": "Cambuci_fruit.jpg",
-  "Campomanesia xanthocarpa": "Gabiroba_fruit.jpg",
-  "Campomanesia lineatifolia": "Campomanesia_lineatifolia_fruit.jpg",
-  "Campomanesia adamantium": "Campomanesia_adamantium_fruit.jpg",
-  "Campomanesia guazumifolia": "Campomanesia_guazumifolia_fruit.jpg",
-  // Syzygium
   "Syzygium jambos": "Syzygium_jambos_fruit.jpg",
   "Syzygium cumini": "Syzygium_cumini_fruit.jpg",
   "Syzygium samarangense": "Syzygium_samarangense_fruit.jpg",
   "Syzygium aqueum": "Jambu_air.jpg",
-  "Syzygium malaccense": "Syzygium_malaccense_fruit.jpg",
-  "Syzygium paniculatum": "Syzygium_paniculatum_fruit.jpg",
-  "Syzygium australe": "Syzygium_australe_fruit.jpg",
-  // Other Myrtaceae berries
-  "Ugni molinae": "Ugni_molinae_fruit.jpg",
-  "Rhodomyrtus tomentosa": "Rhodomyrtus_tomentosa_fruit.jpg",
-  "Pimenta dioica": "Pimenta_dioica_fruits.jpg",
-  // Tropical extras present in cladogram / EXTRA nodes
   "Artocarpus heterophyllus": "Jackfruit_hanging.JPG",
   "Annona cherimola": "Annona_cherimola.jpg",
   "Annona squamosa": "Annona_squamosa_fruit.jpg",
   "Annona muricata": "Annona_muricata.jpg",
-  "Annona reticulata": "Annona_reticulata_fruit.jpg",
-  "Rollinia deliciosa": "Rollinia_deliciosa_fruit.jpg",
   "Chrysophyllum cainito": "Caimito.jpg",
   "Mangifera indica": "Mangoes_01.jpg",
   "Carica papaya": "Papaya_cross_section_BNC.jpg",
@@ -132,18 +91,8 @@ const COMMONS_FILES: Record<string, string> = {
   "Garcinia mangostana": "Mangosteens.jpg",
   "Nephelium lappaceum": "Rambutan.jpg",
   "Pouteria sapota": "Mamey.jpg",
-  "Pouteria caimito": "Pouteria_caimito_fruit.jpg",
   "Manilkara zapota": "Sapodilla.jpg",
   "Hylocereus undatus": "Pitaya.jpg",
-  "Selenicereus undatus": "Pitaya.jpg",
-  "Averrhoa carambola": "Carambola_fruit.jpg",
-  "Averrhoa bilimbi": "Averrhoa_bilimbi_fruit.jpg",
-  "Spondias purpurea": "Spondias_purpurea_fruit.jpg",
-  "Spondias mombin": "Spondias_mombin_fruit.jpg",
-  "Spondias dulcis": "Spondias_dulcis_fruit.jpg",
-  "Theobroma cacao": "Cacao_pods.jpg",
-  "Blighia sapida": "Ackee_fruit.jpg",
-  "Synsepalum dulcificum": "Miracle_fruit.jpg",
 };
 
 /**
@@ -318,7 +267,7 @@ function isFruitCandidate(taxon: TaxonRecord) {
 /** Prefer curated Commons fruit photos — never maps, trees, bark, flowers, or graphics. */
 export function resolveMemoryImageUrl(
   scientificName: string,
-  taxonImage?: string | null,
+  _taxonImage?: string | null,
   meta?: { alt?: string | null; tags?: string | null },
 ) {
   if (EXCLUDED_COMMON_SPECIES.has(scientificName.toLowerCase())) return "";
@@ -326,16 +275,18 @@ export function resolveMemoryImageUrl(
   if (commons && isCuratedFruitFile(commons) && !looksLikeNonFruitAsset(meta?.alt, meta?.tags)) {
     return commonsUrl(commons);
   }
-  const local = taxonImage?.trim();
-  if (
-    local &&
-    local.startsWith("/") &&
-    !local.includes("://") &&
-    isFruitPhotoAsset(local, meta?.alt, meta?.tags)
-  ) {
-    return local;
-  }
+  // Local taxon assets are not used for Memory unless they are curated above —
+  // prevents placeholder / bark / habit shots from entering the deal.
   return "";
+}
+
+/** True when a Memory card has a real fruit photo URL (not empty / placeholder). */
+export function hasVerifiedFruitImage(fruit: Pick<MemoryFruit, "imageUrl">) {
+  const url = fruit.imageUrl?.trim() ?? "";
+  if (!url) return false;
+  if (looksLikeNonFruitAsset(url)) return false;
+  if (/placeholder|card-back|memory-back|exoteninsel-mark/i.test(url)) return false;
+  return url.startsWith("https://") || url.startsWith("/");
 }
 
 /**
@@ -396,7 +347,7 @@ export function fruitMemoryPool(): MemoryFruit[] {
   const cards: MemoryFruit[] = [];
   const seen = new Set<string>();
 
-  // 1) Primary: curated Commons map ∩ cladogram fruit candidates
+  // Only curated Commons fruit photos ∩ cladogram fruit candidates (image required).
   for (const [scientificName, fileName] of Object.entries(COMMONS_FILES)) {
     if (!isCuratedFruitFile(fileName)) continue;
     const taxon = taxonByScientificName(scientificName);
@@ -404,20 +355,7 @@ export function fruitMemoryPool(): MemoryFruit[] {
     const key = taxon.name.toLowerCase();
     if (seen.has(key)) continue;
     const imageUrl = resolveMemoryImageUrl(taxon.name, taxon.image);
-    if (!imageUrl) continue;
-    seen.add(key);
-    cards.push(toCard(taxon, imageUrl));
-  }
-
-  // 2) Secondary: local fruit photos on other fruit candidates
-  for (const taxon of TAXA) {
-    if (!isFruitCandidate(taxon)) continue;
-    const key = taxon.name.toLowerCase();
-    if (seen.has(key)) continue;
-    const local = taxon.image?.trim();
-    if (!local) continue;
-    const imageUrl = resolveMemoryImageUrl(taxon.name, local);
-    if (!imageUrl || imageUrl.startsWith("http")) continue;
+    if (!imageUrl || !hasVerifiedFruitImage({ imageUrl })) continue;
     seen.add(key);
     cards.push(toCard(taxon, imageUrl));
   }
@@ -466,7 +404,7 @@ function shuffle<T>(items: T[]) {
 }
 
 export function pickMemoryRound(pairCount: number) {
-  const pool = fruitMemoryPool();
+  const pool = fruitMemoryPool().filter((fruit) => hasVerifiedFruitImage(fruit));
   if (pool.length === 0) return [] as MemoryFruit[];
   const take = Math.min(Math.max(0, pairCount), pool.length);
   return shuffle(pool).slice(0, take);

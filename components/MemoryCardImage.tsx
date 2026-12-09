@@ -8,6 +8,9 @@ type Props = {
   title?: string;
   className?: string;
   imgClassName?: string;
+  /** When false, failed loads stay blank (no ♣ card-back placeholder). */
+  showMarkFallback?: boolean;
+  onStatus?: (status: "loading" | "ready" | "error") => void;
 };
 
 /**
@@ -20,6 +23,8 @@ export function MemoryCardImage({
   title,
   className = "",
   imgClassName = "h-full w-full object-cover",
+  showMarkFallback = true,
+  onStatus,
 }: Props) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">(() =>
     src ? "loading" : "error",
@@ -32,6 +37,10 @@ export function MemoryCardImage({
     }
     setStatus("loading");
   }, [src]);
+
+  useEffect(() => {
+    onStatus?.(status);
+  }, [status, onStatus]);
 
   return (
     <span className={`relative block h-full w-full overflow-hidden bg-[#1a2620] ${className}`}>
@@ -65,7 +74,7 @@ export function MemoryCardImage({
         />
       ) : null}
 
-      {status === "error" ? (
+      {status === "error" && showMarkFallback ? (
         <span className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-1 bg-[linear-gradient(160deg,#1a2620_0%,#24382c_55%,#1a2620_100%)] px-2 text-center">
           <span className="text-base text-[#d4a574]/80 sm:text-lg" aria-hidden="true">
             ♣

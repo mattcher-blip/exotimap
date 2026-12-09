@@ -6,8 +6,8 @@ import { FruitKinshipQuiz } from "@/components/FruitKinshipQuiz";
 import { MemoryCardImage } from "@/components/MemoryCardImage";
 import { PageShell } from "@/components/PageShell";
 import { usePrefs } from "@/components/Preferences";
-import { ShareCardModal } from "@/components/ShareCardModal";
 import { trackAction } from "@/lib/analytics";
+import type { UiLang } from "@/lib/cladogramData";
 import { memoryCopy } from "@/lib/fruitMemoryI18n";
 import {
   cladogramFruitUrl,
@@ -19,14 +19,22 @@ import {
   memoryPairCount,
   pickMemoryRound,
   preloadMemoryImages,
-  shareFruitImageUrl,
   type MemoryDifficulty,
   type MemoryFruit,
   type MemoryMode,
 } from "@/lib/fruitMemoryPool";
-import type { ShareCardPayload } from "@/lib/shareCardCanvas";
-import { shareCardCopy, shareRankFromStars } from "@/lib/shareCardI18n";
-import type { UiLang } from "@/lib/cladogramData";
+import {
+  applyRoundToProgress,
+  EMPTY_MEMORY_PROGRESS,
+  nextRankAfter,
+  rankForXp,
+  rankLabel,
+  rankProgress,
+  readMemoryProgress,
+  writeMemoryProgress,
+  type MemoryProgressState,
+  type MemoryRank,
+} from "@/lib/memoryProgress";
 
 type HubArea = "beginner" | "advanced";
 
@@ -40,10 +48,21 @@ type Card = {
   matched: boolean;
 };
 
+type RoundReward = {
+  gained: number;
+  leveledUp: boolean;
+  previousRank: MemoryRank;
+  nextRank: MemoryRank;
+};
+
 function formatTime(seconds: number) {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function fillTemplate(template: string, values: Record<string, string | number>) {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
 }
 
 function starCount(pairs: number, moves: number, seconds: number) {
@@ -125,7 +144,6 @@ function playTone(
   }
 }
 
-/** Fill remaining board height without forcing page scroll. */
 function boardGridClass(pairs: number) {
   if (pairs <= 6) return "grid-cols-3 grid-rows-4 sm:grid-cols-4 sm:grid-rows-3";
   if (pairs <= 8) return "grid-cols-4 grid-rows-4";
@@ -148,16 +166,15 @@ export function FruitMemoryGame() {
   const [muted, setMuted] = useState(false);
   const [lastFound, setLastFound] = useState<MemoryFruit | null>(null);
   const [foundDismissed, setFoundDismissed] = useState(false);
+  const [foundPhotoBroken, setFoundPhotoBroken] = useState(false);
   const [won, setWon] = useState(false);
-  const [shareNote, setShareNote] = useState("");
   const [ready, setReady] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
-  const [sharePayload, setSharePayload] = useState<ShareCardPayload | null>(null);
-  const [sharePath, setSharePath] = useState("/memory");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [progress, setProgress] = useState<MemoryProgressState>(EMPTY_MEMORY_PROGRESS);
+  const [roundReward, setRoundReward] = useState<RoundReward | null>(null);
+  const progressAppliedRef = useRef(false);
   const audioRef = useRef<AudioContext | null>(null);
   const poolSize = useMemo(() => fruitMemoryPoolSize(), []);
-  const shareCopy = shareCardCopy[locale];
 
   function ensureAudio() {
     if (typeof window === "undefined") return null;
@@ -181,8 +198,10 @@ export function FruitMemoryGame() {
     setLocked(false);
     setLastFound(null);
     setFoundDismissed(false);
+    setFoundPhotoBroken(false);
     setWon(false);
-    setShareNote("");
+    setRoundReward(null);
+    progressAppliedRef.current = false;
     setReady(true);
     setSettingsOpen(false);
     trackAction("memory_start", {
@@ -192,9 +211,12 @@ export function FruitMemoryGame() {
   }
 
   useEffect(() => {
+    setProgress(readMemoryProgress());
+  }, []);
+
+  useEffect(() => {
     if (hub !== "beginner") return;
     startRound();
-    // deal when entering beginner hub
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hub]);
 
@@ -209,23 +231,44 @@ export function FruitMemoryGame() {
 
   useEffect(() => {
     if (hub !== "beginner" || !ready || cards.length === 0 || won) return;
-    if (cards.every((card) => card.matched)) {
-      setWon(true);
-      setRunning(false);
-      playTone(ensureAudio(), muted, "win");
-      trackAction("memory_complete", {
-        path: "/memory",
-        meta: {
-          mode,
-          difficulty,
-          moves,
-          seconds,
-          stars: starCount(pairTotal, moves, seconds),
-          pairs: pairTotal,
-        },
+    if (!cards.every((card) => card.matched)) return;
+    setWon(true);
+    setRunning(false);
+    playTone(ensureAudio(), muted, "win");
+    if (!progressAppliedRef.current) {
+      progressAppliedRef.current = true;
+      const result = applyRoundToProgress(readMemoryProgress(), {
+        pairs: pairTotal,
+        moves,
+        seconds,
+        difficulty,
+      });
+      writeMemoryProgress(result.state);
+      setProgress(result.state);
+      setRoundReward({
+        gained: result.gained,
+        leveledUp: result.leveledUp,
+        previousRank: result.previousRank,
+        nextRank: result.nextRank,
       });
     }
+    trackAction("memory_complete", {
+      path: "/memory",
+      meta: {
+        mode,
+        difficulty,
+        moves,
+        seconds,
+        stars: starCount(pairTotal, moves, seconds),
+        pairs: pairTotal,
+      },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hub, cards, ready, won, muted, mode, difficulty, moves, seconds, pairTotal]);
+
+  useEffect(() => {
+    setFoundPhotoBroken(false);
+  }, [lastFound?.id]);
 
   function onCard(key: string) {
     if (locked || won) return;
@@ -264,48 +307,6 @@ export function FruitMemoryGame() {
     }, match ? 420 : 720);
   }
 
-  function openGameShare() {
-    const nextStars = starCount(Math.max(1, pairTotal), moves, seconds);
-    const rank = shareRankFromStars(nextStars, shareCopy);
-    setSharePayload({
-      kind: "game",
-      eyebrow: copy.eyebrow,
-      title: copy.title,
-      rank,
-      stars: nextStars,
-      moves,
-      scoreLine: `${moves} ${copy.moves} · ${formatTime(seconds)}`,
-      fruits: discovered.slice(0, 3).map((fruit) => ({
-        name: memoryCommonName(fruit, locale as UiLang),
-        imageUrl: fruit.imageUrl,
-      })),
-      brand: shareCopy.brandMemory,
-    });
-    setSharePath(`/memory?lang=${locale}`);
-    setShareOpen(true);
-    trackAction("memory_share", { path: "/memory", meta: { via: "open_card", mode } });
-  }
-
-  function openDiscoveryShare(fruit: MemoryFruit) {
-    const imageUrl = shareFruitImageUrl(fruit.scientificName, [fruit.imageUrl]) || fruit.imageUrl;
-    setSharePayload({
-      kind: "discovery",
-      commonName: memoryCommonName(fruit, locale as UiLang),
-      scientificName: fruit.scientificName,
-      family: fruit.family || undefined,
-      origin: fruit.origin || undefined,
-      imageUrl,
-      brand: shareCopy.brandSite,
-    });
-    setSharePath(cladogramFruitUrl(fruit.scientificName, locale as UiLang));
-    setShareOpen(true);
-    trackAction("memory_share", {
-      path: "/memory",
-      target: fruit.scientificName,
-      meta: { via: "open_discovery_card" },
-    });
-  }
-
   const discovered = useMemo(() => {
     const map = new Map<string, MemoryFruit>();
     for (const card of cards) {
@@ -320,6 +321,9 @@ export function FruitMemoryGame() {
   const modeLabel = mode === "classic" ? copy.classic : copy.explorer;
   const hubLabel = hub === "beginner" ? copy.hubBeginner : copy.hubAdvanced;
   const settingsSummary = `${hubLabel} · ${hub === "beginner" ? `${modeLabel} · ${difficultyLabel}` : copy.hubAdvancedHint} · Pool ${poolSize}`;
+  const currentRank = rankForXp(progress.xp);
+  const upcomingRank = nextRankAfter(progress.xp);
+  const progressPct = Math.round(rankProgress(progress.xp) * 100);
 
   return (
     <PageShell fit>
@@ -484,28 +488,49 @@ export function FruitMemoryGame() {
           </div>
         ) : (
           <>
-            <div className="mt-1.5 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[#c5d9cc] bg-white/85 px-2.5 py-1.5 text-[11px] text-[#163328] sm:text-xs">
-              <span>
-                <span className="text-[#3d5c4c]">{copy.moves}: </span>
-                <span className="font-semibold">{moves}</span>
-              </span>
-              <span className="text-[#b7d7c6]">·</span>
-              <span>
-                <span className="text-[#3d5c4c]">{copy.time}: </span>
-                <span className="font-semibold">{formatTime(seconds)}</span>
-              </span>
-              <span className="text-[#b7d7c6]">·</span>
-              <span>
-                <span className="text-[#3d5c4c]">{copy.pairs}: </span>
-                <span className="font-semibold">
-                  {matchedCount}/{pairTotal || memoryPairCount(difficulty)}
+            <div className="mt-1.5 flex shrink-0 flex-col gap-1.5 rounded-lg border border-[#c5d9cc] bg-white/85 px-2.5 py-1.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#163328] sm:text-xs">
+                <span>
+                  <span className="text-[#3d5c4c]">{copy.moves}: </span>
+                  <span className="font-semibold">{moves}</span>
                 </span>
-              </span>
-              <span className="text-[#b7d7c6]">·</span>
-              <span>
-                <span className="text-[#3d5c4c]">Pool: </span>
-                <span className="font-semibold">{poolSize}</span>
-              </span>
+                <span className="text-[#b7d7c6]">·</span>
+                <span>
+                  <span className="text-[#3d5c4c]">{copy.time}: </span>
+                  <span className="font-semibold">{formatTime(seconds)}</span>
+                  <span className="text-[#3d5c4c]"> ({seconds} {copy.seconds})</span>
+                </span>
+                <span className="text-[#b7d7c6]">·</span>
+                <span>
+                  <span className="text-[#3d5c4c]">{copy.pairs}: </span>
+                  <span className="font-semibold">
+                    {matchedCount}/{pairTotal || memoryPairCount(difficulty)}
+                  </span>
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="truncate text-[10px] font-semibold text-[#163328]">
+                      <span className="text-[#3d5c4c]">{copy.rank}: </span>
+                      {rankLabel(currentRank.id, locale)}
+                    </p>
+                    <p className="shrink-0 text-[10px] text-[#3d5c4c]">
+                      {upcomingRank
+                        ? fillTemplate(copy.progressTo, {
+                            rank: rankLabel(upcomingRank.id, locale),
+                          })
+                        : copy.progress}
+                    </p>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#d5e7dc]">
+                    <div
+                      className="h-full rounded-full bg-[#0c6e42] transition-[width] duration-500"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
 
             {poolSize === 0 ? (
@@ -575,13 +600,19 @@ export function FruitMemoryGame() {
                 {lastFound && !foundDismissed ? (
                   <aside className="shrink-0 overflow-hidden rounded-xl border border-[#c5d9cc] bg-white shadow-[0_10px_24px_-18px_rgba(10,42,28,0.45)]">
                     <div className="flex items-center gap-2.5 px-2.5 py-2">
-                      <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg sm:h-12 sm:w-12">
-                        <MemoryCardImage
-                          src={lastFound.imageUrl}
-                          alt=""
-                          title={memoryCommonName(lastFound, locale as UiLang)}
-                        />
-                      </span>
+                      {!foundPhotoBroken && lastFound.imageUrl ? (
+                        <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg sm:h-12 sm:w-12">
+                          <MemoryCardImage
+                            src={lastFound.imageUrl}
+                            alt=""
+                            title={memoryCommonName(lastFound, locale as UiLang)}
+                            showMarkFallback={false}
+                            onStatus={(status) => {
+                              if (status === "error") setFoundPhotoBroken(true);
+                            }}
+                          />
+                        </span>
+                      ) : null}
                       <div className="min-w-0 flex-1">
                         <p className="text-[9px] font-semibold tracking-[0.12em] text-[#9a6b2f] uppercase">
                           {copy.found}
@@ -595,13 +626,6 @@ export function FruitMemoryGame() {
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => openDiscoveryShare(lastFound)}
-                          className="rounded-full bg-[#0c6e42] px-2 py-1 text-[10px] font-semibold text-white"
-                        >
-                          {shareCopy.openShare}
-                        </button>
                         <Link
                           href={cladogramFruitUrl(lastFound.scientificName, locale as UiLang)}
                           onClick={() =>
@@ -645,14 +669,53 @@ export function FruitMemoryGame() {
           >
             <p className="text-xs font-semibold tracking-[0.16em] text-gold uppercase">{copy.winTitle}</p>
             <h2 id={`${titleId}-win`} className="mt-1 text-2xl font-semibold text-ink">
-              {"★".repeat(stars)}
-              <span className="text-muted">{"☆".repeat(3 - stars)}</span>
+              {rankLabel((roundReward?.nextRank ?? currentRank).id, locale)}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted">{copy.winLead}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              {fillTemplate(copy.winSummary, {
+                seconds,
+                time: formatTime(seconds),
+                moves,
+              })}
+            </p>
+            <p className="mt-1 text-sm text-muted">{copy.winLead}</p>
             <div className="mt-4 flex flex-wrap gap-2 text-sm">
               <Stat label={copy.moves} value={String(moves)} />
-              <Stat label={copy.time} value={formatTime(seconds)} />
+              <Stat label={copy.time} value={`${formatTime(seconds)} · ${seconds}s`} />
               <Stat label={copy.stars} value={`${stars}/3`} />
+              {roundReward ? (
+                <Stat
+                  label={copy.progress}
+                  value={fillTemplate(copy.winXp, { xp: roundReward.gained })}
+                />
+              ) : null}
+            </div>
+            {roundReward?.leveledUp ? (
+              <p className="mt-3 rounded-2xl border border-gold/40 bg-gold/10 px-3 py-2 text-sm font-semibold text-ink">
+                {fillTemplate(copy.winLevelUp, {
+                  rank: rankLabel(roundReward.nextRank.id, locale),
+                })}
+              </p>
+            ) : null}
+            <div className="mt-4">
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <span className="font-semibold text-ink">
+                  {copy.rank}: {rankLabel(currentRank.id, locale)}
+                </span>
+                <span className="text-muted">
+                  {upcomingRank
+                    ? fillTemplate(copy.progressTo, {
+                        rank: rankLabel(upcomingRank.id, locale),
+                      })
+                    : "100%"}
+                </span>
+              </div>
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#d5e7dc]">
+                <div
+                  className="h-full rounded-full bg-[#0c6e42]"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
             </div>
             <h3 className="mt-5 text-xs font-semibold tracking-[0.12em] text-muted uppercase">{copy.discovered}</h3>
             <ul className="mt-2 space-y-2">
@@ -663,6 +726,7 @@ export function FruitMemoryGame() {
                       src={fruit.imageUrl}
                       alt=""
                       title={memoryCommonName(fruit, locale as UiLang)}
+                      showMarkFallback={false}
                     />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -692,10 +756,10 @@ export function FruitMemoryGame() {
             <div className="mt-5 flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={openGameShare}
+                onClick={() => startRound()}
                 className="rounded-full bg-forest px-4 py-2 text-sm font-semibold text-paper"
               >
-                {copy.share}
+                {copy.nextRound}
               </button>
               <a
                 href={EXOTENINSEL_URL}
@@ -708,33 +772,16 @@ export function FruitMemoryGame() {
               </a>
               <button
                 type="button"
-                onClick={() => startRound()}
-                className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-muted"
-              >
-                {copy.newGame}
-              </button>
-              <button
-                type="button"
                 onClick={() => setWon(false)}
                 className="rounded-full px-4 py-2 text-sm font-semibold text-muted"
               >
                 {copy.close}
               </button>
             </div>
-            {shareNote ? <p className="mt-3 text-xs text-gold">{shareNote}</p> : null}
             <p className="mt-3 text-[11px] text-muted">{site.footer.sister}</p>
           </div>
         </div>
       ) : null}
-
-      <ShareCardModal
-        open={shareOpen}
-        onClose={() => setShareOpen(false)}
-        payload={sharePayload}
-        sharePath={sharePath}
-        analyticsLabel="memory_share_card"
-        analyticsMeta={{ hub: "beginner", mode }}
-      />
     </PageShell>
   );
 }
