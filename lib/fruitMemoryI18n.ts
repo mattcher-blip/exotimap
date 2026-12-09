@@ -37,6 +37,39 @@ export type MemoryCopy = {
   loading: string;
   empty: string;
   back: string;
+  /** Hub tabs */
+  hubBeginner: string;
+  hubBeginnerHint: string;
+  hubAdvanced: string;
+  hubAdvancedHint: string;
+  /** Advanced kinship quiz */
+  advancedTitle: string;
+  advancedLead: string;
+  advancedPlay: string;
+  advancedNew: string;
+  questionOf: string;
+  streak: string;
+  score: string;
+  qCloser: string;
+  qSameGenus: string;
+  qSameFamily: string;
+  pickOne: string;
+  correct: string;
+  wrong: string;
+  whyCloser: string;
+  whyGenus: string;
+  whyFamily: string;
+  spotlight: string;
+  spotlightHint: string;
+  nextQuestion: string;
+  seeSpotlight: string;
+  rank: string;
+  rankNovice: string;
+  rankExplorer: string;
+  rankBotanist: string;
+  advancedWinTitle: string;
+  advancedWinLead: string;
+  taxaSeen: string;
 };
 
 const DE: MemoryCopy = {
@@ -76,6 +109,38 @@ const DE: MemoryCopy = {
   loading: "Karten werden gemischt …",
   empty: "Im Frucht-Pool fehlen noch bebilderte Arten.",
   back: "Zur Startseite",
+  hubBeginner: "Einsteiger",
+  hubBeginnerHint: "Klassisches Frucht-Memory",
+  hubAdvanced: "Fortgeschritten",
+  hubAdvancedHint: "Verwandtschafts-Duell & Kladogramm",
+  advancedTitle: "Verwandtschafts-Duell",
+  advancedLead:
+    "Sechs kurze Rätsel: Wer ist enger verwandt? Erst wählen, dann den Mini-Ast im Kladogramm sehen — ohne Sofort-Skippen.",
+  advancedPlay: "Duell starten",
+  advancedNew: "Neue Runde",
+  questionOf: "Frage",
+  streak: "Serie",
+  score: "Punkte",
+  qCloser: "Wer ist botanisch enger verwandt?",
+  qSameGenus: "Welche Option gehört zur selben Gattung?",
+  qSameFamily: "Welche Option teilt denselben Familien-Ast?",
+  pickOne: "Wählen Sie eine Karte",
+  correct: "Richtig",
+  wrong: "Leider falsch",
+  whyCloser: "Engere Verwandtschaft über den gemeinsamen Ast „{ancestor}“.",
+  whyGenus: "Beide gehören zur Gattung „{ancestor}“ — ein gemeinsamer Knoten im Kladogramm.",
+  whyFamily: "Gemeinsamer Familien-/Ast-Knoten: „{ancestor}“.",
+  spotlight: "Kladogramm-Spotlight",
+  spotlightHint: "Kompakter Ausschnitt der beteiligten Knoten.",
+  nextQuestion: "Nächste Frage",
+  seeSpotlight: "Warum? Mini-Kladogramm anzeigen",
+  rank: "Rang",
+  rankNovice: "Knospe",
+  rankExplorer: "Spross",
+  rankBotanist: "Krone",
+  advancedWinTitle: "Duell beendet",
+  advancedWinLead: "Ihre Treffer-Serie und die entdeckten Taxa dieser Runde.",
+  taxaSeen: "Taxa dieser Runde",
 };
 
 const EN: MemoryCopy = {
@@ -115,6 +180,38 @@ const EN: MemoryCopy = {
   loading: "Shuffling cards …",
   empty: "No illustrated fruits in the pool yet.",
   back: "Back home",
+  hubBeginner: "Beginner",
+  hubBeginnerHint: "Classic fruit memory",
+  hubAdvanced: "Advanced",
+  hubAdvancedHint: "Kinship duel & cladogram",
+  advancedTitle: "Kinship duel",
+  advancedLead:
+    "Six short puzzles: who is more closely related? Choose first, then see the mini branch — no instant skip.",
+  advancedPlay: "Start duel",
+  advancedNew: "New round",
+  questionOf: "Question",
+  streak: "Streak",
+  score: "Score",
+  qCloser: "Who is botanically closer related?",
+  qSameGenus: "Which option shares the same genus?",
+  qSameFamily: "Which option shares the same family branch?",
+  pickOne: "Pick a card",
+  correct: "Correct",
+  wrong: "Not quite",
+  whyCloser: "Closer kinship via the shared branch “{ancestor}”.",
+  whyGenus: "Both belong to genus “{ancestor}” — a shared node on the cladogram.",
+  whyFamily: "Shared family/branch node: “{ancestor}”.",
+  spotlight: "Cladogram spotlight",
+  spotlightHint: "Compact snippet of the nodes involved.",
+  nextQuestion: "Next question",
+  seeSpotlight: "Why? Show mini cladogram",
+  rank: "Rank",
+  rankNovice: "Bud",
+  rankExplorer: "Shoot",
+  rankBotanist: "Crown",
+  advancedWinTitle: "Duel finished",
+  advancedWinLead: "Your streak and the taxa discovered this round.",
+  taxaSeen: "Taxa this round",
 };
 
 const ES: MemoryCopy = {
@@ -154,6 +251,38 @@ const ES: MemoryCopy = {
   loading: "Barajando cartas …",
   empty: "Aún no hay frutas ilustradas en el pool.",
   back: "Inicio",
+  hubBeginner: "Principiante",
+  hubBeginnerHint: "Memory clásico de frutas",
+  hubAdvanced: "Avanzado",
+  hubAdvancedHint: "Duelo de parentesco y cladograma",
+  advancedTitle: "Duelo de parentesco",
+  advancedLead:
+    "Seis acertijos cortos: ¿quién está más emparentado? Primero elige, luego ve la mini rama — sin saltar.",
+  advancedPlay: "Empezar duelo",
+  advancedNew: "Nueva ronda",
+  questionOf: "Pregunta",
+  streak: "Racha",
+  score: "Puntos",
+  qCloser: "¿Quién está más emparentado botánicamente?",
+  qSameGenus: "¿Cuál opción comparte el mismo género?",
+  qSameFamily: "¿Cuál opción comparte la misma rama de familia?",
+  pickOne: "Elige una carta",
+  correct: "Correcto",
+  wrong: "Incorrecto",
+  whyCloser: "Parentesco más cercano por la rama compartida «{ancestor}».",
+  whyGenus: "Ambos pertenecen al género «{ancestor}» — un nodo compartido en el cladograma.",
+  whyFamily: "Nodo de familia/rama compartido: «{ancestor}».",
+  spotlight: "Spotlight del cladograma",
+  spotlightHint: "Fragmento compacto de los nodos implicados.",
+  nextQuestion: "Siguiente pregunta",
+  seeSpotlight: "¿Por qué? Ver mini cladograma",
+  rank: "Rango",
+  rankNovice: "Yema",
+  rankExplorer: "Brote",
+  rankBotanist: "Copa",
+  advancedWinTitle: "Duelo terminado",
+  advancedWinLead: "Tu racha y los taxones descubiertos en esta ronda.",
+  taxaSeen: "Taxones de esta ronda",
 };
 
 const FR: MemoryCopy = {
@@ -193,6 +322,38 @@ const FR: MemoryCopy = {
   loading: "Mélange des cartes …",
   empty: "Pas encore de fruits illustrés dans le pool.",
   back: "Accueil",
+  hubBeginner: "Débutant",
+  hubBeginnerHint: "Memory classique de fruits",
+  hubAdvanced: "Avancé",
+  hubAdvancedHint: "Duel de parenté & cladogramme",
+  advancedTitle: "Duel de parenté",
+  advancedLead:
+    "Six énigmes courtes : qui est le plus proche ? Choisissez d’abord, puis voyez la mini branche — sans saut immédiat.",
+  advancedPlay: "Lancer le duel",
+  advancedNew: "Nouvelle manche",
+  questionOf: "Question",
+  streak: "Série",
+  score: "Score",
+  qCloser: "Qui est botaniquement plus proche ?",
+  qSameGenus: "Quelle option partage le même genre ?",
+  qSameFamily: "Quelle option partage la même branche familiale ?",
+  pickOne: "Choisissez une carte",
+  correct: "Correct",
+  wrong: "Incorrect",
+  whyCloser: "Parenté plus proche via la branche partagée « {ancestor} ».",
+  whyGenus: "Tous deux appartiennent au genre « {ancestor} » — un nœud partagé du cladogramme.",
+  whyFamily: "Nœud famille/branche partagé : « {ancestor} ».",
+  spotlight: "Spotlight du cladogramme",
+  spotlightHint: "Extrait compact des nœuds concernés.",
+  nextQuestion: "Question suivante",
+  seeSpotlight: "Pourquoi ? Afficher le mini cladogramme",
+  rank: "Rang",
+  rankNovice: "Bourgeon",
+  rankExplorer: "Pousse",
+  rankBotanist: "Couronne",
+  advancedWinTitle: "Duel terminé",
+  advancedWinLead: "Votre série et les taxons découverts cette manche.",
+  taxaSeen: "Taxons de cette manche",
 };
 
 const IT: MemoryCopy = {
@@ -232,6 +393,38 @@ const IT: MemoryCopy = {
   loading: "Mescolamento carte …",
   empty: "Nel pool non ci sono ancora frutti illustrati.",
   back: "Home",
+  hubBeginner: "Principiante",
+  hubBeginnerHint: "Memory classico di frutti",
+  hubAdvanced: "Avanzato",
+  hubAdvancedHint: "Duello di parentela e cladogramma",
+  advancedTitle: "Duello di parentela",
+  advancedLead:
+    "Sei enigmi brevi: chi è più strettamente imparentato? Prima scegli, poi vedi il mini ramo — senza saltare.",
+  advancedPlay: "Avvia duello",
+  advancedNew: "Nuovo round",
+  questionOf: "Domanda",
+  streak: "Serie",
+  score: "Punteggio",
+  qCloser: "Chi è botanicamente più strettamente imparentato?",
+  qSameGenus: "Quale opzione condivide lo stesso genere?",
+  qSameFamily: "Quale opzione condivide lo stesso ramo di famiglia?",
+  pickOne: "Scegli una carta",
+  correct: "Corretto",
+  wrong: "Sbagliato",
+  whyCloser: "Parentela più stretta tramite il ramo condiviso «{ancestor}».",
+  whyGenus: "Entrambi appartengono al genere «{ancestor}» — un nodo condiviso sul cladogramma.",
+  whyFamily: "Nodo famiglia/ramo condiviso: «{ancestor}».",
+  spotlight: "Spotlight del cladogramma",
+  spotlightHint: "Estratto compatto dei nodi coinvolti.",
+  nextQuestion: "Prossima domanda",
+  seeSpotlight: "Perché? Mostra mini cladogramma",
+  rank: "Grado",
+  rankNovice: "Bocciolo",
+  rankExplorer: "Germoglio",
+  rankBotanist: "Chioma",
+  advancedWinTitle: "Duello terminato",
+  advancedWinLead: "La tua serie e i taxa scoperti in questo round.",
+  taxaSeen: "Taxa di questo round",
 };
 
 const PT: MemoryCopy = {
@@ -271,6 +464,38 @@ const PT: MemoryCopy = {
   loading: "A baralhar cartas …",
   empty: "Ainda não há frutas ilustradas no pool.",
   back: "Início",
+  hubBeginner: "Iniciante",
+  hubBeginnerHint: "Memory clássico de frutas",
+  hubAdvanced: "Avançado",
+  hubAdvancedHint: "Duelo de parentesco e cladograma",
+  advancedTitle: "Duelo de parentesco",
+  advancedLead:
+    "Seis enigmas curtos: quem é mais aparentado? Escolha primeiro, depois veja o mini ramo — sem saltar.",
+  advancedPlay: "Começar duelo",
+  advancedNew: "Nova ronda",
+  questionOf: "Pergunta",
+  streak: "Sequência",
+  score: "Pontos",
+  qCloser: "Quem é botanicamente mais aparentado?",
+  qSameGenus: "Qual opção partilha o mesmo género?",
+  qSameFamily: "Qual opção partilha o mesmo ramo de família?",
+  pickOne: "Escolha um cartão",
+  correct: "Correto",
+  wrong: "Incorreto",
+  whyCloser: "Parentesco mais próximo via o ramo partilhado “{ancestor}”.",
+  whyGenus: "Ambos pertencem ao género “{ancestor}” — um nó partilhado no cladograma.",
+  whyFamily: "Nó de família/ramo partilhado: “{ancestor}”.",
+  spotlight: "Spotlight do cladograma",
+  spotlightHint: "Trecho compacto dos nós envolvidos.",
+  nextQuestion: "Próxima pergunta",
+  seeSpotlight: "Porquê? Mostrar mini cladograma",
+  rank: "Nível",
+  rankNovice: "Botão",
+  rankExplorer: "Rebento",
+  rankBotanist: "Copa",
+  advancedWinTitle: "Duelo terminado",
+  advancedWinLead: "A sua sequência e os taxa descobertos nesta ronda.",
+  taxaSeen: "Taxa desta ronda",
 };
 
 export const memoryCopy: Record<Locale, MemoryCopy> = {
@@ -281,3 +506,7 @@ export const memoryCopy: Record<Locale, MemoryCopy> = {
   it: IT,
   pt: PT,
 };
+
+export function fillAncestor(template: string, ancestor: string) {
+  return template.replace(/\{ancestor\}/g, ancestor || "—");
+}

@@ -4,7 +4,7 @@ import { FruitMemoryGame } from "@/components/FruitMemoryGame";
 export const metadata: Metadata = {
   title: "Fruit Memory",
   description:
-    "Botanik-Memory mit echten Fruchtfotos aus dem Kladogramm von exotimap — Klassik und Entdecker-Modus in sechs Sprachen.",
+    "Fruit Memory & Botanik-Spiel: klassisches Frucht-Memory plus Fortgeschrittenen-Modus mit Verwandtschafts-Duell und Mini-Kladogramm — in sechs Sprachen.",
 };
 
 export default function MemoryPage() {

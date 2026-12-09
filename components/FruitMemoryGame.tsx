@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { FruitKinshipQuiz } from "@/components/FruitKinshipQuiz";
 import { PageShell } from "@/components/PageShell";
 import { usePrefs } from "@/components/Preferences";
 import { trackAction } from "@/lib/analytics";
@@ -20,6 +21,8 @@ import {
   type MemoryMode,
 } from "@/lib/fruitMemoryPool";
 import type { UiLang } from "@/lib/cladogramData";
+
+type HubArea = "beginner" | "advanced";
 
 type Face = "photo" | "fact";
 type Card = {
@@ -126,6 +129,7 @@ export function FruitMemoryGame() {
   const { locale, t: site } = usePrefs();
   const copy = memoryCopy[locale];
   const titleId = useId();
+  const [hub, setHub] = useState<HubArea>("beginner");
   const [mode, setMode] = useState<MemoryMode>("classic");
   const [difficulty, setDifficulty] = useState<MemoryDifficulty>("easy");
   const [cards, setCards] = useState<Card[]>([]);
@@ -172,22 +176,23 @@ export function FruitMemoryGame() {
   }
 
   useEffect(() => {
+    if (hub !== "beginner") return;
     startRound();
-    // initial deal only
+    // deal when entering beginner hub
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [hub]);
 
   useEffect(() => {
-    if (!running || won) return;
+    if (hub !== "beginner" || !running || won) return;
     const timer = window.setInterval(() => setSeconds((value) => value + 1), 1000);
     return () => window.clearInterval(timer);
-  }, [running, won]);
+  }, [hub, running, won]);
 
   const matchedCount = cards.filter((card) => card.matched).length / 2;
   const pairTotal = cards.length / 2;
 
   useEffect(() => {
-    if (!ready || cards.length === 0 || won) return;
+    if (hub !== "beginner" || !ready || cards.length === 0 || won) return;
     if (cards.every((card) => card.matched)) {
       setWon(true);
       setRunning(false);
@@ -204,7 +209,7 @@ export function FruitMemoryGame() {
         },
       });
     }
-  }, [cards, ready, won, muted, mode, difficulty, moves, seconds, pairTotal]);
+  }, [hub, cards, ready, won, muted, mode, difficulty, moves, seconds, pairTotal]);
 
   function onCard(key: string) {
     if (locked || won) return;
@@ -283,206 +288,243 @@ export function FruitMemoryGame() {
             <h1 id={titleId} className="mt-1 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
               {copy.title}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{copy.lead}</p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+              {hub === "advanced" ? copy.advancedLead : copy.lead}
+            </p>
           </div>
-          <Link href={`/?lang=${locale}`} className="surface rounded-full px-3 py-1.5 text-xs font-semibold text-forest">
-            {copy.back}
-          </Link>
-        </div>
-
-        <div className="mt-5 grid gap-3 rounded-[1.5rem] border border-line bg-paper/80 p-3 sm:grid-cols-[1.2fr_1fr_auto] sm:p-4">
-          <fieldset>
-            <legend className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{copy.mode}</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {(
-                [
-                  ["classic", copy.classic, copy.classicHint],
-                  ["explorer", copy.explorer, copy.explorerHint],
-                ] as const
-              ).map(([id, label, hint]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    setMode(id);
-                    startRound(id, difficulty);
-                  }}
-                  className={`rounded-2xl border px-3 py-2 text-left transition ${
-                    mode === id ? "border-forest bg-forest/15 text-ink" : "border-line bg-cream/40 text-muted hover:border-forest/50"
-                  }`}
-                >
-                  <span className="block text-sm font-semibold">{label}</span>
-                  <span className="block text-[11px] opacity-80">{hint}</span>
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{copy.difficulty}</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {(
-                [
-                  ["easy", copy.easy],
-                  ["medium", copy.medium],
-                  ["pro", copy.pro],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    setDifficulty(id);
-                    startRound(mode, id);
-                  }}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                    difficulty === id ? "border-forest bg-forest text-paper" : "border-line text-muted hover:border-forest/50"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <div className="flex flex-wrap items-end gap-2 sm:justify-end">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setMuted((value) => !value)}
-              className="surface rounded-full px-3 py-2 text-xs font-semibold text-forest"
+              className="surface rounded-full px-3 py-1.5 text-xs font-semibold text-forest"
             >
               {muted ? copy.unmute : copy.mute}
             </button>
-            <button
-              type="button"
-              onClick={() => startRound()}
-              className="rounded-full bg-forest px-4 py-2 text-xs font-semibold text-paper shadow-[0_12px_28px_-14px_rgba(249,115,22,0.8)]"
-            >
-              {copy.newGame}
-            </button>
+            <Link href={`/?lang=${locale}`} className="surface rounded-full px-3 py-1.5 text-xs font-semibold text-forest">
+              {copy.back}
+            </Link>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-3 text-sm">
-          <Stat label={copy.moves} value={String(moves)} />
-          <Stat label={copy.time} value={formatTime(seconds)} />
-          <Stat label={copy.pairs} value={`${matchedCount}/${pairTotal || MEMORY_PAIR_COUNTS[difficulty]}`} />
-          <Stat label="Pool" value={String(poolSize)} />
+        <div className="mt-5 grid gap-2 sm:grid-cols-2">
+          {(
+            [
+              ["beginner", copy.hubBeginner, copy.hubBeginnerHint],
+              ["advanced", copy.hubAdvanced, copy.hubAdvancedHint],
+            ] as const
+          ).map(([id, label, hint]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setHub(id);
+                setWon(false);
+                setRunning(false);
+              }}
+              className={`rounded-[1.35rem] border px-4 py-3 text-left transition ${
+                hub === id
+                  ? "border-gold/60 bg-forest/20 text-ink shadow-[0_16px_36px_-28px_rgba(0,0,0,0.85)]"
+                  : "border-line bg-paper/60 text-muted hover:border-forest/50"
+              }`}
+            >
+              <span className="block text-sm font-semibold sm:text-base">{label}</span>
+              <span className="mt-0.5 block text-[11px] opacity-85 sm:text-xs">{hint}</span>
+            </button>
+          ))}
         </div>
 
-        {poolSize === 0 ? (
-          <p className="mt-8 text-sm text-muted">{copy.empty}</p>
+        {hub === "advanced" ? (
+          <FruitKinshipQuiz copy={copy} muted={muted} />
         ) : (
-          <ul className={`mt-5 grid gap-2 sm:gap-3 ${gridClass(pairTotal || MEMORY_PAIR_COUNTS[difficulty])}`}>
-            {cards.map((card) => (
-              <li key={card.key} className="aspect-[3/4] min-w-0">
+          <>
+            <div className="mt-5 grid gap-3 rounded-[1.5rem] border border-line bg-paper/80 p-3 sm:grid-cols-[1.2fr_1fr_auto] sm:p-4">
+              <fieldset>
+                <legend className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{copy.mode}</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {(
+                    [
+                      ["classic", copy.classic, copy.classicHint],
+                      ["explorer", copy.explorer, copy.explorerHint],
+                    ] as const
+                  ).map(([id, label, hint]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setMode(id);
+                        startRound(id, difficulty);
+                      }}
+                      className={`rounded-2xl border px-3 py-2 text-left transition ${
+                        mode === id ? "border-forest bg-forest/15 text-ink" : "border-line bg-cream/40 text-muted hover:border-forest/50"
+                      }`}
+                    >
+                      <span className="block text-sm font-semibold">{label}</span>
+                      <span className="block text-[11px] opacity-80">{hint}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{copy.difficulty}</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {(
+                    [
+                      ["easy", copy.easy],
+                      ["medium", copy.medium],
+                      ["pro", copy.pro],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setDifficulty(id);
+                        startRound(mode, id);
+                      }}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                        difficulty === id ? "border-forest bg-forest text-paper" : "border-line text-muted hover:border-forest/50"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="flex flex-wrap items-end gap-2 sm:justify-end">
                 <button
                   type="button"
-                  aria-label={
-                    card.flipped || card.matched
-                      ? memoryCommonName(card.fruit, locale as UiLang)
-                      : copy.title
-                  }
-                  onClick={() => onCard(card.key)}
-                  className="memory-card h-full w-full"
-                  data-flipped={card.flipped || card.matched ? "true" : "false"}
-                  data-matched={card.matched ? "true" : "false"}
+                  onClick={() => startRound()}
+                  className="rounded-full bg-forest px-4 py-2 text-xs font-semibold text-paper shadow-[0_12px_28px_-14px_rgba(249,115,22,0.8)]"
                 >
-                  <span className="memory-card-inner">
-                    <span className="memory-face memory-back">
-                      <span className="memory-mark" aria-hidden="true">
-                        ♣
-                      </span>
-                    </span>
-                    <span className="memory-face memory-front">
-                      {card.face === "photo" ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={card.fruit.imageUrl}
-                          alt={memoryCommonName(card.fruit, locale as UiLang)}
-                          className="h-full w-full object-cover"
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      ) : (
-                        <span className="flex h-full flex-col justify-between bg-[linear-gradient(160deg,#1a2620_0%,#24382c_55%,#1a2620_100%)] p-3 text-left">
-                          <span className="text-[10px] font-semibold tracking-[0.14em] text-gold uppercase">
-                            {card.fruit.family || "—"}
-                          </span>
-                          <span>
-                            <span className="block text-sm font-semibold leading-snug text-ink">
-                              {memoryCommonName(card.fruit, locale as UiLang)}
-                            </span>
-                            <span className="mt-1 block text-xs italic text-muted">{card.fruit.scientificName}</span>
-                          </span>
-                          <span className="line-clamp-3 text-[11px] leading-snug text-muted">
-                            {card.fruit.origin || memoryBlurb(card.fruit, locale as UiLang)}
-                          </span>
-                        </span>
-                      )}
-                    </span>
-                  </span>
+                  {copy.newGame}
                 </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {lastFound ? (
-          <aside className="mt-5 overflow-hidden rounded-[1.5rem] border border-line bg-paper shadow-[0_24px_50px_-34px_rgba(0,0,0,0.75)]">
-            <div className="grid gap-0 sm:grid-cols-[8.5rem_1fr]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={lastFound.imageUrl}
-                alt=""
-                className="h-36 w-full object-cover sm:h-full"
-              />
-              <div className="p-4">
-                <p className="text-[11px] font-semibold tracking-[0.14em] text-gold uppercase">{copy.found}</p>
-                <h2 className="mt-1 text-xl font-semibold text-ink">
-                  {memoryCommonName(lastFound, locale as UiLang)}
-                </h2>
-                <p className="text-sm italic text-muted">{lastFound.scientificName}</p>
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  <span className="font-semibold text-ink">{copy.origin}: </span>
-                  {lastFound.origin || "—"}
-                </p>
-                <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-muted">
-                  {memoryBlurb(lastFound, locale as UiLang)}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <a
-                    href={floraSpotterFruitUrl(lastFound.scientificName)}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() =>
-                      trackAction("memory_floraspotter_click", {
-                        path: "/memory",
-                        target: lastFound.scientificName,
-                      })
-                    }
-                    className="rounded-full border border-line bg-cream/50 px-3 py-1.5 text-xs font-semibold text-forest hover:border-forest"
-                  >
-                    {copy.openFlora}
-                  </a>
-                  <Link
-                    href={cladogramFruitUrl(lastFound.scientificName, locale as UiLang)}
-                    onClick={() =>
-                      trackAction("memory_cladogram_click", {
-                        path: "/memory",
-                        target: lastFound.scientificName,
-                      })
-                    }
-                    className="rounded-full bg-forest px-3 py-1.5 text-xs font-semibold text-paper"
-                  >
-                    {copy.openClade}
-                  </Link>
-                </div>
               </div>
             </div>
-          </aside>
-        ) : null}
+
+            <div className="mt-4 flex flex-wrap gap-3 text-sm">
+              <Stat label={copy.moves} value={String(moves)} />
+              <Stat label={copy.time} value={formatTime(seconds)} />
+              <Stat label={copy.pairs} value={`${matchedCount}/${pairTotal || MEMORY_PAIR_COUNTS[difficulty]}`} />
+              <Stat label="Pool" value={String(poolSize)} />
+            </div>
+
+            {poolSize === 0 ? (
+              <p className="mt-8 text-sm text-muted">{copy.empty}</p>
+            ) : (
+              <ul className={`mt-5 grid gap-2 sm:gap-3 ${gridClass(pairTotal || MEMORY_PAIR_COUNTS[difficulty])}`}>
+                {cards.map((card) => (
+                  <li key={card.key} className="aspect-[3/4] min-w-0">
+                    <button
+                      type="button"
+                      aria-label={
+                        card.flipped || card.matched
+                          ? memoryCommonName(card.fruit, locale as UiLang)
+                          : copy.title
+                      }
+                      onClick={() => onCard(card.key)}
+                      className="memory-card h-full w-full"
+                      data-flipped={card.flipped || card.matched ? "true" : "false"}
+                      data-matched={card.matched ? "true" : "false"}
+                    >
+                      <span className="memory-card-inner">
+                        <span className="memory-face memory-back">
+                          <span className="memory-mark" aria-hidden="true">
+                            ♣
+                          </span>
+                        </span>
+                        <span className="memory-face memory-front">
+                          {card.face === "photo" ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={card.fruit.imageUrl}
+                              alt={memoryCommonName(card.fruit, locale as UiLang)}
+                              className="h-full w-full object-cover"
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          ) : (
+                            <span className="flex h-full flex-col justify-between bg-[linear-gradient(160deg,#1a2620_0%,#24382c_55%,#1a2620_100%)] p-3 text-left">
+                              <span className="text-[10px] font-semibold tracking-[0.14em] text-gold uppercase">
+                                {card.fruit.family || "—"}
+                              </span>
+                              <span>
+                                <span className="block text-sm font-semibold leading-snug text-ink">
+                                  {memoryCommonName(card.fruit, locale as UiLang)}
+                                </span>
+                                <span className="mt-1 block text-xs italic text-muted">{card.fruit.scientificName}</span>
+                              </span>
+                              <span className="line-clamp-3 text-[11px] leading-snug text-muted">
+                                {card.fruit.origin || memoryBlurb(card.fruit, locale as UiLang)}
+                              </span>
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {lastFound ? (
+              <aside className="mt-5 overflow-hidden rounded-[1.5rem] border border-line bg-paper shadow-[0_24px_50px_-34px_rgba(0,0,0,0.75)]">
+                <div className="grid gap-0 sm:grid-cols-[8.5rem_1fr]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={lastFound.imageUrl}
+                    alt=""
+                    className="h-36 w-full object-cover sm:h-full"
+                  />
+                  <div className="p-4">
+                    <p className="text-[11px] font-semibold tracking-[0.14em] text-gold uppercase">{copy.found}</p>
+                    <h2 className="mt-1 text-xl font-semibold text-ink">
+                      {memoryCommonName(lastFound, locale as UiLang)}
+                    </h2>
+                    <p className="text-sm italic text-muted">{lastFound.scientificName}</p>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">
+                      <span className="font-semibold text-ink">{copy.origin}: </span>
+                      {lastFound.origin || "—"}
+                    </p>
+                    <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-muted">
+                      {memoryBlurb(lastFound, locale as UiLang)}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <a
+                        href={floraSpotterFruitUrl(lastFound.scientificName)}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() =>
+                          trackAction("memory_floraspotter_click", {
+                            path: "/memory",
+                            target: lastFound.scientificName,
+                          })
+                        }
+                        className="rounded-full border border-line bg-cream/50 px-3 py-1.5 text-xs font-semibold text-forest hover:border-forest"
+                      >
+                        {copy.openFlora}
+                      </a>
+                      <Link
+                        href={cladogramFruitUrl(lastFound.scientificName, locale as UiLang)}
+                        onClick={() =>
+                          trackAction("memory_cladogram_click", {
+                            path: "/memory",
+                            target: lastFound.scientificName,
+                          })
+                        }
+                        className="rounded-full bg-forest px-3 py-1.5 text-xs font-semibold text-paper"
+                      >
+                        {copy.openClade}
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </aside>
+            ) : null}
+          </>
+        )}
       </div>
 
-      {won ? (
+      {hub === "beginner" && won ? (
         <div
           className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 p-3 sm:items-center sm:p-6"
           onMouseDown={(event) => event.target === event.currentTarget && setWon(false)}
