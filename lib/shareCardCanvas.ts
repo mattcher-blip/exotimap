@@ -136,15 +136,16 @@ function wrapLines(
   return lines;
 }
 
-async function loadImage(url: string): Promise<HTMLImageElement | null> {
-  if (!url || typeof Image === "undefined") return null;
+function loadImageElement(url: string, cors: boolean): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
-    img.crossOrigin = "anonymous";
+    if (cors) img.crossOrigin = "anonymous";
+    img.referrerPolicy = "no-referrer";
     const timer = window.setTimeout(() => resolve(null), 8000);
     img.onload = () => {
       window.clearTimeout(timer);
-      resolve(img);
+      if (img.naturalWidth > 0) resolve(img);
+      else resolve(null);
     };
     img.onerror = () => {
       window.clearTimeout(timer);
@@ -154,21 +155,61 @@ async function loadImage(url: string): Promise<HTMLImageElement | null> {
   });
 }
 
+type ShareImage = HTMLImageElement | ImageBitmap;
+
+function imageSize(img: ShareImage) {
+  if ("naturalWidth" in img) {
+    return { width: img.naturalWidth, height: img.naturalHeight };
+  }
+  return { width: img.width, height: img.height };
+}
+
+/** Load a photo for canvas export — prefer blob→ImageBitmap so Commons stays CORS-safe. */
+async function loadImage(url: string): Promise<ShareImage | null> {
+  if (!url || typeof Image === "undefined") return null;
+  if (url.startsWith("/")) return loadImageElement(url, false);
+  try {
+    const response = await fetch(url, { mode: "cors", referrerPolicy: "no-referrer" });
+    if (response.ok) {
+      const blob = await response.blob();
+      if (blob.type.startsWith("image/") || blob.size > 0) {
+        if (typeof createImageBitmap === "function") {
+          try {
+            return await createImageBitmap(blob);
+          } catch {
+            // fall through to object-URL image
+          }
+        }
+        const objectUrl = URL.createObjectURL(blob);
+        const img = await loadImageElement(objectUrl, false);
+        // Keep bitmap decoded; revoke after a tick so drawImage can use it.
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+        if (img) return img;
+      }
+    }
+  } catch {
+    // fall through to direct image element
+  }
+  return loadImageElement(url, true);
+}
+
 function drawCover(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
+  img: ShareImage,
   x: number,
   y: number,
   w: number,
   h: number,
   radius: number,
 ) {
+  const { width: iw, height: ih } = imageSize(img);
+  if (!iw || !ih) return;
   ctx.save();
   roundRect(ctx, x, y, w, h, radius);
   ctx.clip();
-  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-  const dw = img.naturalWidth * scale;
-  const dh = img.naturalHeight * scale;
+  const scale = Math.max(w / iw, h / ih);
+  const dw = iw * scale;
+  const dh = ih * scale;
   ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
   ctx.restore();
   ctx.strokeStyle = COLORS.goldSoft;

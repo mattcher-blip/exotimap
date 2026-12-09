@@ -51,8 +51,13 @@ export function ShareCardModal({
   const [blob, setBlob] = useState<Blob | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [livePhotoBroken, setLivePhotoBroken] = useState(false);
 
   const shareUrl = useMemo(() => withShareRef(sharePath), [sharePath]);
+  const discoveryPhoto =
+    payload?.kind === "discovery" && payload.imageUrl && !livePhotoBroken
+      ? payload.imageUrl
+      : null;
 
   const shareText = useMemo(() => {
     if (!payload) return "";
@@ -68,6 +73,10 @@ export function ShareCardModal({
       family: payload.family || "—",
     });
   }, [payload, copy]);
+
+  useEffect(() => {
+    setLivePhotoBroken(false);
+  }, [payload]);
 
   useEffect(() => {
     if (!open || !payload) return;
@@ -156,107 +165,156 @@ export function ShareCardModal({
     }
   }
 
+  const showLiveDiscovery = Boolean(discoveryPhoto);
+  const previewReady = Boolean(previewUrl);
+
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-end justify-center bg-black/65 p-3 sm:items-center sm:p-6"
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-black/65 p-2 sm:items-center sm:p-3"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-[1.75rem] border border-line bg-cream p-5 shadow-[0_30px_80px_-24px_rgba(0,0,0,0.85)]"
+        className="flex max-h-[min(90dvh,36rem)] w-full max-w-sm flex-col overflow-hidden rounded-[1.25rem] border border-line bg-cream shadow-[0_28px_70px_-24px_rgba(0,0,0,0.85)]"
       >
-        <p className="text-xs font-semibold tracking-[0.16em] text-gold uppercase">{copy.preview}</p>
-        <h2 id={titleId} className="mt-1 text-2xl font-semibold text-ink">
-          {copy.modalTitle}
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-muted">{copy.modalLead}</p>
+        <div className="shrink-0 px-3.5 pt-3.5 sm:px-4 sm:pt-4">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold tracking-[0.16em] text-gold uppercase">
+                {copy.preview}
+              </p>
+              <h2 id={titleId} className="mt-0.5 text-lg font-semibold leading-tight text-ink sm:text-xl">
+                {copy.modalTitle}
+              </h2>
+            </div>
+            <button
+              type="button"
+              aria-label={copy.close}
+              onClick={onClose}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line text-lg leading-none text-muted hover:text-ink"
+            >
+              ×
+            </button>
+          </div>
 
-        <fieldset className="mt-4">
-          <legend className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
-            {copy.format}
-          </legend>
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
             {(
               [
-                ["feed", copy.formatFeed, copy.formatFeedHint],
-                ["story", copy.formatStory, copy.formatStoryHint],
+                ["feed", copy.formatFeed],
+                ["story", copy.formatStory],
               ] as const
-            ).map(([id, label, hint]) => (
+            ).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setFormat(id)}
-                className={`rounded-2xl border px-3 py-2 text-left transition ${
+                className={`rounded-xl border px-2 py-1.5 text-[11px] font-semibold transition ${
                   format === id
                     ? "border-forest bg-forest/15 text-ink"
                     : "border-line bg-paper/50 text-muted hover:border-forest/50"
                 }`}
               >
-                <span className="block text-sm font-semibold">{label}</span>
-                <span className="block text-[11px] opacity-80">{hint}</span>
+                {label}
               </button>
             ))}
           </div>
-        </fieldset>
-
-        <div
-          className={`mt-4 overflow-hidden rounded-[1.25rem] border border-line bg-[#0c1410] ${
-            format === "story" ? "mx-auto max-w-[220px]" : "w-full"
-          }`}
-        >
-          {previewUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={previewUrl} alt="" className="block h-auto w-full" />
-          ) : (
-            <div
-              className={`grid place-items-center text-sm text-muted ${
-                format === "story" ? "aspect-[9/16]" : "aspect-square"
-              }`}
-            >
-              {busy ? copy.generating : "—"}
-            </div>
-          )}
         </div>
 
-        <div className="mt-5 flex flex-col gap-2">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-2.5 sm:px-4">
+          {/* Discovery: show the real fruit photo immediately; canvas PNG overlays when ready. */}
+          <div
+            className={`relative overflow-hidden rounded-xl border border-line bg-[#0c1410] ${
+              format === "story" ? "mx-auto w-[min(100%,9.5rem)]" : "w-full"
+            }`}
+          >
+            {showLiveDiscovery ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={discoveryPhoto!}
+                alt={card.kind === "discovery" ? card.commonName : ""}
+                className={`mx-auto block h-auto w-full object-cover ${
+                  format === "story" ? "aspect-[9/16] max-h-[38vh]" : "aspect-[4/3] max-h-[34vh]"
+                } ${previewReady ? "opacity-0" : "opacity-100"}`}
+                referrerPolicy="no-referrer"
+                onError={() => setLivePhotoBroken(true)}
+              />
+            ) : null}
+
+            {previewUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={previewUrl}
+                alt=""
+                className={`mx-auto block h-auto max-h-[38vh] w-full object-contain ${
+                  showLiveDiscovery ? "absolute inset-0" : ""
+                }`}
+              />
+            ) : !showLiveDiscovery ? (
+              <div
+                className={`grid place-items-center text-xs text-muted ${
+                  format === "story" ? "aspect-[9/16] max-h-[38vh]" : "aspect-[4/3] max-h-[34vh]"
+                }`}
+              >
+                {busy ? copy.generating : "—"}
+              </div>
+            ) : null}
+
+            {showLiveDiscovery && busy && !previewReady ? (
+              <p className="absolute inset-x-0 bottom-0 bg-black/45 px-2 py-1 text-center text-[10px] text-paper/90">
+                {copy.generating}
+              </p>
+            ) : null}
+          </div>
+
+          {card.kind === "discovery" ? (
+            <p className="mt-1.5 truncate text-center text-xs text-muted">
+              <span className="font-semibold text-ink">{card.commonName}</span>
+              <span className="mx-1">·</span>
+              <em>{card.scientificName}</em>
+            </p>
+          ) : null}
+        </div>
+
+        <div className="shrink-0 space-y-1.5 border-t border-line px-3.5 py-2.5 sm:px-4 sm:py-3">
           <button
             type="button"
             disabled={!blob || busy}
             onClick={() => void onShare()}
-            className="rounded-full bg-forest px-4 py-2.5 text-sm font-semibold text-paper disabled:opacity-50"
+            className="w-full rounded-full bg-forest px-4 py-2 text-sm font-semibold text-paper disabled:opacity-50"
           >
             {copy.shareCard}
           </button>
-          <p className="text-center text-[11px] text-muted">{copy.shareCardHint}</p>
-          <div className="mt-1 grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               disabled={!blob || busy}
               onClick={onSave}
-              className="rounded-full border border-line px-3 py-2 text-sm font-semibold text-forest disabled:opacity-50"
+              className="rounded-full border border-line px-2.5 py-1.5 text-[11px] font-semibold text-forest disabled:opacity-50"
             >
               {copy.savePng}
             </button>
             <button
               type="button"
               onClick={() => void onCopyLink()}
-              className="rounded-full border border-line px-3 py-2 text-sm font-semibold text-forest"
+              className="rounded-full border border-line px-2.5 py-1.5 text-[11px] font-semibold text-forest"
             >
               {copy.copyLink}
             </button>
           </div>
+          {note ? <p className="text-[11px] text-gold">{note}</p> : null}
+          <p className="truncate text-[10px] text-muted">
+            {shareUrl.replace(EXOTIMAP_ORIGIN, "").slice(0, 96)}
+          </p>
           <button
             type="button"
             onClick={onClose}
-            className="mt-1 rounded-full px-3 py-2 text-sm font-semibold text-muted"
+            className="w-full rounded-full px-3 py-1 text-[11px] font-semibold text-muted hover:text-ink"
           >
             {copy.close}
           </button>
         </div>
-        {note ? <p className="mt-3 text-xs text-gold">{note}</p> : null}
-        <p className="mt-2 text-[11px] text-muted">{shareUrl.replace(EXOTIMAP_ORIGIN, "").slice(0, 80)}</p>
       </div>
     </div>
   );
