@@ -22,6 +22,7 @@ import {
   fruitMemoryPoolSize,
   memoryCommonName,
   preloadMemoryImages,
+  shareFruitImageUrl,
   type MemoryFruit,
 } from "@/lib/fruitMemoryPool";
 import type { ShareCardPayload } from "@/lib/shareCardCanvas";
@@ -284,7 +285,7 @@ export function FruitKinshipQuiz({
       scoreLine: `${correctCount}/${Math.max(1, total)} · ${copy.streak} ${bestStreak}`,
       fruits: seen.slice(0, 3).map((fruit) => ({
         name: memoryCommonName(fruit, locale as UiLang),
-        imageUrl: fruit.imageUrl,
+        imageUrl: shareFruitImageUrl(fruit.scientificName, [fruit.imageUrl]) || fruit.imageUrl,
       })),
       brand: shareCopy.brandMemory,
     });

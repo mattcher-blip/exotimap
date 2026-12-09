@@ -34,6 +34,8 @@ export type MemoryCopy = {
   copied: string;
   shop: string;
   close: string;
+  /** Aria / tooltip for the playfield × that exits to home. */
+  closeGame: string;
   loading: string;
   empty: string;
   back: string;
@@ -109,6 +111,7 @@ const DE: MemoryCopy = {
   copied: "In die Zwischenablage kopiert",
   shop: "Bei Exoteninsel entdecken",
   close: "Schließen",
+  closeGame: "Spiel schließen",
   loading: "Karten werden gemischt …",
   empty: "Im Frucht-Pool fehlen noch bebilderte Arten.",
   back: "Zur Startseite",
@@ -183,6 +186,7 @@ const EN: MemoryCopy = {
   copied: "Copied to clipboard",
   shop: "Discover at Exoteninsel",
   close: "Close",
+  closeGame: "Close game",
   loading: "Shuffling cards …",
   empty: "No illustrated fruits in the pool yet.",
   back: "Back home",
@@ -257,6 +261,7 @@ const ES: MemoryCopy = {
   copied: "Copiado al portapapeles",
   shop: "Descubrir en Exoteninsel",
   close: "Cerrar",
+  closeGame: "Cerrar juego",
   loading: "Barajando cartas …",
   empty: "Aún no hay frutas ilustradas en el pool.",
   back: "Inicio",
@@ -331,6 +336,7 @@ const FR: MemoryCopy = {
   copied: "Copié dans le presse-papiers",
   shop: "Découvrir chez Exoteninsel",
   close: "Fermer",
+  closeGame: "Fermer le jeu",
   loading: "Mélange des cartes …",
   empty: "Pas encore de fruits illustrés dans le pool.",
   back: "Accueil",
@@ -405,6 +411,7 @@ const IT: MemoryCopy = {
   copied: "Copiato negli appunti",
   shop: "Scopri su Exoteninsel",
   close: "Chiudi",
+  closeGame: "Chiudi il gioco",
   loading: "Mescolamento carte …",
   empty: "Nel pool non ci sono ancora frutti illustrati.",
   back: "Home",
@@ -479,6 +486,7 @@ const PT: MemoryCopy = {
   copied: "Copiado para a área de transferência",
   shop: "Descobrir na Exoteninsel",
   close: "Fechar",
+  closeGame: "Fechar o jogo",
   loading: "A baralhar cartas …",
   empty: "Ainda não há frutas ilustradas no pool.",
   back: "Início",

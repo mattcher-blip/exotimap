@@ -12,6 +12,7 @@ import type { LexiconExplanation } from "@/lib/lexiconCatalog";
 import { matchesLocale } from "@/lib/proseLanguage";
 import type { ShareCardPayload } from "@/lib/shareCardCanvas";
 import { shareCardCopy } from "@/lib/shareCardI18n";
+import { shareFruitImageUrl } from "@/lib/fruitMemoryPool";
 import { synonymsOfAccepted } from "@/lib/taxonSynonyms";
 import { mergeProfileSections, profileSectionText } from "@/lib/taxonProfiles";
 import {
@@ -931,7 +932,7 @@ export function PlantDetailModal({
                         scientific: heading,
                         family: profile?.family,
                         origin: profile?.distribution,
-                        imageUrl: picture?.url,
+                        imageUrl: shareFruitImageUrl(heading, [picture?.url]) || undefined,
                       })
                     }
                     className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#0c6e42] bg-white px-4 py-2.5 text-sm font-semibold text-[#0c6e42] transition-colors hover:bg-[#e7f6ee]"
@@ -1229,7 +1230,11 @@ export function PlantDetailModal({
                       scientific: taxon.name,
                       family: family?.name,
                       origin: taxon.origin?.trim() || distribution || undefined,
-                      imageUrl: current?.url || taxonImage(taxon) || undefined,
+                      imageUrl:
+                        shareFruitImageUrl(taxon.name, [
+                          current?.url,
+                          taxonImage(taxon),
+                        ]) || undefined,
                     })
                   }
                   className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#0c6e42] bg-white px-4 py-2.5 text-sm font-semibold text-[#0c6e42] transition-colors hover:bg-[#e7f6ee]"

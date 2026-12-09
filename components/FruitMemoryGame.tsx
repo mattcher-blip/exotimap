@@ -19,6 +19,7 @@ import {
   memoryPairCount,
   pickMemoryRound,
   preloadMemoryImages,
+  shareFruitImageUrl,
   type MemoryDifficulty,
   type MemoryFruit,
   type MemoryMode,
@@ -286,13 +287,14 @@ export function FruitMemoryGame() {
   }
 
   function openDiscoveryShare(fruit: MemoryFruit) {
+    const imageUrl = shareFruitImageUrl(fruit.scientificName, [fruit.imageUrl]) || fruit.imageUrl;
     setSharePayload({
       kind: "discovery",
       commonName: memoryCommonName(fruit, locale as UiLang),
       scientificName: fruit.scientificName,
       family: fruit.family || undefined,
       origin: fruit.origin || undefined,
-      imageUrl: fruit.imageUrl,
+      imageUrl,
       brand: shareCopy.brandSite,
     });
     setSharePath(cladogramFruitUrl(fruit.scientificName, locale as UiLang));
@@ -351,6 +353,14 @@ export function FruitMemoryGame() {
               className="rounded-full border border-[#c5d9cc] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0c5c38]"
             >
               {copy.back}
+            </Link>
+            <Link
+              href="/"
+              aria-label={copy.closeGame}
+              title={copy.closeGame}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#c5d9cc] bg-white text-lg leading-none font-semibold text-[#163328] hover:border-[#0c6e42] hover:text-[#0c6e42]"
+            >
+              ×
             </Link>
           </div>
         </div>

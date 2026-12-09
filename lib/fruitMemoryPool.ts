@@ -53,7 +53,7 @@ const EXCLUDED_COMMON_SPECIES = new Set(
  * Patterns stay specific enough to avoid wiping legitimate fruit filenames.
  */
 const NON_FRUIT_SUBJECT_RE =
-  /(?:^|[^a-z0-9])(?:map|maps|distribution|range|karte|areal|locator)(?:[^a-z0-9]|$)|map[_-]|[_-]map|area[_-]?map|map[_-]?area|bark|trunk|stamm|rinde|canopy|habit(?:us)?|crown|wald|(?:^|[^a-z0-9])(?:tree|trees|baum|baeume|bäume|krone)(?:[^a-z0-9]|$)|flower|flowers|blossom|blossoms|inflorescence|bluete|blüte|bluet|blatt|blaetter|blätter|(?:^|[^a-z0-9])(?:leaf|leaves)(?:[^a-z0-9]|$)|diagram|schema|schematic|infographic|illustration|drawing|sketch|clipart|vector|\.svg(?:$|\?)|[_-]svg|logo|icon|emoji|formula|molecule|skeleton|cladogram|phylogen|chart|graph|table|spreadsheet|flag|coat.of.arms|wikipedia-logo|commons-logo|ambox|pencil|symbol|silhouette/i;
+  /(?:^|[^a-z0-9])(?:map|maps|distribution|range|karte|areal|locator)(?:[^a-z0-9]|$)|map[_-]|[_-]map|area[_-]?map|map[_-]?area|(?:^|[^a-z0-9])(?:bark|trunk|stamm|staemme|stämme|rinde|holz|wood|woody|timber|canopy|habit(?:us)?|crown|wald)(?:[^a-z0-9]|$)|(?:^|[^a-z0-9])(?:tree|trees|baum|baeume|bäume|krone)(?:[^a-z0-9]|$)|flower|flowers|blossom|blossoms|inflorescence|bluete|blüte|bluet|blatt|blaetter|blätter|(?:^|[^a-z0-9])(?:leaf|leaves)(?:[^a-z0-9]|$)|diagram|schema|schematic|infographic|illustration|drawing|sketch|clipart|vector|\.svg(?:$|\?)|[_-]svg|logo|icon|emoji|formula|molecule|skeleton|cladogram|phylogen|chart|graph|table|spreadsheet|flag|coat.of.arms|wikipedia-logo|commons-logo|ambox|pencil|symbol|silhouette/i;
 
 /** Positive fruit-photo signals in filenames / paths / tags / alt text. */
 const FRUIT_SUBJECT_RE =
@@ -61,7 +61,7 @@ const FRUIT_SUBJECT_RE =
 
 /**
  * Curated Wikimedia Commons fruit photographs (verified fruit-in-frame filenames).
- * Dropped: Cacao_tree (tree), Arrayán (habit/tree), Acca_sellowiana (non-fruit filename),
+ * Dropped: Cacao_tree (tree), Arrayán (habit/tree), generic Acca_sellowiana habit shots,
  * and any path that fails isFruitPhotoAsset().
  */
 const COMMONS_FILES: Record<string, string> = {
@@ -71,6 +71,7 @@ const COMMONS_FILES: Record<string, string> = {
   "Eugenia uniflora": "Eugenia_uniflora.jpg",
   "Myrciaria dubia": "Camu_camu.jpg",
   "Psidium guajava": "Psidium_guajava_fruit.jpg",
+  "Acca sellowiana": "Feijoa_fruit.jpg",
   "Syzygium jambos": "Syzygium_jambos_fruit.jpg",
   "Syzygium cumini": "Syzygium_cumini_fruit.jpg",
   "Syzygium samarangense": "Syzygium_samarangense_fruit.jpg",
@@ -224,6 +225,33 @@ export function resolveMemoryImageUrl(
     isFruitPhotoAsset(local, meta?.alt, meta?.tags)
   ) {
     return local;
+  }
+  return "";
+}
+
+/**
+ * Same verified fruit photo used by Memory cards and Share / OG previews.
+ * Prefers curated Commons fruit shots; never returns bark/trunk/wood/map/graphic assets.
+ */
+export function shareFruitImageUrl(
+  scientificName: string,
+  candidates: Array<string | null | undefined> = [],
+  meta?: { alt?: string | null; tags?: string | null; title?: string | null; description?: string | null },
+) {
+  const curated = resolveMemoryImageUrl(scientificName, null, meta);
+  if (curated) return curated;
+  const metaParts = [meta?.alt, meta?.tags, meta?.title, meta?.description] as const;
+  for (const candidate of candidates) {
+    const url = candidate?.trim();
+    if (!url) continue;
+    if (looksLikeNonFruitAsset(url, ...metaParts)) continue;
+    if (isFruitPhotoAsset(url, ...metaParts, scientificName)) return url;
+  }
+  for (const candidate of candidates) {
+    const url = candidate?.trim();
+    if (!url) continue;
+    if (looksLikeNonFruitAsset(url, ...metaParts)) continue;
+    return url;
   }
   return "";
 }

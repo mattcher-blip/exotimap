@@ -166,7 +166,6 @@ export function ShareCardModal({
   }
 
   const showLiveDiscovery = Boolean(discoveryPhoto);
-  const previewReady = Boolean(previewUrl);
 
   return (
     <div
@@ -223,7 +222,7 @@ export function ShareCardModal({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-2.5 sm:px-4">
-          {/* Discovery: show the real fruit photo immediately; canvas PNG overlays when ready. */}
+          {/* Discovery keeps the real fruit photo visible; game mode shows the canvas card. */}
           <div
             className={`relative overflow-hidden rounded-xl border border-line bg-[#0c1410] ${
               format === "story" ? "mx-auto w-[min(100%,9.5rem)]" : "w-full"
@@ -236,22 +235,18 @@ export function ShareCardModal({
                 alt={card.kind === "discovery" ? card.commonName : ""}
                 className={`mx-auto block h-auto w-full object-cover ${
                   format === "story" ? "aspect-[9/16] max-h-[38vh]" : "aspect-[4/3] max-h-[34vh]"
-                } ${previewReady ? "opacity-0" : "opacity-100"}`}
+                }`}
                 referrerPolicy="no-referrer"
                 onError={() => setLivePhotoBroken(true)}
               />
-            ) : null}
-
-            {previewUrl ? (
+            ) : previewUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={previewUrl}
                 alt=""
-                className={`mx-auto block h-auto max-h-[38vh] w-full object-contain ${
-                  showLiveDiscovery ? "absolute inset-0" : ""
-                }`}
+                className="mx-auto block h-auto max-h-[38vh] w-full object-contain"
               />
-            ) : !showLiveDiscovery ? (
+            ) : (
               <div
                 className={`grid place-items-center text-xs text-muted ${
                   format === "story" ? "aspect-[9/16] max-h-[38vh]" : "aspect-[4/3] max-h-[34vh]"
@@ -259,9 +254,9 @@ export function ShareCardModal({
               >
                 {busy ? copy.generating : "—"}
               </div>
-            ) : null}
+            )}
 
-            {showLiveDiscovery && busy && !previewReady ? (
+            {showLiveDiscovery && busy ? (
               <p className="absolute inset-x-0 bottom-0 bg-black/45 px-2 py-1 text-center text-[10px] text-paper/90">
                 {copy.generating}
               </p>

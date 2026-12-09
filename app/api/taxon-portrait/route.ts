@@ -4,7 +4,8 @@ const UA = "Exotimap/0.1 (cladogram plant portraits; https://www.exotimap.com)";
 const NAME = /^[A-Z][A-Za-z.'’-]+(?: [a-zA-Z][A-Za-z.'’-]+){0,2}$/;
 const PLANT = /plant|flower|tree|shrub|genus|species|family|myrtle|fruit|leaf|herb|pflanze|baum|strauch|gattung|art\b|famille|género|gênero|genere|flora/i;
 const ANIMAL = /\b(bird|mammal|insect|fish|beetle|moth|spider|wasp|reptile|amphibian|vogel|säugetier|insekt)\b/i;
-const SKIP = /map|locator|distribution|icon|logo|flag|skeleton|diagram|chart|graph|cladogram|red pencil|ambox|coat of arms/i;
+const SKIP =
+  /map|locator|distribution|icon|logo|flag|skeleton|diagram|chart|graph|cladogram|red pencil|ambox|coat of arms|bark|trunk|stamm|rinde|holz|(?:^|[^a-z0-9])wood(?:[^a-z0-9]|$)|canopy|habit(?:us)?|(?:^|[^a-z0-9])(?:tree|trees|baum)(?:[^a-z0-9]|$)/i;
 
 type Source = "Wikipedia" | "GBIF";
 
