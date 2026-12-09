@@ -34,9 +34,13 @@ export function MemoryCardImage({
   }, [src]);
 
   return (
-    <span className={`relative block h-full w-full overflow-hidden bg-[#14201a] ${className}`}>
+    <span className={`relative block h-full w-full overflow-hidden bg-[#1a2620] ${className}`}>
       {status === "loading" ? (
-        <span className="absolute inset-0 z-[1] grid place-items-center" aria-hidden="true">
+        <span
+          className="absolute inset-0 z-[1] grid place-items-center bg-[#1a2620]"
+          role="status"
+          aria-label="Loading"
+        >
           <span className="memory-image-spinner" />
         </span>
       ) : null}
@@ -53,18 +57,21 @@ export function MemoryCardImage({
           loading="eager"
           decoding="async"
           referrerPolicy="no-referrer"
-          onLoad={() => setStatus("ready")}
+          onLoad={(event) => {
+            if (event.currentTarget.naturalWidth > 0) setStatus("ready");
+            else setStatus("error");
+          }}
           onError={() => setStatus("error")}
         />
       ) : null}
 
       {status === "error" ? (
-        <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-[linear-gradient(160deg,#1a2620_0%,#24382c_55%,#1a2620_100%)] px-2 text-center">
-          <span className="text-base text-gold/80 sm:text-lg" aria-hidden="true">
+        <span className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-1 bg-[linear-gradient(160deg,#1a2620_0%,#24382c_55%,#1a2620_100%)] px-2 text-center">
+          <span className="text-base text-[#d4a574]/80 sm:text-lg" aria-hidden="true">
             ♣
           </span>
           {title ? (
-            <span className="line-clamp-3 text-[10px] font-semibold leading-snug text-ink sm:text-[11px]">
+            <span className="line-clamp-3 text-[10px] font-semibold leading-snug text-[#f3efe4] sm:text-[11px]">
               {title}
             </span>
           ) : null}

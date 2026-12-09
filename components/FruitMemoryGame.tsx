@@ -146,6 +146,7 @@ export function FruitMemoryGame() {
   const [locked, setLocked] = useState(false);
   const [muted, setMuted] = useState(false);
   const [lastFound, setLastFound] = useState<MemoryFruit | null>(null);
+  const [foundDismissed, setFoundDismissed] = useState(false);
   const [won, setWon] = useState(false);
   const [shareNote, setShareNote] = useState("");
   const [ready, setReady] = useState(false);
@@ -178,6 +179,7 @@ export function FruitMemoryGame() {
     setRunning(true);
     setLocked(false);
     setLastFound(null);
+    setFoundDismissed(false);
     setWon(false);
     setShareNote("");
     setReady(true);
@@ -243,6 +245,7 @@ export function FruitMemoryGame() {
       if (match && a) {
         playTone(ensureAudio(), muted, "match");
         setLastFound(a.fruit);
+        setFoundDismissed(false);
         setCards((list) =>
           list.map((item) =>
             item.pairId === a.pairId ? { ...item, matched: true, flipped: true } : item,
@@ -318,11 +321,11 @@ export function FruitMemoryGame() {
 
   return (
     <PageShell fit>
-      <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-1 flex-col overflow-hidden px-3 py-2 sm:px-4 sm:py-2.5">
+      <div className="memory-playfield mx-auto flex h-full min-h-0 w-full max-w-5xl flex-1 flex-col overflow-hidden px-3 py-2 sm:px-4 sm:py-2.5">
         <div className="flex shrink-0 items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold tracking-[0.14em] text-gold uppercase">{copy.eyebrow}</p>
-            <h1 id={titleId} className="truncate text-lg font-semibold tracking-tight text-ink sm:text-xl">
+            <p className="text-[10px] font-semibold tracking-[0.14em] text-[#9a6b2f] uppercase">{copy.eyebrow}</p>
+            <h1 id={titleId} className="truncate text-lg font-semibold tracking-tight text-[#163328] sm:text-xl">
               {copy.title}
             </h1>
           </div>
@@ -330,7 +333,7 @@ export function FruitMemoryGame() {
             <button
               type="button"
               onClick={() => setMuted((value) => !value)}
-              className="surface rounded-full px-2.5 py-1 text-[11px] font-semibold text-forest"
+              className="rounded-full border border-[#c5d9cc] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0c5c38]"
             >
               {muted ? copy.unmute : copy.mute}
             </button>
@@ -338,21 +341,21 @@ export function FruitMemoryGame() {
               <button
                 type="button"
                 onClick={() => startRound()}
-                className="rounded-full bg-forest px-2.5 py-1 text-[11px] font-semibold text-paper"
+                className="rounded-full bg-[#0c6e42] px-2.5 py-1 text-[11px] font-semibold text-white"
               >
                 {copy.newGame}
               </button>
             ) : null}
             <Link
               href={`/?lang=${locale}`}
-              className="surface rounded-full px-2.5 py-1 text-[11px] font-semibold text-forest"
+              className="rounded-full border border-[#c5d9cc] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0c5c38]"
             >
               {copy.back}
             </Link>
           </div>
         </div>
 
-        <div className="mt-1.5 shrink-0 overflow-hidden rounded-xl border border-line bg-paper/80">
+        <div className="mt-1.5 shrink-0 overflow-hidden rounded-xl border border-[#c5d9cc] bg-white/90 shadow-sm">
           <button
             type="button"
             aria-expanded={settingsOpen}
@@ -360,17 +363,17 @@ export function FruitMemoryGame() {
             className="flex w-full items-center gap-2 px-3 py-2 text-left"
           >
             <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+              <span className="block text-[10px] font-semibold tracking-[0.12em] text-[#3d5c4c] uppercase">
                 {copy.settings}
               </span>
-              <span className="mt-0.5 block truncate text-xs font-semibold text-ink">{settingsSummary}</span>
+              <span className="mt-0.5 block truncate text-xs font-semibold text-[#163328]">{settingsSummary}</span>
             </span>
-            <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-forest">
+            <span className="shrink-0 rounded-full border border-[#c5d9cc] px-2 py-0.5 text-[10px] font-semibold text-[#0c5c38]">
               {settingsOpen ? copy.settingsCollapse : copy.settingsExpand}
             </span>
           </button>
           {settingsOpen ? (
-            <div className="space-y-2.5 border-t border-line px-3 py-2.5">
+            <div className="space-y-2.5 border-t border-[#d5e7dc] px-3 py-2.5">
               <div className="grid gap-1.5 sm:grid-cols-2">
                 {(
                   [
@@ -388,8 +391,8 @@ export function FruitMemoryGame() {
                     }}
                     className={`rounded-xl border px-2.5 py-2 text-left transition ${
                       hub === id
-                        ? "border-gold/60 bg-forest/20 text-ink"
-                        : "border-line bg-cream/40 text-muted hover:border-forest/50"
+                        ? "border-[#0c6e42] bg-[#e7f6ee] text-[#163328]"
+                        : "border-[#d5e7dc] bg-[#f7fbf6] text-[#3d5c4c] hover:border-[#0c6e42]/50"
                     }`}
                   >
                     <span className="block text-xs font-semibold sm:text-sm">{label}</span>
@@ -400,7 +403,7 @@ export function FruitMemoryGame() {
               {hub === "beginner" ? (
                 <div className="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
                   <fieldset>
-                    <legend className="text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+                    <legend className="text-[10px] font-semibold tracking-[0.12em] text-[#3d5c4c] uppercase">
                       {copy.mode}
                     </legend>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -419,8 +422,8 @@ export function FruitMemoryGame() {
                           }}
                           className={`rounded-xl border px-2.5 py-1.5 text-left transition ${
                             mode === id
-                              ? "border-forest bg-forest/15 text-ink"
-                              : "border-line bg-cream/40 text-muted hover:border-forest/50"
+                              ? "border-[#0c6e42] bg-[#e7f6ee] text-[#163328]"
+                              : "border-[#d5e7dc] bg-[#f7fbf6] text-[#3d5c4c] hover:border-[#0c6e42]/50"
                           }`}
                         >
                           <span className="block text-xs font-semibold">{label}</span>
@@ -430,7 +433,7 @@ export function FruitMemoryGame() {
                     </div>
                   </fieldset>
                   <fieldset>
-                    <legend className="text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+                    <legend className="text-[10px] font-semibold tracking-[0.12em] text-[#3d5c4c] uppercase">
                       {copy.difficulty}
                     </legend>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -450,8 +453,8 @@ export function FruitMemoryGame() {
                           }}
                           className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                             difficulty === id
-                              ? "border-forest bg-forest text-paper"
-                              : "border-line text-muted hover:border-forest/50"
+                              ? "border-[#0c6e42] bg-[#0c6e42] text-white"
+                              : "border-[#d5e7dc] text-[#3d5c4c] hover:border-[#0c6e42]/50"
                           }`}
                         >
                           {label}
@@ -471,36 +474,36 @@ export function FruitMemoryGame() {
           </div>
         ) : (
           <>
-            <div className="mt-1.5 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line/80 bg-paper/60 px-2.5 py-1.5 text-[11px] sm:text-xs">
+            <div className="mt-1.5 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[#c5d9cc] bg-white/85 px-2.5 py-1.5 text-[11px] text-[#163328] sm:text-xs">
               <span>
-                <span className="text-muted">{copy.moves}: </span>
-                <span className="font-semibold text-ink">{moves}</span>
+                <span className="text-[#3d5c4c]">{copy.moves}: </span>
+                <span className="font-semibold">{moves}</span>
               </span>
-              <span className="text-line">·</span>
+              <span className="text-[#b7d7c6]">·</span>
               <span>
-                <span className="text-muted">{copy.time}: </span>
-                <span className="font-semibold text-ink">{formatTime(seconds)}</span>
+                <span className="text-[#3d5c4c]">{copy.time}: </span>
+                <span className="font-semibold">{formatTime(seconds)}</span>
               </span>
-              <span className="text-line">·</span>
+              <span className="text-[#b7d7c6]">·</span>
               <span>
-                <span className="text-muted">{copy.pairs}: </span>
-                <span className="font-semibold text-ink">
+                <span className="text-[#3d5c4c]">{copy.pairs}: </span>
+                <span className="font-semibold">
                   {matchedCount}/{pairTotal || MEMORY_PAIR_COUNTS[difficulty]}
                 </span>
               </span>
-              <span className="text-line">·</span>
+              <span className="text-[#b7d7c6]">·</span>
               <span>
-                <span className="text-muted">Pool: </span>
-                <span className="font-semibold text-ink">{poolSize}</span>
+                <span className="text-[#3d5c4c]">Pool: </span>
+                <span className="font-semibold">{poolSize}</span>
               </span>
             </div>
 
             {poolSize === 0 ? (
-              <p className="mt-4 text-sm text-muted">{copy.empty}</p>
+              <p className="mt-4 text-sm text-[#3d5c4c]">{copy.empty}</p>
             ) : (
-              <div className="relative mt-1.5 min-h-0 flex-1">
+              <div className="mt-1.5 flex min-h-0 flex-1 flex-col gap-1.5">
                 <ul
-                  className={`grid h-full min-h-0 gap-1 sm:gap-1.5 ${boardGridClass(
+                  className={`grid min-h-0 flex-1 gap-1 sm:gap-1.5 ${boardGridClass(
                     pairTotal || MEMORY_PAIR_COUNTS[difficulty],
                   )}`}
                 >
@@ -522,6 +525,9 @@ export function FruitMemoryGame() {
                           <span className="memory-face memory-back">
                             <span className="memory-mark" aria-hidden="true">
                               ♣
+                            </span>
+                            <span className="memory-brand" aria-hidden="true">
+                              Exoteninsel
                             </span>
                           </span>
                           <span className="memory-face memory-front">
@@ -556,8 +562,8 @@ export function FruitMemoryGame() {
                   ))}
                 </ul>
 
-                {lastFound ? (
-                  <aside className="pointer-events-auto absolute inset-x-0 bottom-0 z-10 overflow-hidden rounded-t-xl border border-line bg-paper/95 shadow-[0_-12px_28px_-18px_rgba(0,0,0,0.85)] backdrop-blur-sm">
+                {lastFound && !foundDismissed ? (
+                  <aside className="shrink-0 overflow-hidden rounded-xl border border-[#c5d9cc] bg-white shadow-[0_10px_24px_-18px_rgba(10,42,28,0.45)]">
                     <div className="flex items-center gap-2.5 px-2.5 py-2">
                       <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg sm:h-12 sm:w-12">
                         <MemoryCardImage
@@ -567,22 +573,22 @@ export function FruitMemoryGame() {
                         />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[9px] font-semibold tracking-[0.12em] text-gold uppercase">
+                        <p className="text-[9px] font-semibold tracking-[0.12em] text-[#9a6b2f] uppercase">
                           {copy.found}
                         </p>
-                        <p className="truncate text-xs font-semibold text-ink sm:text-sm">
+                        <p className="truncate text-xs font-semibold text-[#163328] sm:text-sm">
                           {memoryCommonName(lastFound, locale as UiLang)}
                         </p>
-                        <p className="truncate text-[10px] italic text-muted">
+                        <p className="truncate text-[10px] italic text-[#3d5c4c]">
                           {lastFound.scientificName}
                           {lastFound.origin ? ` · ${lastFound.origin}` : ""}
                         </p>
                       </div>
-                      <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
+                      <div className="flex shrink-0 items-center gap-1">
                         <button
                           type="button"
                           onClick={() => openDiscoveryShare(lastFound)}
-                          className="rounded-full bg-forest px-2 py-1 text-[10px] font-semibold text-paper"
+                          className="rounded-full bg-[#0c6e42] px-2 py-1 text-[10px] font-semibold text-white"
                         >
                           {shareCopy.openShare}
                         </button>
@@ -594,10 +600,18 @@ export function FruitMemoryGame() {
                               target: lastFound.scientificName,
                             })
                           }
-                          className="rounded-full border border-line px-2 py-1 text-center text-[10px] font-semibold text-forest"
+                          className="rounded-full border border-[#c5d9cc] px-2 py-1 text-center text-[10px] font-semibold text-[#0c5c38]"
                         >
                           {copy.openClade}
                         </Link>
+                        <button
+                          type="button"
+                          aria-label={copy.close}
+                          onClick={() => setFoundDismissed(true)}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#c5d9cc] text-base leading-none text-[#3d5c4c] hover:border-[#0c6e42] hover:text-[#0c5c38]"
+                        >
+                          ×
+                        </button>
                       </div>
                     </div>
                   </aside>
