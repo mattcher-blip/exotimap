@@ -3,11 +3,15 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { LeafMark } from "@/components/LeafMark";
 import { usePrefs } from "@/components/Preferences";
+import { ShareCardModal } from "@/components/ShareCardModal";
+import { trackAction } from "@/lib/analytics";
 import { lineageOf } from "@/lib/cladogram-layout";
 import { markColor } from "@/lib/familyColor";
 import { resolveTaxonQuery } from "@/lib/cladogramData";
 import type { LexiconExplanation } from "@/lib/lexiconCatalog";
 import { matchesLocale } from "@/lib/proseLanguage";
+import type { ShareCardPayload } from "@/lib/shareCardCanvas";
+import { shareCardCopy } from "@/lib/shareCardI18n";
 import { synonymsOfAccepted } from "@/lib/taxonSynonyms";
 import { mergeProfileSections, profileSectionText } from "@/lib/taxonProfiles";
 import {
@@ -677,6 +681,37 @@ export function PlantDetailModal({
   const [shot, setShot] = useState(0);
   const [lexicon, setLexicon] = useState<LexiconExplanation | null>(null);
   const [lexiconPending, setLexiconPending] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [sharePayload, setSharePayload] = useState<ShareCardPayload | null>(null);
+  const [sharePath, setSharePath] = useState("/kladogramm");
+  const shareCopy = shareCardCopy[locale];
+
+  function openTaxonShare(opts: {
+    common: string;
+    scientific: string;
+    family?: string;
+    origin?: string;
+    imageUrl?: string;
+  }) {
+    setSharePayload({
+      kind: "discovery",
+      commonName: opts.common,
+      scientificName: opts.scientific,
+      family: opts.family,
+      origin: opts.origin,
+      imageUrl: opts.imageUrl,
+      brand: shareCopy.brandSite,
+    });
+    setSharePath(
+      `/kladogramm?taxon=${encodeURIComponent(opts.scientific)}&lang=${locale}`,
+    );
+    setShareOpen(true);
+    trackAction("taxon_share_card", {
+      path: typeof window !== "undefined" ? window.location.pathname : "/kladogramm",
+      target: opts.scientific,
+      meta: { via: "open_discovery_card" },
+    });
+  }
   const local = taxon ? taxonImage(taxon) : undefined;
   const portraitName = taxon?.name || lookupName;
   const portrait = useModalPortrait(
@@ -887,13 +922,35 @@ export function PlantDetailModal({
               ) : null}
               {!loading && !dossierState.settled ? <GatheringStatus label={t.panel.infoGathering} /> : null}
               {!loading && dossierState.settled ? (
-                <div className="border-t border-[#d5e7dc] pt-4">
+                <div className="space-y-3 border-t border-[#d5e7dc] pt-4">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openTaxonShare({
+                        common: heading,
+                        scientific: heading,
+                        family: profile?.family,
+                        origin: profile?.distribution,
+                        imageUrl: picture?.url,
+                      })
+                    }
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#0c6e42] bg-white px-4 py-2.5 text-sm font-semibold text-[#0c6e42] transition-colors hover:bg-[#e7f6ee]"
+                  >
+                    {shareCopy.openShare}
+                  </button>
                   <FloraSpotterLink name={heading} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} onOpen={onShowExternal} />
                 </div>
               ) : null}
             </div>
           </div>
         </div>
+        <ShareCardModal
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          payload={sharePayload}
+          sharePath={sharePath}
+          analyticsLabel="taxon_share_card"
+        />
       </div>
     );
   }
@@ -1163,13 +1220,35 @@ export function PlantDetailModal({
               <p className="border-t border-[#d5e7dc] pt-4 text-sm text-[#3d5c4c]">{t.panel.empty}</p>
             ) : null}
             {!lexiconPending && dossierState.settled ? (
-              <div className="border-t border-[#d5e7dc] pt-4">
+              <div className="space-y-3 border-t border-[#d5e7dc] pt-4">
+                <button
+                  type="button"
+                  onClick={() =>
+                    openTaxonShare({
+                      common: common !== taxon.name ? common : taxon.name,
+                      scientific: taxon.name,
+                      family: family?.name,
+                      origin: taxon.origin?.trim() || distribution || undefined,
+                      imageUrl: current?.url || taxonImage(taxon) || undefined,
+                    })
+                  }
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#0c6e42] bg-white px-4 py-2.5 text-sm font-semibold text-[#0c6e42] transition-colors hover:bg-[#e7f6ee]"
+                >
+                  {shareCopy.openShare}
+                </button>
                 <FloraSpotterLink name={taxon.name} label={t.panel.showFloraSpotter} hint={t.panel.floraSpotterHint} onOpen={onShowExternal} />
               </div>
             ) : null}
           </div>
         </div>
       </div>
+      <ShareCardModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        payload={sharePayload}
+        sharePath={sharePath}
+        analyticsLabel="taxon_share_card"
+      />
     </div>
   );
 }

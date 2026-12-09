@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { initAnalytics, noteAnalyticsPath } from "@/lib/analytics";
+import { initAnalytics, noteAnalyticsPath, trackShareRefVisit } from "@/lib/analytics";
 
 /**
  * Mount once in the root layout. Tracks page views, dwell time and clicks
@@ -13,11 +13,13 @@ export function AnalyticsBeacon() {
 
   useEffect(() => {
     initAnalytics();
+    trackShareRefVisit();
   }, []);
 
   useEffect(() => {
     if (!pathname) return;
     noteAnalyticsPath(pathname);
+    trackShareRefVisit();
   }, [pathname]);
 
   return null;

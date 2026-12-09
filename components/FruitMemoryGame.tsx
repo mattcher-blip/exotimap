@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FruitKinshipQuiz } from "@/components/FruitKinshipQuiz";
 import { PageShell } from "@/components/PageShell";
 import { usePrefs } from "@/components/Preferences";
+import { ShareCardModal } from "@/components/ShareCardModal";
 import { trackAction } from "@/lib/analytics";
 import { memoryCopy } from "@/lib/fruitMemoryI18n";
 import {
@@ -20,6 +21,8 @@ import {
   type MemoryFruit,
   type MemoryMode,
 } from "@/lib/fruitMemoryPool";
+import type { ShareCardPayload } from "@/lib/shareCardCanvas";
+import { shareCardCopy, shareRankFromStars } from "@/lib/shareCardI18n";
 import type { UiLang } from "@/lib/cladogramData";
 
 type HubArea = "beginner" | "advanced";
@@ -143,8 +146,12 @@ export function FruitMemoryGame() {
   const [won, setWon] = useState(false);
   const [shareNote, setShareNote] = useState("");
   const [ready, setReady] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [sharePayload, setSharePayload] = useState<ShareCardPayload | null>(null);
+  const [sharePath, setSharePath] = useState("/memory");
   const audioRef = useRef<AudioContext | null>(null);
   const poolSize = useMemo(() => fruitMemoryPoolSize(), []);
+  const shareCopy = shareCardCopy[locale];
 
   function ensureAudio() {
     if (typeof window === "undefined") return null;
@@ -247,26 +254,45 @@ export function FruitMemoryGame() {
     }, match ? 420 : 720);
   }
 
-  async function shareResult() {
-    const stars = starCount(pairTotal, moves, seconds);
-    const text = `${copy.title} · ${stars}/3 ${copy.stars} · ${moves} ${copy.moves} · ${formatTime(seconds)} · exotimap.com/memory`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: copy.title, text, url: "https://www.exotimap.com/memory" });
-        setShareNote(copy.shared);
-        trackAction("memory_share", { path: "/memory", meta: { via: "share" } });
-        return;
-      }
-    } catch {
-      // fall through to clipboard
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      setShareNote(copy.copied);
-      trackAction("memory_share", { path: "/memory", meta: { via: "clipboard" } });
-    } catch {
-      setShareNote("");
-    }
+  function openGameShare() {
+    const nextStars = starCount(Math.max(1, pairTotal), moves, seconds);
+    const rank = shareRankFromStars(nextStars, shareCopy);
+    setSharePayload({
+      kind: "game",
+      eyebrow: copy.eyebrow,
+      title: copy.title,
+      rank,
+      stars: nextStars,
+      moves,
+      scoreLine: `${moves} ${copy.moves} · ${formatTime(seconds)}`,
+      fruits: discovered.slice(0, 3).map((fruit) => ({
+        name: memoryCommonName(fruit, locale as UiLang),
+        imageUrl: fruit.imageUrl,
+      })),
+      brand: shareCopy.brandMemory,
+    });
+    setSharePath(`/memory?lang=${locale}`);
+    setShareOpen(true);
+    trackAction("memory_share", { path: "/memory", meta: { via: "open_card", mode } });
+  }
+
+  function openDiscoveryShare(fruit: MemoryFruit) {
+    setSharePayload({
+      kind: "discovery",
+      commonName: memoryCommonName(fruit, locale as UiLang),
+      scientificName: fruit.scientificName,
+      family: fruit.family || undefined,
+      origin: fruit.origin || undefined,
+      imageUrl: fruit.imageUrl,
+      brand: shareCopy.brandSite,
+    });
+    setSharePath(cladogramFruitUrl(fruit.scientificName, locale as UiLang));
+    setShareOpen(true);
+    trackAction("memory_share", {
+      path: "/memory",
+      target: fruit.scientificName,
+      meta: { via: "open_discovery_card" },
+    });
   }
 
   const discovered = useMemo(() => {
@@ -489,6 +515,13 @@ export function FruitMemoryGame() {
                       {memoryBlurb(lastFound, locale as UiLang)}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openDiscoveryShare(lastFound)}
+                        className="rounded-full bg-forest px-3 py-1.5 text-xs font-semibold text-paper"
+                      >
+                        {shareCopy.openShare}
+                      </button>
                       <a
                         href={floraSpotterFruitUrl(lastFound.scientificName)}
                         target="_blank"
@@ -511,7 +544,7 @@ export function FruitMemoryGame() {
                             target: lastFound.scientificName,
                           })
                         }
-                        className="rounded-full bg-forest px-3 py-1.5 text-xs font-semibold text-paper"
+                        className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-forest"
                       >
                         {copy.openClade}
                       </Link>
@@ -579,7 +612,7 @@ export function FruitMemoryGame() {
             <div className="mt-5 flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => void shareResult()}
+                onClick={openGameShare}
                 className="rounded-full bg-forest px-4 py-2 text-sm font-semibold text-paper"
               >
                 {copy.share}
@@ -613,6 +646,15 @@ export function FruitMemoryGame() {
           </div>
         </div>
       ) : null}
+
+      <ShareCardModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        payload={sharePayload}
+        sharePath={sharePath}
+        analyticsLabel="memory_share_card"
+        analyticsMeta={{ hub: "beginner", mode }}
+      />
     </PageShell>
   );
 }

@@ -260,6 +260,28 @@ export function trackAction(
   }
 }
 
+/** Record inbound visits that arrived via a shared link (`?ref=share`). Once per path. */
+let shareRefTrackedPath = "";
+export function trackShareRefVisit() {
+  if (typeof window === "undefined") return;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("ref") !== "share") return;
+    const path = pagePath();
+    if (shareRefTrackedPath === path) return;
+    shareRefTrackedPath = path;
+    trackAction("share_ref_visit", {
+      path,
+      meta: {
+        ref: "share",
+        query: clip(window.location.search, 160),
+      },
+    });
+  } catch {
+    // ignore
+  }
+}
+
 /** Record a page view for the current (or given) path. */
 export function trackPageView(path?: string) {
   try {

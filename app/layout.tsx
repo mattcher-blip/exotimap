@@ -19,12 +19,30 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.exotimap.com"),
   title: {
     default: "exotimap — Kladogramm der Landpflanzen und Myrtengewächse",
     template: "%s — exotimap",
   },
   description:
     "Verständliche Einführung in Kladen und ein interaktives Kladogramm von den Landpflanzen bis zur Familie der Myrtengewächse (Myrtaceae).",
+  openGraph: {
+    type: "website",
+    siteName: "exotimap",
+    locale: "de_DE",
+    url: "https://www.exotimap.com",
+    title: "exotimap — Kladogramm der Landpflanzen und Myrtengewächse",
+    description:
+      "Verständliche Einführung in Kladen und ein interaktives Kladogramm von den Landpflanzen bis zur Familie der Myrtengewächse (Myrtaceae).",
+    images: [{ url: "/api/og?type=home&lang=de", width: 1200, height: 630, alt: "exotimap" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "exotimap",
+    description:
+      "Kladogramm, Lexikon, Fruit Memory und botanische Entdeckungen.",
+    images: ["/api/og?type=home&lang=de"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
