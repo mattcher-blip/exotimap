@@ -54,7 +54,17 @@ const EXCLUDED_COMMON_SPECIES = new Set(
  * Patterns stay specific enough to avoid wiping legitimate fruit filenames.
  */
 const MAP_SUBJECT_RE =
-  /(?:^|[^a-z0-9])(?:map|maps|karte|karten|distribution|distributions|range|ranges|region|regions|areal|area|areas|locator|locators|outline|outlines|umriss|umrisse|choropleth|verbreitung|verbreitungskarte|worldmap|world[_-]?map|continent|continents|country[_-]?map|native[_-]?range|occurrence[_-]?map)(?:[^a-z0-9]|$)|map[_-]|[_-]map|karte[_-]|[_-]karte|area[_-]?map|map[_-]?area|range[_-]?map|map[_-]?range|distribution[_-]|[_-]distribution/i;
+  /(?:^|[^a-z0-9])(?:map|maps|karte|karten|distribution|distributions|range|ranges|region|regions|areal|area|areas|locator|locators|outline|outlines|umriss|umrisse|choropleth|verbreitung|verbreitungskarte|worldmap|world[_-]?map|continent|continents|country[_-]?map|native[_-]?range|occurrence[_-]?map|boundary|boundaries|administrative|barrio|municipio|municipality|department|département|provincia|province)(?:[^a-z0-9]|$)|map[_-]|[_-]map|karte[_-]|[_-]karte|area[_-]?map|map[_-]?area|range[_-]?map|map[_-]?range|distribution[_-]|[_-]distribution|locator[_-]|[_-]locator/i;
+
+/**
+ * Known Commons basenames that look like fruit names but are maps / locators / non-fruit.
+ * Filename filters alone miss these (e.g. Caimito.jpg = PR barrio map, not star apple).
+ */
+const BLOCKED_COMMONS_BASENAMES = new Set(
+  [
+    "Caimito.jpg", // locator map of Caimito barrio, San Juan, Puerto Rico
+  ].map((name) => name.toLowerCase()),
+);
 
 const NON_FRUIT_SUBJECT_RE = new RegExp(
   `${MAP_SUBJECT_RE.source}|(?:^|[^a-z0-9])(?:bark|trunk|stamm|staemme|stämme|rinde|holz|wood|woody|timber|canopy|habit(?:us)?|crown|wald)(?:[^a-z0-9]|$)|(?:^|[^a-z0-9])(?:tree|trees|baum|baeume|bäume|krone)(?:[^a-z0-9]|$)|flower|flowers|blossom|blossoms|inflorescence|bluete|blüte|bluet|blatt|blaetter|blätter|(?:^|[^a-z0-9])(?:leaf|leaves)(?:[^a-z0-9]|$)|diagram|schema|schematic|infographic|illustration|drawing|sketch|clipart|vector|\\.svg(?:$|\\?)|[_-]svg|logo|icon|emoji|formula|molecule|skeleton|cladogram|phylogen|chart|graph|table|spreadsheet|flag|coat.of.arms|wikipedia-logo|commons-logo|ambox|pencil|symbol|silhouette`,
@@ -85,7 +95,8 @@ const COMMONS_FILES: Record<string, string> = {
   "Annona cherimola": "Annona_cherimola.jpg",
   "Annona squamosa": "Annona_squamosa_fruit.jpg",
   "Annona muricata": "Annona_muricata.jpg",
-  "Chrysophyllum cainito": "Caimito.jpg",
+  // Not Caimito.jpg — that Commons file is a San Juan (PR) barrio locator map.
+  "Chrysophyllum cainito": "Caimito_maduro_Cartagena,_Colombia.JPG",
   "Mangifera indica": "Mangoes_01.jpg",
   "Carica papaya": "Papaya_cross_section_BNC.jpg",
   "Punica granatum": "Pomegranate_fruit.jpg",
@@ -116,7 +127,7 @@ const FRUIT_BASENAME_ALLOW = new Set(
     "Jabuticaba.jpg",
     "Camu_camu.jpg",
     "Jambu_air.jpg",
-    "Caimito.jpg",
+    "Caimito_maduro_Cartagena,_Colombia.JPG",
     "Mangoes_01.jpg",
     "Papaya_cross_section_BNC.jpg",
     "Lychee.jpg",
@@ -216,8 +227,16 @@ function basenameOf(pathOrFile: string) {
   return segments[segments.length - 1] ?? cleaned;
 }
 
+function isBlockedCommonsBasename(...parts: Array<string | null | undefined>) {
+  return [...parts].some((part) => {
+    if (!part) return false;
+    return BLOCKED_COMMONS_BASENAMES.has(basenameOf(part).toLowerCase());
+  });
+}
+
 /** True when path/name/tags look like distribution or land maps. */
 export function looksLikeMapAsset(...parts: Array<string | null | undefined>) {
+  if (isBlockedCommonsBasename(...parts)) return true;
   return MAP_SUBJECT_RE.test(assetText(...parts));
 }
 
@@ -230,10 +249,13 @@ export function looksLikeNonFruitAsset(...parts: Array<string | null | undefined
 export function looksLikeFruitPhoto(...parts: Array<string | null | undefined>) {
   const text = assetText(...parts);
   if (!text || looksLikeNonFruitAsset(text)) return false;
+  if (isBlockedCommonsBasename(...parts)) return false;
   if (FRUIT_SUBJECT_RE.test(text)) return true;
   return [...parts].some((part) => {
     if (!part) return false;
-    return FRUIT_BASENAME_ALLOW.has(basenameOf(part).toLowerCase());
+    const base = basenameOf(part).toLowerCase();
+    if (BLOCKED_COMMONS_BASENAMES.has(base)) return false;
+    return FRUIT_BASENAME_ALLOW.has(base);
   });
 }
 

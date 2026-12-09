@@ -11,6 +11,8 @@ export type MemoryCopy = {
   classicHint: string;
   explorer: string;
   explorerHint: string;
+  /** Playfield cue above the board in explorer mode. */
+  explorerFindHint: string;
   difficulty: string;
   easy: string;
   medium: string;
@@ -91,7 +93,8 @@ const DE: MemoryCopy = {
   classic: "Klassik",
   classicHint: "Bild & Bild",
   explorer: "Entdecker",
-  explorerHint: "Frucht & Steckbrief",
+  explorerHint: "Frucht & Name",
+  explorerFindHint: "Finde die Frucht zum Namen",
   difficulty: "Schwierigkeit",
   easy: "Leicht · 6 Paare",
   medium: "Mittel · 8 Paare",
@@ -170,7 +173,8 @@ const EN: MemoryCopy = {
   classic: "Classic",
   classicHint: "Photo & photo",
   explorer: "Explorer",
-  explorerHint: "Fruit & fact card",
+  explorerHint: "Fruit & name",
+  explorerFindHint: "Find the fruit matching the name",
   difficulty: "Difficulty",
   easy: "Easy · 6 pairs",
   medium: "Medium · 8 pairs",
@@ -249,7 +253,8 @@ const ES: MemoryCopy = {
   classic: "Clásico",
   classicHint: "Foto y foto",
   explorer: "Explorador",
-  explorerHint: "Fruta y ficha",
+  explorerHint: "Fruta y nombre",
+  explorerFindHint: "Encuentra la fruta que corresponde al nombre",
   difficulty: "Dificultad",
   easy: "Fácil · 6 pares",
   medium: "Medio · 8 pares",
@@ -328,7 +333,8 @@ const FR: MemoryCopy = {
   classic: "Classique",
   classicHint: "Photo & photo",
   explorer: "Explorateur",
-  explorerHint: "Fruit & fiche",
+  explorerHint: "Fruit & nom",
+  explorerFindHint: "Trouvez le fruit qui correspond au nom",
   difficulty: "Difficulté",
   easy: "Facile · 6 paires",
   medium: "Moyen · 8 paires",
@@ -407,7 +413,8 @@ const IT: MemoryCopy = {
   classic: "Classico",
   classicHint: "Foto e foto",
   explorer: "Esploratore",
-  explorerHint: "Frutto e scheda",
+  explorerHint: "Frutto e nome",
+  explorerFindHint: "Trova il frutto che corrisponde al nome",
   difficulty: "Difficoltà",
   easy: "Facile · 6 coppie",
   medium: "Medio · 8 coppie",
@@ -486,7 +493,8 @@ const PT: MemoryCopy = {
   classic: "Clássico",
   classicHint: "Foto e foto",
   explorer: "Explorador",
-  explorerHint: "Fruta e ficha",
+  explorerHint: "Fruta e nome",
+  explorerFindHint: "Encontre a fruta que corresponde ao nome",
   difficulty: "Dificuldade",
   easy: "Fácil · 6 pares",
   medium: "Médio · 8 pares",

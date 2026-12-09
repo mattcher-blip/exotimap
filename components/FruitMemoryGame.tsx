@@ -13,7 +13,6 @@ import {
   cladogramFruitUrl,
   floraSpotterFruitUrl,
   fruitMemoryPoolSize,
-  memoryBlurb,
   memoryCommonName,
   memoryPairCount,
   pickMemoryRound,
@@ -542,6 +541,14 @@ export function FruitMemoryGame() {
               <p className="mt-4 text-sm text-[#3d5c4c]">{copy.empty}</p>
             ) : (
               <div className="mt-1.5 flex min-h-0 flex-1 flex-col gap-1.5">
+                {mode === "explorer" ? (
+                  <p
+                    role="status"
+                    className="shrink-0 rounded-lg border border-[#d3e4ae] bg-[#f4f8e8] px-2.5 py-1.5 text-center text-[11px] font-semibold tracking-wide text-[#1d3b2c] sm:text-xs"
+                  >
+                    {copy.explorerFindHint}
+                  </p>
+                ) : null}
                 <ul
                   className={`grid min-h-0 flex-1 gap-1 sm:gap-1.5 ${boardGridClass(
                     pairTotal || memoryPairCount(difficulty),
@@ -578,20 +585,15 @@ export function FruitMemoryGame() {
                                 title={memoryCommonName(card.fruit, locale as UiLang)}
                               />
                             ) : (
-                              <span className="flex h-full flex-col justify-between bg-[linear-gradient(160deg,#1a2620_0%,#24382c_55%,#1a2620_100%)] p-1.5 text-left sm:p-2">
-                                <span className="text-[8px] font-semibold tracking-[0.12em] text-gold uppercase sm:text-[9px]">
+                              <span className="flex h-full flex-col justify-center gap-1 bg-[linear-gradient(160deg,#1a2620_0%,#24382c_55%,#1a2620_100%)] p-1.5 text-left sm:gap-1.5 sm:p-2">
+                                <span className="text-[8px] font-semibold tracking-[0.14em] text-gold uppercase sm:text-[9px]">
                                   {card.fruit.family || "—"}
                                 </span>
-                                <span>
-                                  <span className="block text-[10px] font-semibold leading-snug text-ink sm:text-xs">
-                                    {memoryCommonName(card.fruit, locale as UiLang)}
-                                  </span>
-                                  <span className="mt-0.5 block truncate text-[9px] italic text-muted sm:text-[10px]">
-                                    {card.fruit.scientificName}
-                                  </span>
+                                <span className="block text-[11px] font-semibold leading-snug text-balance text-ink sm:text-sm">
+                                  {memoryCommonName(card.fruit, locale as UiLang)}
                                 </span>
-                                <span className="line-clamp-2 text-[9px] leading-snug text-muted sm:text-[10px]">
-                                  {card.fruit.origin || memoryBlurb(card.fruit, locale as UiLang)}
+                                <span className="block text-[9px] italic leading-snug text-muted sm:text-[10px]">
+                                  {card.fruit.scientificName}
                                 </span>
                               </span>
                             )}
