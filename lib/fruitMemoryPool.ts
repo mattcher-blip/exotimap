@@ -1,5 +1,5 @@
 /**
- * Fruit Memory card pool — curated exotic / botanically interesting fruit photos only.
+ * Fruit Memory card pool — curated exotic fruit photographs only.
  */
 import {
   TAXA,
@@ -48,13 +48,21 @@ const EXCLUDED_COMMON_SPECIES = new Set(
   ].map((name) => name.toLowerCase()),
 );
 
-/** File-/path tokens that usually mean diagrams, maps, icons — not fruit photographs. */
-const GRAPHIC_PATH_RE =
-  /diagram|schema|schematic|infographic|illustration|drawing|sketch|clipart|vector|logo|icon|emoji|formula|molecule|skeleton|cladogram|phylogen|chart|table|spreadsheet|map[_-]|[_-]map|locator|flag|coat.of.arms|wikipedia-logo|commons-logo|ambox|pencil|symbol|silhouette(?!.*fruit)/i;
+/**
+ * Reject maps, bark/trunk, whole trees/crowns, flowers/leaves, and graphics.
+ * Patterns stay specific enough to avoid wiping legitimate fruit filenames.
+ */
+const NON_FRUIT_SUBJECT_RE =
+  /(?:^|[^a-z0-9])(?:map|maps|distribution|range|karte|areal|locator)(?:[^a-z0-9]|$)|map[_-]|[_-]map|area[_-]?map|map[_-]?area|bark|trunk|stamm|rinde|canopy|habit(?:us)?|crown|wald|(?:^|[^a-z0-9])(?:tree|trees|baum|baeume|bäume|krone)(?:[^a-z0-9]|$)|flower|flowers|blossom|blossoms|inflorescence|bluete|blüte|bluet|blatt|blaetter|blätter|(?:^|[^a-z0-9])(?:leaf|leaves)(?:[^a-z0-9]|$)|diagram|schema|schematic|infographic|illustration|drawing|sketch|clipart|vector|\.svg(?:$|\?)|[_-]svg|logo|icon|emoji|formula|molecule|skeleton|cladogram|phylogen|chart|graph|table|spreadsheet|flag|coat.of.arms|wikipedia-logo|commons-logo|ambox|pencil|symbol|silhouette/i;
+
+/** Positive fruit-photo signals in filenames / paths / tags / alt text. */
+const FRUIT_SUBJECT_RE =
+  /fruit|fruits|frucht|früchte|fruechte|berry|berries|beere|beeren|drupe|pod|pods|aril|arils|jabuticaba|cambuca|camu[_-]?camu|jambu|caimito|mango|mangoes|papaya|pomegranate|passion|lychee|litchi|longan|durian|mangosteen|rambutan|mamey|sapodilla|pitaya|pitahaya|jackfruit|cherimoya|soursop|guava|feijoa/i;
 
 /**
- * Curated Wikimedia Commons fruit photographs (verified Special:FilePath → 200).
- * Common staples and non-photo graphics are not listed here.
+ * Curated Wikimedia Commons fruit photographs (verified fruit-in-frame filenames).
+ * Dropped: Cacao_tree (tree), Arrayán (habit/tree), Acca_sellowiana (non-fruit filename),
+ * and any path that fails isFruitPhotoAsset().
  */
 const COMMONS_FILES: Record<string, string> = {
   "Plinia cauliflora": "Jabuticabas.jpg",
@@ -63,13 +71,10 @@ const COMMONS_FILES: Record<string, string> = {
   "Eugenia uniflora": "Eugenia_uniflora.jpg",
   "Myrciaria dubia": "Camu_camu.jpg",
   "Psidium guajava": "Psidium_guajava_fruit.jpg",
-  "Psidium cattleyanum": "Psidium_cattleianum.jpg",
-  "Acca sellowiana": "Acca_sellowiana.jpg",
   "Syzygium jambos": "Syzygium_jambos_fruit.jpg",
   "Syzygium cumini": "Syzygium_cumini_fruit.jpg",
   "Syzygium samarangense": "Syzygium_samarangense_fruit.jpg",
   "Syzygium aqueum": "Jambu_air.jpg",
-  "Luma apiculata": "Arrayán.jpg",
   "Artocarpus heterophyllus": "Jackfruit_hanging.JPG",
   "Annona cherimola": "Annona_cherimola.jpg",
   "Annona squamosa": "Annona_squamosa_fruit.jpg",
@@ -83,12 +88,25 @@ const COMMONS_FILES: Record<string, string> = {
   "Dimocarpus longan": "Longan_fruits.jpg",
   "Durio zibethinus": "Durian_in_black.jpg",
   "Garcinia mangostana": "Mangosteens.jpg",
-  "Theobroma cacao": "Cacao_tree.jpg",
   "Nephelium lappaceum": "Rambutan.jpg",
   "Pouteria sapota": "Mamey.jpg",
   "Manilkara zapota": "Sapodilla.jpg",
   "Hylocereus undatus": "Pitaya.jpg",
 };
+
+/**
+ * Extra basenames known to be fruit photos even without a generic fruit keyword
+ * (still rejected if NON_FRUIT_SUBJECT_RE matches).
+ */
+const FRUIT_BASENAME_ALLOW = new Set(
+  [
+    "Eugenia_uniflora.jpg",
+    "Annona_cherimola.jpg",
+    "Annona_muricata.jpg",
+    "Durian_in_black.jpg",
+    "Jackfruit_hanging.JPG",
+  ].map((name) => name.toLowerCase()),
+);
 
 /** Genera that count as fruit cards even without fruitNotes. */
 const FRUIT_GENERA = new Set(
@@ -134,8 +152,34 @@ function genusToken(name: string) {
   return name.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
 }
 
-function looksLikeGraphicAsset(pathOrFile: string) {
-  return GRAPHIC_PATH_RE.test(pathOrFile);
+function assetText(...parts: Array<string | null | undefined>) {
+  return parts.filter(Boolean).join(" | ");
+}
+
+function basenameOf(pathOrFile: string) {
+  const cleaned = pathOrFile.split("?")[0] ?? pathOrFile;
+  const segments = cleaned.split(/[/\\]/);
+  return segments[segments.length - 1] ?? cleaned;
+}
+
+/** True when path/name/tags look like maps, bark, trees, flowers, leaves, or graphics. */
+export function looksLikeNonFruitAsset(...parts: Array<string | null | undefined>) {
+  return NON_FRUIT_SUBJECT_RE.test(assetText(...parts));
+}
+
+/** True when the asset clearly signals a fruit photograph. */
+export function looksLikeFruitPhoto(...parts: Array<string | null | undefined>) {
+  const text = assetText(...parts);
+  if (!text || looksLikeNonFruitAsset(text)) return false;
+  if (FRUIT_SUBJECT_RE.test(text)) return true;
+  return [...parts].some((part) => {
+    if (!part) return false;
+    return FRUIT_BASENAME_ALLOW.has(basenameOf(part).toLowerCase());
+  });
+}
+
+function isFruitPhotoAsset(...parts: Array<string | null | undefined>) {
+  return looksLikeFruitPhoto(...parts);
 }
 
 function blurbFor(taxon: TaxonRecord): LangText {
@@ -161,13 +205,24 @@ function isFruitCandidate(taxon: TaxonRecord) {
   return /beere|frucht|obst|berry|fruit|edible|essbar|fleisch/.test(notes);
 }
 
-/** Prefer curated Commons fruit photos — never unverified or graphic-looking assets. */
-export function resolveMemoryImageUrl(scientificName: string, taxonImage?: string | null) {
+/** Prefer curated Commons fruit photos — never maps, trees, bark, flowers, or graphics. */
+export function resolveMemoryImageUrl(
+  scientificName: string,
+  taxonImage?: string | null,
+  meta?: { alt?: string | null; tags?: string | null },
+) {
   if (EXCLUDED_COMMON_SPECIES.has(scientificName.toLowerCase())) return "";
   const commons = COMMONS_FILES[scientificName];
-  if (commons && !looksLikeGraphicAsset(commons)) return commonsUrl(commons);
+  if (commons && isFruitPhotoAsset(commons, meta?.alt, meta?.tags)) {
+    return commonsUrl(commons);
+  }
   const local = taxonImage?.trim();
-  if (local && local.startsWith("/") && !local.includes("://") && !looksLikeGraphicAsset(local)) {
+  if (
+    local &&
+    local.startsWith("/") &&
+    !local.includes("://") &&
+    isFruitPhotoAsset(local, meta?.alt, meta?.tags)
+  ) {
     return local;
   }
   return "";
@@ -187,7 +242,7 @@ function toCard(taxon: TaxonRecord, imageUrl: string): MemoryFruit {
 
 let cachedPool: MemoryFruit[] | null = null;
 
-/** Exotic / Myrtaceae-focused fruit species with curated photographic images. */
+/** Exotic fruit species with curated photographic fruit images only. */
 export function fruitMemoryPool(): MemoryFruit[] {
   if (cachedPool) return cachedPool;
   const cards: MemoryFruit[] = [];
@@ -196,9 +251,10 @@ export function fruitMemoryPool(): MemoryFruit[] {
     if (!isFruitCandidate(taxon)) continue;
     const key = taxon.name.toLowerCase();
     if (seen.has(key)) continue;
-    if (!(taxon.name in COMMONS_FILES)) continue;
+    const commonsFile = COMMONS_FILES[taxon.name];
+    if (!commonsFile || !isFruitPhotoAsset(commonsFile)) continue;
     const imageUrl = resolveMemoryImageUrl(taxon.name, taxon.image);
-    if (!imageUrl || looksLikeGraphicAsset(imageUrl)) continue;
+    if (!imageUrl) continue;
     seen.add(key);
     cards.push(toCard(taxon, imageUrl));
   }
@@ -228,6 +284,14 @@ export const MEMORY_PAIR_COUNTS: Record<MemoryDifficulty, number> = {
   pro: 12,
 };
 
+/** Desired pair count clamped to the available fruit-photo pool (game never blocks). */
+export function memoryPairCount(difficulty: MemoryDifficulty) {
+  const desired = MEMORY_PAIR_COUNTS[difficulty];
+  const available = fruitMemoryPoolSize();
+  if (available <= 0) return 0;
+  return Math.min(desired, available);
+}
+
 function shuffle<T>(items: T[]) {
   const next = [...items];
   for (let i = next.length - 1; i > 0; i -= 1) {
@@ -240,7 +304,7 @@ function shuffle<T>(items: T[]) {
 export function pickMemoryRound(pairCount: number) {
   const pool = fruitMemoryPool();
   if (pool.length === 0) return [] as MemoryFruit[];
-  const take = Math.min(pairCount, pool.length);
+  const take = Math.min(Math.max(0, pairCount), pool.length);
   return shuffle(pool).slice(0, take);
 }
 

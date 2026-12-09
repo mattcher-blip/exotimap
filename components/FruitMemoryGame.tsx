@@ -10,13 +10,13 @@ import { ShareCardModal } from "@/components/ShareCardModal";
 import { trackAction } from "@/lib/analytics";
 import { memoryCopy } from "@/lib/fruitMemoryI18n";
 import {
-  MEMORY_PAIR_COUNTS,
   cladogramFruitUrl,
   EXOTENINSEL_URL,
   floraSpotterFruitUrl,
   fruitMemoryPoolSize,
   memoryBlurb,
   memoryCommonName,
+  memoryPairCount,
   pickMemoryRound,
   preloadMemoryImages,
   type MemoryDifficulty,
@@ -169,7 +169,7 @@ export function FruitMemoryGame() {
   }
 
   function startRound(nextMode = mode, nextDifficulty = difficulty) {
-    const pairs = MEMORY_PAIR_COUNTS[nextDifficulty];
+    const pairs = memoryPairCount(nextDifficulty);
     const fruits = pickMemoryRound(pairs);
     preloadMemoryImages(fruits);
     setCards(buildDeck(fruits, nextMode));
@@ -488,7 +488,7 @@ export function FruitMemoryGame() {
               <span>
                 <span className="text-[#3d5c4c]">{copy.pairs}: </span>
                 <span className="font-semibold">
-                  {matchedCount}/{pairTotal || MEMORY_PAIR_COUNTS[difficulty]}
+                  {matchedCount}/{pairTotal || memoryPairCount(difficulty)}
                 </span>
               </span>
               <span className="text-[#b7d7c6]">·</span>
@@ -504,7 +504,7 @@ export function FruitMemoryGame() {
               <div className="mt-1.5 flex min-h-0 flex-1 flex-col gap-1.5">
                 <ul
                   className={`grid min-h-0 flex-1 gap-1 sm:gap-1.5 ${boardGridClass(
-                    pairTotal || MEMORY_PAIR_COUNTS[difficulty],
+                    pairTotal || memoryPairCount(difficulty),
                   )}`}
                 >
                   {cards.map((card) => (
