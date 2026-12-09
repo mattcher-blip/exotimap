@@ -487,7 +487,7 @@ export function FruitMemoryGame() {
         </div>
 
         {hub === "advanced" ? (
-          <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
+          <div className="mt-1.5 min-h-0 flex-1 overflow-hidden">
             <FruitKinshipQuiz copy={copy} muted={muted} />
           </div>
         ) : (

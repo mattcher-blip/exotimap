@@ -132,7 +132,7 @@ const DE: MemoryCopy = {
   hubAdvancedHint: "Verwandtschafts-Duell & Kladogramm",
   advancedTitle: "Verwandtschafts-Duell",
   advancedLead:
-    "Sechs kurze Rätsel: Wer ist enger verwandt? Erst wählen, dann den Mini-Ast im Kladogramm sehen — ohne Sofort-Skippen.",
+    "Sechs kurze Rätsel: Wer ist enger verwandt? Wählen Sie eine Antwort — kompakt auf einem Screen.",
   advancedPlay: "Duell starten",
   advancedNew: "Neue Runde",
   questionOf: "Frage",
@@ -143,7 +143,7 @@ const DE: MemoryCopy = {
   qSameFamily: "Welche Option teilt denselben Familien-Ast?",
   pickOne: "Wählen Sie eine Karte",
   correct: "Richtig",
-  wrong: "Leider falsch",
+  wrong: "Falsch",
   whyCloser: "Engere Verwandtschaft über den gemeinsamen Ast „{ancestor}“.",
   whyGenus: "Beide gehören zur Gattung „{ancestor}“ — ein gemeinsamer Knoten im Kladogramm.",
   whyFamily: "Gemeinsamer Familien-/Ast-Knoten: „{ancestor}“.",
@@ -212,7 +212,7 @@ const EN: MemoryCopy = {
   hubAdvancedHint: "Kinship duel & cladogram",
   advancedTitle: "Kinship duel",
   advancedLead:
-    "Six short puzzles: who is more closely related? Choose first, then see the mini branch — no instant skip.",
+    "Six short puzzles: who is more closely related? Pick an answer — compact on one screen.",
   advancedPlay: "Start duel",
   advancedNew: "New round",
   questionOf: "Question",
@@ -223,7 +223,7 @@ const EN: MemoryCopy = {
   qSameFamily: "Which option shares the same family branch?",
   pickOne: "Pick a card",
   correct: "Correct",
-  wrong: "Not quite",
+  wrong: "Wrong",
   whyCloser: "Closer kinship via the shared branch “{ancestor}”.",
   whyGenus: "Both belong to genus “{ancestor}” — a shared node on the cladogram.",
   whyFamily: "Shared family/branch node: “{ancestor}”.",
@@ -292,7 +292,7 @@ const ES: MemoryCopy = {
   hubAdvancedHint: "Duelo de parentesco y cladograma",
   advancedTitle: "Duelo de parentesco",
   advancedLead:
-    "Seis acertijos cortos: ¿quién está más emparentado? Primero elige, luego ve la mini rama — sin saltar.",
+    "Seis acertijos cortos: ¿quién está más emparentado? Elige una respuesta — todo en una pantalla.",
   advancedPlay: "Empezar duelo",
   advancedNew: "Nueva ronda",
   questionOf: "Pregunta",
@@ -372,7 +372,7 @@ const FR: MemoryCopy = {
   hubAdvancedHint: "Duel de parenté & cladogramme",
   advancedTitle: "Duel de parenté",
   advancedLead:
-    "Six énigmes courtes : qui est le plus proche ? Choisissez d’abord, puis voyez la mini branche — sans saut immédiat.",
+    "Six énigmes courtes : qui est le plus proche ? Choisissez une réponse — le tout sur un écran.",
   advancedPlay: "Lancer le duel",
   advancedNew: "Nouvelle manche",
   questionOf: "Question",
@@ -452,7 +452,7 @@ const IT: MemoryCopy = {
   hubAdvancedHint: "Duello di parentela e cladogramma",
   advancedTitle: "Duello di parentela",
   advancedLead:
-    "Sei enigmi brevi: chi è più strettamente imparentato? Prima scegli, poi vedi il mini ramo — senza saltare.",
+    "Sei enigmi brevi: chi è più strettamente imparentato? Scegli una risposta — tutto in uno schermo.",
   advancedPlay: "Avvia duello",
   advancedNew: "Nuovo round",
   questionOf: "Domanda",
@@ -532,7 +532,7 @@ const PT: MemoryCopy = {
   hubAdvancedHint: "Duelo de parentesco e cladograma",
   advancedTitle: "Duelo de parentesco",
   advancedLead:
-    "Seis enigmas curtos: quem é mais aparentado? Escolha primeiro, depois veja o mini ramo — sem saltar.",
+    "Seis enigmas curtos: quem é mais aparentado? Escolha uma resposta — tudo num ecrã.",
   advancedPlay: "Começar duelo",
   advancedNew: "Nova ronda",
   questionOf: "Pergunta",
