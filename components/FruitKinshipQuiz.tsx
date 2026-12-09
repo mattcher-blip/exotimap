@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePrefs } from "@/components/Preferences";
+import { MemoryCardImage } from "@/components/MemoryCardImage";
 import { ShareCardModal } from "@/components/ShareCardModal";
 import { trackAction } from "@/lib/analytics";
 import type { UiLang } from "@/lib/cladogramData";
@@ -20,6 +21,7 @@ import {
   floraSpotterFruitUrl,
   fruitMemoryPoolSize,
   memoryCommonName,
+  preloadMemoryImages,
   type MemoryFruit,
 } from "@/lib/fruitMemoryPool";
 import type { ShareCardPayload } from "@/lib/shareCardCanvas";
@@ -196,6 +198,11 @@ export function FruitKinshipQuiz({
 
   function startRound() {
     const round = buildKinshipRound(KINSHIP_ROUND_SIZE);
+    const fruits = round.flatMap((question) => [
+      question.anchor,
+      ...question.options.map((option) => option.fruit),
+    ]);
+    preloadMemoryImages(fruits);
     setQuestions(round);
     setIndex(0);
     setPickedId(null);
@@ -339,7 +346,13 @@ export function FruitKinshipQuiz({
               className="flex items-center gap-3 rounded-2xl border border-line bg-paper/70 px-3 py-2"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={fruit.imageUrl} alt="" className="h-12 w-12 rounded-xl object-cover" />
+              <span className="h-12 w-12 shrink-0 overflow-hidden rounded-xl">
+                <MemoryCardImage
+                  src={fruit.imageUrl}
+                  alt=""
+                  title={memoryCommonName(fruit, locale as UiLang)}
+                />
+              </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-ink">
                   {memoryCommonName(fruit, locale as UiLang)}
@@ -446,12 +459,13 @@ export function FruitKinshipQuiz({
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[14rem_1fr]">
         <article className="overflow-hidden rounded-[1.5rem] border border-line bg-paper shadow-[0_18px_36px_-28px_rgba(0,0,0,0.8)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={question.anchor.imageUrl}
-            alt={memoryCommonName(question.anchor, locale as UiLang)}
-            className="aspect-square w-full object-cover"
-          />
+          <div className="aspect-square w-full">
+            <MemoryCardImage
+              src={question.anchor.imageUrl}
+              alt={memoryCommonName(question.anchor, locale as UiLang)}
+              title={memoryCommonName(question.anchor, locale as UiLang)}
+            />
+          </div>
           <div className="p-3">
             <p className="text-sm font-semibold text-ink">
               {memoryCommonName(question.anchor, locale as UiLang)}
@@ -486,12 +500,13 @@ export function FruitKinshipQuiz({
                     onClick={() => onPick(option.fruit.id)}
                     className={`flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition ${ring}`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={option.fruit.imageUrl}
-                      alt=""
-                      className="h-14 w-14 shrink-0 rounded-xl object-cover"
-                    />
+                    <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl">
+                      <MemoryCardImage
+                        src={option.fruit.imageUrl}
+                        alt=""
+                        title={kinshipOptionLabel(option.fruit, locale as UiLang)}
+                      />
+                    </span>
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-ink">
                         {kinshipOptionLabel(option.fruit, locale as UiLang)}

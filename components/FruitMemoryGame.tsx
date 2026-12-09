@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { FruitKinshipQuiz } from "@/components/FruitKinshipQuiz";
+import { MemoryCardImage } from "@/components/MemoryCardImage";
 import { PageShell } from "@/components/PageShell";
 import { usePrefs } from "@/components/Preferences";
 import { ShareCardModal } from "@/components/ShareCardModal";
@@ -17,6 +18,7 @@ import {
   memoryBlurb,
   memoryCommonName,
   pickMemoryRound,
+  preloadMemoryImages,
   type MemoryDifficulty,
   type MemoryFruit,
   type MemoryMode,
@@ -168,6 +170,7 @@ export function FruitMemoryGame() {
   function startRound(nextMode = mode, nextDifficulty = difficulty) {
     const pairs = MEMORY_PAIR_COUNTS[nextDifficulty];
     const fruits = pickMemoryRound(pairs);
+    preloadMemoryImages(fruits);
     setCards(buildDeck(fruits, nextMode));
     setPicked([]);
     setMoves(0);
@@ -523,13 +526,10 @@ export function FruitMemoryGame() {
                           </span>
                           <span className="memory-face memory-front">
                             {card.face === "photo" ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
+                              <MemoryCardImage
                                 src={card.fruit.imageUrl}
                                 alt={memoryCommonName(card.fruit, locale as UiLang)}
-                                className="h-full w-full object-cover"
-                                loading="lazy"
-                                decoding="async"
+                                title={memoryCommonName(card.fruit, locale as UiLang)}
                               />
                             ) : (
                               <span className="flex h-full flex-col justify-between bg-[linear-gradient(160deg,#1a2620_0%,#24382c_55%,#1a2620_100%)] p-1.5 text-left sm:p-2">
@@ -559,12 +559,13 @@ export function FruitMemoryGame() {
                 {lastFound ? (
                   <aside className="pointer-events-auto absolute inset-x-0 bottom-0 z-10 overflow-hidden rounded-t-xl border border-line bg-paper/95 shadow-[0_-12px_28px_-18px_rgba(0,0,0,0.85)] backdrop-blur-sm">
                     <div className="flex items-center gap-2.5 px-2.5 py-2">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={lastFound.imageUrl}
-                        alt=""
-                        className="h-11 w-11 shrink-0 rounded-lg object-cover sm:h-12 sm:w-12"
-                      />
+                      <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg sm:h-12 sm:w-12">
+                        <MemoryCardImage
+                          src={lastFound.imageUrl}
+                          alt=""
+                          title={memoryCommonName(lastFound, locale as UiLang)}
+                        />
+                      </span>
                       <div className="min-w-0 flex-1">
                         <p className="text-[9px] font-semibold tracking-[0.12em] text-gold uppercase">
                           {copy.found}
@@ -633,8 +634,13 @@ export function FruitMemoryGame() {
             <ul className="mt-2 space-y-2">
               {discovered.map((fruit) => (
                 <li key={fruit.id} className="flex items-center gap-3 rounded-2xl border border-line bg-paper/70 px-3 py-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={fruit.imageUrl} alt="" className="h-12 w-12 rounded-xl object-cover" />
+                  <span className="h-12 w-12 shrink-0 overflow-hidden rounded-xl">
+                    <MemoryCardImage
+                      src={fruit.imageUrl}
+                      alt=""
+                      title={memoryCommonName(fruit, locale as UiLang)}
+                    />
+                  </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">
                       {memoryCommonName(fruit, locale as UiLang)}

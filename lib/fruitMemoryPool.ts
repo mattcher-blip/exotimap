@@ -21,61 +21,62 @@ export type MemoryFruit = {
   imageUrl: string;
 };
 
-/** Stable Wikimedia Commons file names (resolved via Special:FilePath). */
+/**
+ * Curated Wikimedia Commons file names (verified Special:FilePath → 200).
+ * Broken legacy names (e.g. Cambuca_fruta.jpg, Annona_muricata_fruit.jpg) are replaced here.
+ */
 const COMMONS_FILES: Record<string, string> = {
   "Plinia cauliflora": "Jabuticabas.jpg",
-  "Plinia edulis": "Cambuca_fruta.jpg",
-  "Plinia trunciflora": "Jabuticaba_de_cabinho.jpg",
-  "Eugenia uniflora": "Eugenia_uniflora_fruit.jpg",
-  "Eugenia brasiliensis": "Eugenia_brasiliensis_fruit.jpg",
-  "Eugenia involucrata": "Eugenia_involucrata_fruit.jpg",
-  "Eugenia pyriformis": "Eugenia_pyriformis.jpg",
-  "Myrciaria dubia": "Myrciaria_dubia_fruit.jpg",
-  "Myrciaria floribunda": "Myrciaria_floribunda_fruits.jpg",
+  "Plinia edulis": "Cambuca.jpg",
+  "Plinia trunciflora": "Jabuticaba.jpg",
+  "Eugenia uniflora": "Eugenia_uniflora.jpg",
+  "Myrciaria dubia": "Camu_camu.jpg",
   "Psidium guajava": "Psidium_guajava_fruit.jpg",
-  "Psidium cattleyanum": "Psidium_cattleianum_fruits.jpg",
-  "Acca sellowiana": "Acca_sellowiana_fruit.jpg",
-  "Campomanesia xanthocarpa": "Campomanesia_xanthocarpa_fruit.jpg",
+  "Psidium cattleyanum": "Psidium_cattleianum.jpg",
+  "Acca sellowiana": "Acca_sellowiana.jpg",
   "Syzygium jambos": "Syzygium_jambos_fruit.jpg",
-  "Syzygium cumini": "Syzygium_cumini_fruits.jpg",
-  "Syzygium malaccense": "Syzygium_malaccense_fruit.jpg",
+  "Syzygium cumini": "Syzygium_cumini_fruit.jpg",
   "Syzygium samarangense": "Syzygium_samarangense_fruit.jpg",
-  "Syzygium aqueum": "Syzygium_aqueum_fruit.jpg",
-  "Ugni molinae": "Ugni_molinae_fruit.jpg",
-  "Luma apiculata": "Luma_apiculata_fruit.jpg",
+  "Syzygium aqueum": "Jambu_air.jpg",
+  "Luma apiculata": "Arrayán.jpg",
   "Malus domestica": "Red_Apple.jpg",
   "Fragaria ananassa": "Strawberries.jpg",
   "Prunus domestica": "Plums.jpg",
   "Prunus avium": "Cherry_Stella444.jpg",
   "Artocarpus heterophyllus": "Jackfruit_hanging.JPG",
-  "Annona cherimola": "Annona_cherimola_fruit.jpg",
+  "Annona cherimola": "Annona_cherimola.jpg",
   "Annona squamosa": "Annona_squamosa_fruit.jpg",
-  "Annona muricata": "Annona_muricata_fruit.jpg",
-  "Chrysophyllum cainito": "Chrysophyllum_cainito_fruit.jpg",
+  "Annona muricata": "Annona_muricata.jpg",
+  "Chrysophyllum cainito": "Caimito.jpg",
   "Ananas comosus": "Pineapple_and_cross_section.jpg",
   "Persea americana": "Avocado_with_cross_section.jpg",
   "Mangifera indica": "Mangoes_01.jpg",
   "Carica papaya": "Papaya_cross_section_BNC.jpg",
   "Punica granatum": "Pomegranate_fruit.jpg",
-  "Passiflora edulis": "Passion_fruit_-_whole_and_halved.jpg",
+  "Passiflora edulis": "Passion_fruit.jpg",
   "Musa acuminata": "Bananas.jpg",
   "Citrus limon": "Lemon.jpg",
-  "Citrus reticulata": "Mandarin_Oranges.jpg",
-  "Litchi chinensis": "Litchi_chinensis_fruits.jpg",
-  "Dimocarpus longan": "Longan_fruit.jpg",
+  "Citrus reticulata": "Mandarin_oranges.jpg",
+  "Litchi chinensis": "Lychee.jpg",
+  "Dimocarpus longan": "Longan_fruits.jpg",
   "Durio zibethinus": "Durian_in_black.jpg",
-  "Garcinia mangostana": "Purplemangosteen.jpg",
-  "Theobroma cacao": "Cacao_pods_in_various_stages.JPG",
-  "Ficus carica": "Common_fig_fruit.jpg",
-  "Olea europaea": "Olivesfromjordan.jpg",
-  "Vitis vinifera": "Table_grapes_on_display.jpg",
-  "Actinidia deliciosa": "Kiwi_(Actinidia_chinensis)_1_Luc_Viatour.jpg",
-  "Averrhoa carambola": "Starfruit.jpg",
-  "Nephelium lappaceum": "Rambutan_white_background.jpg",
-  "Pouteria sapota": "Mamey_sapote.jpg",
-  "Manilkara zapota": "Chikoo_fruit.jpg",
-  "Hylocereus undatus": "Pitaya_cross_section_ed2.jpg",
-  "Opuntia ficus-indica": "Opuntia_ficus-indica_fruit.jpg",
+  "Garcinia mangostana": "Mangosteens.jpg",
+  "Theobroma cacao": "Cacao_tree.jpg",
+  "Ficus carica": "Figs.jpg",
+  "Olea europaea": "Olives.jpg",
+  "Vitis vinifera": "Grapes.jpg",
+  "Actinidia deliciosa": "Kiwifruit.jpg",
+  "Nephelium lappaceum": "Rambutan.jpg",
+  "Pouteria sapota": "Mamey.jpg",
+  "Manilkara zapota": "Sapodilla.jpg",
+  "Hylocereus undatus": "Pitaya.jpg",
+};
+
+/** Local, always-available overrides (preferred over Commons). */
+const LOCAL_FILES: Record<string, string> = {
+  "Malus domestica": "/grafting/apple.jpg",
+  "Mangifera indica": "/grafting/mango.jpg",
+  "Actinidia deliciosa": "/grafting/kiwi-2.jpg",
 };
 
 /** Genera that count as fruit cards even without fruitNotes. */
@@ -155,6 +156,17 @@ function isFruitCandidate(taxon: TaxonRecord) {
   return /beere|frucht|obst|berry|fruit|edible|essbar|fleisch/.test(notes);
 }
 
+/** Prefer local overrides, then curated Commons — never unverified remote paths. */
+export function resolveMemoryImageUrl(scientificName: string, taxonImage?: string | null) {
+  const localOverride = LOCAL_FILES[scientificName];
+  if (localOverride) return localOverride;
+  const commons = COMMONS_FILES[scientificName];
+  if (commons) return commonsUrl(commons);
+  const local = taxonImage?.trim();
+  if (local && local.startsWith("/") && !local.includes("://")) return local;
+  return "";
+}
+
 function toCard(taxon: TaxonRecord, imageUrl: string): MemoryFruit {
   return {
     id: taxon.id,
@@ -178,15 +190,12 @@ export function fruitMemoryPool(): MemoryFruit[] {
     if (!isFruitCandidate(taxon)) continue;
     const key = taxon.name.toLowerCase();
     if (seen.has(key)) continue;
-    const local = taxon.image?.trim();
-    const commons = COMMONS_FILES[taxon.name];
-    const imageUrl = local || (commons ? commonsUrl(commons) : "");
+    const imageUrl = resolveMemoryImageUrl(taxon.name, taxon.image);
     if (!imageUrl) continue;
     seen.add(key);
     cards.push(toCard(taxon, imageUrl));
   }
-  // Priority order: featured fruits first for nicer default draws.
-  const priority = Object.keys(COMMONS_FILES);
+  const priority = [...Object.keys(LOCAL_FILES), ...Object.keys(COMMONS_FILES)];
   cards.sort((a, b) => {
     const ai = priority.indexOf(a.scientificName);
     const bi = priority.indexOf(b.scientificName);
@@ -226,6 +235,17 @@ export function pickMemoryRound(pairCount: number) {
   if (pool.length === 0) return [] as MemoryFruit[];
   const take = Math.min(pairCount, pool.length);
   return shuffle(pool).slice(0, take);
+}
+
+/** Warm image cache so flips feel instant after deal. */
+export function preloadMemoryImages(fruits: MemoryFruit[]) {
+  if (typeof window === "undefined") return;
+  for (const fruit of fruits) {
+    if (!fruit.imageUrl) continue;
+    const img = new window.Image();
+    img.decoding = "async";
+    img.src = fruit.imageUrl;
+  }
 }
 
 export function memoryCommonName(fruit: MemoryFruit, locale: UiLang) {
