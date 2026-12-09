@@ -9,7 +9,9 @@ export function PageShell({ children, fit = false }: { children: React.ReactNode
   const { t } = usePrefs();
   return (
     <div
-      className={`contain-inline flex w-full max-w-full min-w-0 touch-pan-y flex-col overflow-x-clip ${fit ? "min-h-dvh md:h-dvh md:max-h-dvh md:overflow-hidden" : "min-h-dvh"}`}
+      className={`contain-inline flex w-full max-w-full min-w-0 touch-pan-y flex-col overflow-x-clip ${
+        fit ? "h-dvh max-h-dvh overflow-hidden" : "min-h-dvh"
+      }`}
     >
       <a
         href="#inhalt"
@@ -18,7 +20,12 @@ export function PageShell({ children, fit = false }: { children: React.ReactNode
         {t.nav.skip}
       </a>
       <SiteHeader compact={fit} />
-      <main id="inhalt" className={`flex w-full max-w-full min-w-0 flex-1 flex-col overflow-x-clip ${fit ? "md:min-h-0" : ""}`}>
+      <main
+        id="inhalt"
+        className={`flex w-full max-w-full min-w-0 flex-1 flex-col overflow-x-clip ${
+          fit ? "min-h-0 overflow-hidden" : ""
+        }`}
+      >
         {children}
       </main>
       <SiteFooter />

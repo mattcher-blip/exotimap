@@ -122,10 +122,11 @@ function playTone(
   }
 }
 
-function gridClass(pairs: number) {
-  if (pairs <= 6) return "grid-cols-3 sm:grid-cols-4";
-  if (pairs <= 8) return "grid-cols-4";
-  return "grid-cols-4 sm:grid-cols-6";
+/** Fill remaining board height without forcing page scroll. */
+function boardGridClass(pairs: number) {
+  if (pairs <= 6) return "grid-cols-3 grid-rows-4 sm:grid-cols-4 sm:grid-rows-3";
+  if (pairs <= 8) return "grid-cols-4 grid-rows-4";
+  return "grid-cols-4 grid-rows-6 sm:grid-cols-6 sm:grid-rows-4";
 }
 
 export function FruitMemoryGame() {
@@ -149,6 +150,7 @@ export function FruitMemoryGame() {
   const [shareOpen, setShareOpen] = useState(false);
   const [sharePayload, setSharePayload] = useState<ShareCardPayload | null>(null);
   const [sharePath, setSharePath] = useState("/memory");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
   const poolSize = useMemo(() => fruitMemoryPoolSize(), []);
   const shareCopy = shareCardCopy[locale];
@@ -176,6 +178,7 @@ export function FruitMemoryGame() {
     setWon(false);
     setShareNote("");
     setReady(true);
+    setSettingsOpen(false);
     trackAction("memory_start", {
       path: "/memory",
       meta: { mode: nextMode, difficulty: nextDifficulty, pairs, pool: poolSize },
@@ -304,255 +307,302 @@ export function FruitMemoryGame() {
   }, [cards]);
 
   const stars = starCount(Math.max(1, pairTotal), moves, seconds);
+  const difficultyLabel =
+    difficulty === "easy" ? copy.easy : difficulty === "medium" ? copy.medium : copy.pro;
+  const modeLabel = mode === "classic" ? copy.classic : copy.explorer;
+  const hubLabel = hub === "beginner" ? copy.hubBeginner : copy.hubAdvanced;
+  const settingsSummary = `${hubLabel} · ${hub === "beginner" ? `${modeLabel} · ${difficultyLabel}` : copy.hubAdvancedHint} · Pool ${poolSize}`;
 
   return (
-    <PageShell>
-      <div className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 sm:py-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+    <PageShell fit>
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-1 flex-col overflow-hidden px-3 py-2 sm:px-4 sm:py-2.5">
+        <div className="flex shrink-0 items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-[0.16em] text-gold uppercase">{copy.eyebrow}</p>
-            <h1 id={titleId} className="mt-1 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+            <p className="text-[10px] font-semibold tracking-[0.14em] text-gold uppercase">{copy.eyebrow}</p>
+            <h1 id={titleId} className="truncate text-lg font-semibold tracking-tight text-ink sm:text-xl">
               {copy.title}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-              {hub === "advanced" ? copy.advancedLead : copy.lead}
-            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
             <button
               type="button"
               onClick={() => setMuted((value) => !value)}
-              className="surface rounded-full px-3 py-1.5 text-xs font-semibold text-forest"
+              className="surface rounded-full px-2.5 py-1 text-[11px] font-semibold text-forest"
             >
               {muted ? copy.unmute : copy.mute}
             </button>
-            <Link href={`/?lang=${locale}`} className="surface rounded-full px-3 py-1.5 text-xs font-semibold text-forest">
+            {hub === "beginner" ? (
+              <button
+                type="button"
+                onClick={() => startRound()}
+                className="rounded-full bg-forest px-2.5 py-1 text-[11px] font-semibold text-paper"
+              >
+                {copy.newGame}
+              </button>
+            ) : null}
+            <Link
+              href={`/?lang=${locale}`}
+              className="surface rounded-full px-2.5 py-1 text-[11px] font-semibold text-forest"
+            >
               {copy.back}
             </Link>
           </div>
         </div>
 
-        <div className="mt-5 grid gap-2 sm:grid-cols-2">
-          {(
-            [
-              ["beginner", copy.hubBeginner, copy.hubBeginnerHint],
-              ["advanced", copy.hubAdvanced, copy.hubAdvancedHint],
-            ] as const
-          ).map(([id, label, hint]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setHub(id);
-                setWon(false);
-                setRunning(false);
-              }}
-              className={`rounded-[1.35rem] border px-4 py-3 text-left transition ${
-                hub === id
-                  ? "border-gold/60 bg-forest/20 text-ink shadow-[0_16px_36px_-28px_rgba(0,0,0,0.85)]"
-                  : "border-line bg-paper/60 text-muted hover:border-forest/50"
-              }`}
-            >
-              <span className="block text-sm font-semibold sm:text-base">{label}</span>
-              <span className="mt-0.5 block text-[11px] opacity-85 sm:text-xs">{hint}</span>
-            </button>
-          ))}
+        <div className="mt-1.5 shrink-0 overflow-hidden rounded-xl border border-line bg-paper/80">
+          <button
+            type="button"
+            aria-expanded={settingsOpen}
+            onClick={() => setSettingsOpen((value) => !value)}
+            className="flex w-full items-center gap-2 px-3 py-2 text-left"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+                {copy.settings}
+              </span>
+              <span className="mt-0.5 block truncate text-xs font-semibold text-ink">{settingsSummary}</span>
+            </span>
+            <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-forest">
+              {settingsOpen ? copy.settingsCollapse : copy.settingsExpand}
+            </span>
+          </button>
+          {settingsOpen ? (
+            <div className="space-y-2.5 border-t border-line px-3 py-2.5">
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {(
+                  [
+                    ["beginner", copy.hubBeginner, copy.hubBeginnerHint],
+                    ["advanced", copy.hubAdvanced, copy.hubAdvancedHint],
+                  ] as const
+                ).map(([id, label, hint]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setHub(id);
+                      setWon(false);
+                      setRunning(false);
+                    }}
+                    className={`rounded-xl border px-2.5 py-2 text-left transition ${
+                      hub === id
+                        ? "border-gold/60 bg-forest/20 text-ink"
+                        : "border-line bg-cream/40 text-muted hover:border-forest/50"
+                    }`}
+                  >
+                    <span className="block text-xs font-semibold sm:text-sm">{label}</span>
+                    <span className="mt-0.5 block text-[10px] opacity-85">{hint}</span>
+                  </button>
+                ))}
+              </div>
+              {hub === "beginner" ? (
+                <div className="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
+                  <fieldset>
+                    <legend className="text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+                      {copy.mode}
+                    </legend>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          ["classic", copy.classic, copy.classicHint],
+                          ["explorer", copy.explorer, copy.explorerHint],
+                        ] as const
+                      ).map(([id, label, hint]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => {
+                            setMode(id);
+                            startRound(id, difficulty);
+                          }}
+                          className={`rounded-xl border px-2.5 py-1.5 text-left transition ${
+                            mode === id
+                              ? "border-forest bg-forest/15 text-ink"
+                              : "border-line bg-cream/40 text-muted hover:border-forest/50"
+                          }`}
+                        >
+                          <span className="block text-xs font-semibold">{label}</span>
+                          <span className="block text-[10px] opacity-80">{hint}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset>
+                    <legend className="text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+                      {copy.difficulty}
+                    </legend>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          ["easy", copy.easy],
+                          ["medium", copy.medium],
+                          ["pro", copy.pro],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => {
+                            setDifficulty(id);
+                            startRound(mode, id);
+                          }}
+                          className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                            difficulty === id
+                              ? "border-forest bg-forest text-paper"
+                              : "border-line text-muted hover:border-forest/50"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         {hub === "advanced" ? (
-          <FruitKinshipQuiz copy={copy} muted={muted} />
+          <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
+            <FruitKinshipQuiz copy={copy} muted={muted} />
+          </div>
         ) : (
           <>
-            <div className="mt-5 grid gap-3 rounded-[1.5rem] border border-line bg-paper/80 p-3 sm:grid-cols-[1.2fr_1fr_auto] sm:p-4">
-              <fieldset>
-                <legend className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{copy.mode}</legend>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {(
-                    [
-                      ["classic", copy.classic, copy.classicHint],
-                      ["explorer", copy.explorer, copy.explorerHint],
-                    ] as const
-                  ).map(([id, label, hint]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => {
-                        setMode(id);
-                        startRound(id, difficulty);
-                      }}
-                      className={`rounded-2xl border px-3 py-2 text-left transition ${
-                        mode === id ? "border-forest bg-forest/15 text-ink" : "border-line bg-cream/40 text-muted hover:border-forest/50"
-                      }`}
-                    >
-                      <span className="block text-sm font-semibold">{label}</span>
-                      <span className="block text-[11px] opacity-80">{hint}</span>
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{copy.difficulty}</legend>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {(
-                    [
-                      ["easy", copy.easy],
-                      ["medium", copy.medium],
-                      ["pro", copy.pro],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => {
-                        setDifficulty(id);
-                        startRound(mode, id);
-                      }}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                        difficulty === id ? "border-forest bg-forest text-paper" : "border-line text-muted hover:border-forest/50"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="flex flex-wrap items-end gap-2 sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => startRound()}
-                  className="rounded-full bg-forest px-4 py-2 text-xs font-semibold text-paper shadow-[0_12px_28px_-14px_rgba(249,115,22,0.8)]"
-                >
-                  {copy.newGame}
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-3 text-sm">
-              <Stat label={copy.moves} value={String(moves)} />
-              <Stat label={copy.time} value={formatTime(seconds)} />
-              <Stat label={copy.pairs} value={`${matchedCount}/${pairTotal || MEMORY_PAIR_COUNTS[difficulty]}`} />
-              <Stat label="Pool" value={String(poolSize)} />
+            <div className="mt-1.5 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line/80 bg-paper/60 px-2.5 py-1.5 text-[11px] sm:text-xs">
+              <span>
+                <span className="text-muted">{copy.moves}: </span>
+                <span className="font-semibold text-ink">{moves}</span>
+              </span>
+              <span className="text-line">·</span>
+              <span>
+                <span className="text-muted">{copy.time}: </span>
+                <span className="font-semibold text-ink">{formatTime(seconds)}</span>
+              </span>
+              <span className="text-line">·</span>
+              <span>
+                <span className="text-muted">{copy.pairs}: </span>
+                <span className="font-semibold text-ink">
+                  {matchedCount}/{pairTotal || MEMORY_PAIR_COUNTS[difficulty]}
+                </span>
+              </span>
+              <span className="text-line">·</span>
+              <span>
+                <span className="text-muted">Pool: </span>
+                <span className="font-semibold text-ink">{poolSize}</span>
+              </span>
             </div>
 
             {poolSize === 0 ? (
-              <p className="mt-8 text-sm text-muted">{copy.empty}</p>
+              <p className="mt-4 text-sm text-muted">{copy.empty}</p>
             ) : (
-              <ul className={`mt-5 grid gap-2 sm:gap-3 ${gridClass(pairTotal || MEMORY_PAIR_COUNTS[difficulty])}`}>
-                {cards.map((card) => (
-                  <li key={card.key} className="aspect-[3/4] min-w-0">
-                    <button
-                      type="button"
-                      aria-label={
-                        card.flipped || card.matched
-                          ? memoryCommonName(card.fruit, locale as UiLang)
-                          : copy.title
-                      }
-                      onClick={() => onCard(card.key)}
-                      className="memory-card h-full w-full"
-                      data-flipped={card.flipped || card.matched ? "true" : "false"}
-                      data-matched={card.matched ? "true" : "false"}
-                    >
-                      <span className="memory-card-inner">
-                        <span className="memory-face memory-back">
-                          <span className="memory-mark" aria-hidden="true">
-                            ♣
-                          </span>
-                        </span>
-                        <span className="memory-face memory-front">
-                          {card.face === "photo" ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={card.fruit.imageUrl}
-                              alt={memoryCommonName(card.fruit, locale as UiLang)}
-                              className="h-full w-full object-cover"
-                              loading="lazy"
-                              decoding="async"
-                            />
-                          ) : (
-                            <span className="flex h-full flex-col justify-between bg-[linear-gradient(160deg,#1a2620_0%,#24382c_55%,#1a2620_100%)] p-3 text-left">
-                              <span className="text-[10px] font-semibold tracking-[0.14em] text-gold uppercase">
-                                {card.fruit.family || "—"}
-                              </span>
-                              <span>
-                                <span className="block text-sm font-semibold leading-snug text-ink">
-                                  {memoryCommonName(card.fruit, locale as UiLang)}
-                                </span>
-                                <span className="mt-1 block text-xs italic text-muted">{card.fruit.scientificName}</span>
-                              </span>
-                              <span className="line-clamp-3 text-[11px] leading-snug text-muted">
-                                {card.fruit.origin || memoryBlurb(card.fruit, locale as UiLang)}
-                              </span>
-                            </span>
-                          )}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {lastFound ? (
-              <aside className="mt-5 overflow-hidden rounded-[1.5rem] border border-line bg-paper shadow-[0_24px_50px_-34px_rgba(0,0,0,0.75)]">
-                <div className="grid gap-0 sm:grid-cols-[8.5rem_1fr]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={lastFound.imageUrl}
-                    alt=""
-                    className="h-36 w-full object-cover sm:h-full"
-                  />
-                  <div className="p-4">
-                    <p className="text-[11px] font-semibold tracking-[0.14em] text-gold uppercase">{copy.found}</p>
-                    <h2 className="mt-1 text-xl font-semibold text-ink">
-                      {memoryCommonName(lastFound, locale as UiLang)}
-                    </h2>
-                    <p className="text-sm italic text-muted">{lastFound.scientificName}</p>
-                    <p className="mt-2 text-sm leading-relaxed text-muted">
-                      <span className="font-semibold text-ink">{copy.origin}: </span>
-                      {lastFound.origin || "—"}
-                    </p>
-                    <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-muted">
-                      {memoryBlurb(lastFound, locale as UiLang)}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
+              <div className="relative mt-1.5 min-h-0 flex-1">
+                <ul
+                  className={`grid h-full min-h-0 gap-1 sm:gap-1.5 ${boardGridClass(
+                    pairTotal || MEMORY_PAIR_COUNTS[difficulty],
+                  )}`}
+                >
+                  {cards.map((card) => (
+                    <li key={card.key} className="min-h-0 min-w-0">
                       <button
                         type="button"
-                        onClick={() => openDiscoveryShare(lastFound)}
-                        className="rounded-full bg-forest px-3 py-1.5 text-xs font-semibold text-paper"
+                        aria-label={
+                          card.flipped || card.matched
+                            ? memoryCommonName(card.fruit, locale as UiLang)
+                            : copy.title
+                        }
+                        onClick={() => onCard(card.key)}
+                        className="memory-card h-full w-full"
+                        data-flipped={card.flipped || card.matched ? "true" : "false"}
+                        data-matched={card.matched ? "true" : "false"}
                       >
-                        {shareCopy.openShare}
+                        <span className="memory-card-inner">
+                          <span className="memory-face memory-back">
+                            <span className="memory-mark" aria-hidden="true">
+                              ♣
+                            </span>
+                          </span>
+                          <span className="memory-face memory-front">
+                            {card.face === "photo" ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={card.fruit.imageUrl}
+                                alt={memoryCommonName(card.fruit, locale as UiLang)}
+                                className="h-full w-full object-cover"
+                                loading="lazy"
+                                decoding="async"
+                              />
+                            ) : (
+                              <span className="flex h-full flex-col justify-between bg-[linear-gradient(160deg,#1a2620_0%,#24382c_55%,#1a2620_100%)] p-1.5 text-left sm:p-2">
+                                <span className="text-[8px] font-semibold tracking-[0.12em] text-gold uppercase sm:text-[9px]">
+                                  {card.fruit.family || "—"}
+                                </span>
+                                <span>
+                                  <span className="block text-[10px] font-semibold leading-snug text-ink sm:text-xs">
+                                    {memoryCommonName(card.fruit, locale as UiLang)}
+                                  </span>
+                                  <span className="mt-0.5 block truncate text-[9px] italic text-muted sm:text-[10px]">
+                                    {card.fruit.scientificName}
+                                  </span>
+                                </span>
+                                <span className="line-clamp-2 text-[9px] leading-snug text-muted sm:text-[10px]">
+                                  {card.fruit.origin || memoryBlurb(card.fruit, locale as UiLang)}
+                                </span>
+                              </span>
+                            )}
+                          </span>
+                        </span>
                       </button>
-                      <a
-                        href={floraSpotterFruitUrl(lastFound.scientificName)}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() =>
-                          trackAction("memory_floraspotter_click", {
-                            path: "/memory",
-                            target: lastFound.scientificName,
-                          })
-                        }
-                        className="rounded-full border border-line bg-cream/50 px-3 py-1.5 text-xs font-semibold text-forest hover:border-forest"
-                      >
-                        {copy.openFlora}
-                      </a>
-                      <Link
-                        href={cladogramFruitUrl(lastFound.scientificName, locale as UiLang)}
-                        onClick={() =>
-                          trackAction("memory_cladogram_click", {
-                            path: "/memory",
-                            target: lastFound.scientificName,
-                          })
-                        }
-                        className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-forest"
-                      >
-                        {copy.openClade}
-                      </Link>
+                    </li>
+                  ))}
+                </ul>
+
+                {lastFound ? (
+                  <aside className="pointer-events-auto absolute inset-x-0 bottom-0 z-10 overflow-hidden rounded-t-xl border border-line bg-paper/95 shadow-[0_-12px_28px_-18px_rgba(0,0,0,0.85)] backdrop-blur-sm">
+                    <div className="flex items-center gap-2.5 px-2.5 py-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={lastFound.imageUrl}
+                        alt=""
+                        className="h-11 w-11 shrink-0 rounded-lg object-cover sm:h-12 sm:w-12"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[9px] font-semibold tracking-[0.12em] text-gold uppercase">
+                          {copy.found}
+                        </p>
+                        <p className="truncate text-xs font-semibold text-ink sm:text-sm">
+                          {memoryCommonName(lastFound, locale as UiLang)}
+                        </p>
+                        <p className="truncate text-[10px] italic text-muted">
+                          {lastFound.scientificName}
+                          {lastFound.origin ? ` · ${lastFound.origin}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
+                        <button
+                          type="button"
+                          onClick={() => openDiscoveryShare(lastFound)}
+                          className="rounded-full bg-forest px-2 py-1 text-[10px] font-semibold text-paper"
+                        >
+                          {shareCopy.openShare}
+                        </button>
+                        <Link
+                          href={cladogramFruitUrl(lastFound.scientificName, locale as UiLang)}
+                          onClick={() =>
+                            trackAction("memory_cladogram_click", {
+                              path: "/memory",
+                              target: lastFound.scientificName,
+                            })
+                          }
+                          className="rounded-full border border-line px-2 py-1 text-center text-[10px] font-semibold text-forest"
+                        >
+                          {copy.openClade}
+                        </Link>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              </aside>
-            ) : null}
+                  </aside>
+                ) : null}
+              </div>
+            )}
           </>
         )}
       </div>

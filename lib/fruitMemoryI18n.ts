@@ -70,6 +70,9 @@ export type MemoryCopy = {
   advancedWinTitle: string;
   advancedWinLead: string;
   taxaSeen: string;
+  settings: string;
+  settingsExpand: string;
+  settingsCollapse: string;
 };
 
 const DE: MemoryCopy = {
@@ -141,6 +144,9 @@ const DE: MemoryCopy = {
   advancedWinTitle: "Duell beendet",
   advancedWinLead: "Ihre Treffer-Serie und die entdeckten Taxa dieser Runde.",
   taxaSeen: "Taxa dieser Runde",
+  settings: "Einstellungen",
+  settingsExpand: "Öffnen",
+  settingsCollapse: "Schließen",
 };
 
 const EN: MemoryCopy = {
@@ -212,6 +218,9 @@ const EN: MemoryCopy = {
   advancedWinTitle: "Duel finished",
   advancedWinLead: "Your streak and the taxa discovered this round.",
   taxaSeen: "Taxa this round",
+  settings: "Settings",
+  settingsExpand: "Open",
+  settingsCollapse: "Close",
 };
 
 const ES: MemoryCopy = {
@@ -283,6 +292,9 @@ const ES: MemoryCopy = {
   advancedWinTitle: "Duelo terminado",
   advancedWinLead: "Tu racha y los taxones descubiertos en esta ronda.",
   taxaSeen: "Taxones de esta ronda",
+  settings: "Ajustes",
+  settingsExpand: "Abrir",
+  settingsCollapse: "Cerrar",
 };
 
 const FR: MemoryCopy = {
@@ -354,6 +366,9 @@ const FR: MemoryCopy = {
   advancedWinTitle: "Duel terminé",
   advancedWinLead: "Votre série et les taxons découverts cette manche.",
   taxaSeen: "Taxons de cette manche",
+  settings: "Réglages",
+  settingsExpand: "Ouvrir",
+  settingsCollapse: "Fermer",
 };
 
 const IT: MemoryCopy = {
@@ -425,6 +440,9 @@ const IT: MemoryCopy = {
   advancedWinTitle: "Duello terminato",
   advancedWinLead: "La tua serie e i taxa scoperti in questo round.",
   taxaSeen: "Taxa di questo round",
+  settings: "Impostazioni",
+  settingsExpand: "Apri",
+  settingsCollapse: "Chiudi",
 };
 
 const PT: MemoryCopy = {
@@ -496,6 +514,9 @@ const PT: MemoryCopy = {
   advancedWinTitle: "Duelo terminado",
   advancedWinLead: "A sua sequência e os taxa descobertos nesta ronda.",
   taxaSeen: "Taxa desta ronda",
+  settings: "Definições",
+  settingsExpand: "Abrir",
+  settingsCollapse: "Fechar",
 };
 
 export const memoryCopy: Record<Locale, MemoryCopy> = {

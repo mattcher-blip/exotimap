@@ -361,7 +361,7 @@ body {
   display: grid;
   place-items: center;
   color: color-mix(in srgb, var(--gold) 70%, white);
-  font-size: 1.65rem;
+  font-size: clamp(0.95rem, 2.4vh, 1.65rem);
   opacity: 0.85;
 }
 .memory-front {
