@@ -18,6 +18,8 @@ export function HomeView() {
       text: t.home.tiles.cladogramText,
       cta: true,
     },
+    // Temporarily hidden until image pool & advanced mode are finalized
+    /* Fruit Memory — Einstieg ausgeblendet, Route/Komponenten bleiben im Projekt
     {
       href: "/memory",
       external: false,
@@ -28,6 +30,7 @@ export function HomeView() {
       text: t.home.tiles.memoryText,
       cta: true,
     },
+    */
     /* BotanikLexikon — ausgeblendet, Fokus bleibt auf dem Kladogramm
     {
       href: "/lexikon",

@@ -36,12 +36,13 @@ export function SiteHeader({ search, compact = false }: { search?: ReactNode; co
           <span className={`truncate font-semibold tracking-tight ${compact ? "text-lg" : "text-xl"}`}>exotimap</span>
         </Link>
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-          <Link
+          {/* Temporarily hidden until image pool & advanced mode are finalized */}
+          {/* <Link
             href={`/memory?lang=${locale}`}
             className="hidden rounded-full border border-line bg-paper/70 px-3 py-1.5 text-xs font-semibold text-forest transition hover:border-forest sm:inline-flex"
           >
             Fruit Memory
-          </Link>
+          </Link> */}
           <LocaleControls id="site-lang" dense={compact} />
         </div>
       </div>
