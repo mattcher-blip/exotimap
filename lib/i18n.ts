@@ -50,6 +50,7 @@ export type Dictionary = {
       memoryLead: string;
       memoryAccent: string;
       memoryText: string;
+      memoryBanner: string;
       comingSoon: string;
     };
     heroLabel: string;
@@ -464,6 +465,7 @@ function de(): Dictionary {
         memoryLead: "Fruit ",
         memoryAccent: "Memory",
         memoryText: "Frucht-Paare finden — mit Fotos, Namen und Herkunft.",
+        memoryBanner: "Lust auf ein Spiel? FruitMemory wartet auf dich",
         comingSoon: "Coming soon",
       },
       heroLabel: "Stilisiertes Kladogramm von den Landpflanzen bis zu den Myrtengewächsen",
@@ -1072,6 +1074,7 @@ function en(): Dictionary {
         memoryLead: "Fruit ",
         memoryAccent: "Memory",
         memoryText: "Match fruit pairs — with photos, names and origins.",
+        memoryBanner: "Fancy a game? FruitMemory is waiting for you",
         comingSoon: "Coming soon",
       },
       heroLabel: "Stylised cladogram from the land plants to the myrtle family",
@@ -1570,6 +1573,7 @@ function pt(): Dictionary {
         memoryLead: "Fruit ",
         memoryAccent: "Memory",
         memoryText: "Encontre pares de frutas — com fotos, nomes e origem.",
+        memoryBanner: "Apetece-lhe um jogo? FruitMemory espera por si",
         comingSoon: "Coming soon",
       },
       heroLabel: "Cladograma estilizado das plantas terrestres até às mirtáceas",
@@ -2058,6 +2062,7 @@ function es(): Dictionary {
         memoryLead: "Fruit ",
         memoryAccent: "Memory",
         memoryText: "Empareja frutas — con fotos, nombres y origen.",
+        memoryBanner: "¿Te apetece un juego? FruitMemory te espera",
         comingSoon: "Coming soon",
       },
       heroLabel: "Cladograma estilizado desde las plantas terrestres hasta las mirtáceas",
@@ -2546,6 +2551,7 @@ function fr(): Dictionary {
         memoryLead: "Fruit ",
         memoryAccent: "Memory",
         memoryText: "Associez des fruits — photos, noms et origines.",
+        memoryBanner: "Envie d’un jeu ? FruitMemory vous attend",
         comingSoon: "Coming soon",
       },
       heroLabel: "Cladogramme stylisé des plantes terrestres jusqu’aux myrtacées",
@@ -3034,6 +3040,7 @@ function it(): Dictionary {
         memoryLead: "Fruit ",
         memoryAccent: "Memory",
         memoryText: "Abbina frutti — con foto, nomi e origine.",
+        memoryBanner: "Voglia di giocare? FruitMemory ti aspetta",
         comingSoon: "Coming soon",
       },
       heroLabel: "Cladogramma stilizzato dalle piante terrestri alle mirtacee",

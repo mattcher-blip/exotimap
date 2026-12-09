@@ -5,7 +5,7 @@ import { PageShell } from "@/components/PageShell";
 import { usePrefs } from "@/components/Preferences";
 
 export function HomeView() {
-  const { t } = usePrefs();
+  const { locale, t } = usePrefs();
   const tiles = [
     {
       href: "/kladogramm",
@@ -207,6 +207,36 @@ export function HomeView() {
             );
           })}
         </ul>
+
+        <Link
+          href={`/memory?lang=${locale}`}
+          className="group mt-3 flex w-full min-w-0 shrink-0 items-center justify-between gap-3 overflow-hidden rounded-2xl border border-line/80 bg-[linear-gradient(105deg,rgba(21,36,28,0.92)_0%,rgba(28,48,38,0.88)_55%,rgba(20,32,26,0.9)_100%)] px-4 py-3 shadow-[0_14px_32px_-24px_rgba(0,0,0,0.75)] transition hover:border-gold/40 sm:mt-3.5 sm:px-5 sm:py-3.5 md:mt-3 md:max-w-3xl md:self-center lg:max-w-4xl"
+        >
+          <span className="min-w-0">
+            <span className="block text-[10px] font-semibold tracking-[0.14em] text-gold uppercase sm:text-[11px]">
+              {t.home.tiles.memoryLead}
+              {t.home.tiles.memoryAccent}
+            </span>
+            <span className="mt-0.5 block truncate text-sm font-semibold leading-snug text-ink sm:text-[0.95rem]">
+              {t.home.tiles.memoryBanner}
+            </span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-forest px-3 py-1.5 text-xs font-semibold text-paper transition-colors group-hover:bg-forest-mid">
+            {t.home.open}
+            <svg
+              viewBox="0 0 24 24"
+              className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </span>
+        </Link>
       </section>
     </PageShell>
   );
