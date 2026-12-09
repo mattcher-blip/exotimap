@@ -210,19 +210,47 @@ export function HomeView() {
 
         <Link
           href={`/memory?lang=${locale}`}
-          className="group mt-3 flex w-full min-w-0 shrink-0 items-center justify-between gap-3 overflow-hidden rounded-2xl border border-line/80 bg-[linear-gradient(105deg,rgba(21,36,28,0.92)_0%,rgba(28,48,38,0.88)_55%,rgba(20,32,26,0.9)_100%)] px-4 py-3 shadow-[0_14px_32px_-24px_rgba(0,0,0,0.75)] transition hover:border-gold/40 sm:mt-3.5 sm:px-5 sm:py-3.5 md:mt-3 md:max-w-3xl md:self-center lg:max-w-4xl"
+          className="group relative mt-3 flex w-full min-w-0 shrink-0 items-center justify-between gap-3 overflow-hidden rounded-none border border-line/80 px-4 py-3.5 shadow-[0_14px_32px_-24px_rgba(0,0,0,0.75)] transition hover:border-gold/45 sm:mt-3.5 sm:px-5 sm:py-4 md:mt-3"
         >
-          <span className="min-w-0">
-            <span className="block text-[10px] font-semibold tracking-[0.14em] text-gold uppercase sm:text-[11px]">
+          <span
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(118deg,#101914_0%,#15241c_42%,#1a2c22_100%)]"
+            aria-hidden="true"
+          />
+          <span className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            {(
+              [
+                { src: "/grafting/apple.jpg", className: "right-[7%] top-1/2 h-16 w-12 -translate-y-[58%] -rotate-[14deg] sm:h-[4.75rem] sm:w-14 md:h-20 md:w-[3.75rem]" },
+                { src: "/grafting/mango.jpg", className: "right-[18%] top-1/2 h-[4.25rem] w-[3.15rem] -translate-y-[42%] rotate-[8deg] sm:h-[5rem] sm:w-[3.7rem] md:h-[5.5rem] md:w-16" },
+                { src: "/grafting/kiwi-2.jpg", className: "right-[30%] top-1/2 hidden h-16 w-12 -translate-y-[62%] -rotate-[6deg] sm:block sm:h-[4.5rem] sm:w-[3.35rem] md:h-[5.1rem] md:w-[3.85rem]" },
+                { src: "/tiles/tile-soon.jpg", className: "right-[41%] top-1/2 hidden h-14 w-10 -translate-y-[48%] rotate-[16deg] md:block md:h-[4.6rem] md:w-[3.4rem]" },
+              ] as const
+            ).map((card) => (
+              <span
+                key={card.src}
+                className={`absolute overflow-hidden rounded-[0.35rem] border border-gold/35 bg-[#14201a] shadow-[0_10px_22px_-14px_rgba(0,0,0,0.9)] ${card.className}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={card.src} alt="" className="h-full w-full object-cover opacity-90" />
+                <span className="absolute inset-0 bg-[linear-gradient(160deg,rgba(12,20,16,0.15)_0%,rgba(12,20,16,0.45)_100%)]" />
+              </span>
+            ))}
+            <span className="absolute right-[2%] top-1/2 hidden h-14 w-10 -translate-y-1/2 rotate-[22deg] border border-gold/30 bg-[linear-gradient(160deg,#1c2a23_0%,#14201a_100%)] shadow-[0_10px_22px_-14px_rgba(0,0,0,0.9)] lg:block">
+              <span className="absolute inset-0 grid place-items-center text-sm text-gold/70">♣</span>
+            </span>
+            <span className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,16,13,0.94)_0%,rgba(10,16,13,0.82)_38%,rgba(10,16,13,0.42)_62%,rgba(10,16,13,0.55)_100%)]" />
+          </span>
+
+          <span className="relative z-10 min-w-0">
+            <span className="block text-[10px] font-semibold tracking-[0.16em] text-gold uppercase sm:text-[11px]">
               {t.home.tiles.memoryLead}
               {t.home.tiles.memoryAccent}
             </span>
-            <span className="mt-0.5 block truncate text-sm font-semibold leading-snug text-ink sm:text-[0.95rem]">
+            <span className="mt-0.5 block text-sm font-semibold leading-snug text-ink sm:text-[0.95rem] md:truncate">
               {t.home.tiles.memoryBanner}
             </span>
           </span>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-forest px-3 py-1.5 text-xs font-semibold text-paper transition-colors group-hover:bg-forest-mid">
-            {t.home.open}
+          <span className="relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-none border border-forest/40 bg-forest px-3 py-1.5 text-xs font-semibold text-paper transition-colors group-hover:bg-forest-mid sm:px-3.5">
+            {t.home.tiles.memoryPlay}
             <svg
               viewBox="0 0 24 24"
               className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
