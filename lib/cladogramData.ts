@@ -2365,6 +2365,202 @@ addTaxon({
   commonNames: { de: "Sternapfel", en: "star apple", es: "caimito", fr: "caïmite", it: "cainito", pt: "caimito" },
 });
 
+// Extra exotic fruit species for Fruit Memory (parents from family fans / existing nodes).
+addTaxon({
+  id: "annonaceae--annona-reticulata",
+  name: "Annona reticulata",
+  rank: "species",
+  parentId: "annonaceae--annona",
+  mya: 0,
+  fruitNotes: "Netzannone mit cremigem Fruchtfleisch und vielen Samen.",
+  summary: "Netzannone. Essbare Sammelfrucht der Gattung Annona.",
+  commonNames: { de: "Netzannone", en: "custard apple", es: "anona", fr: "cachiman", it: "anona reticolata", pt: "fruta-da-condessa" },
+});
+addTaxon({
+  id: "passifloraceae--passiflora-edulis",
+  name: "Passiflora edulis",
+  rank: "species",
+  parentId: "passifloraceae--passiflora",
+  mya: 0,
+  fruitNotes: "Passionsfrucht mit aromatischem, saurem Fruchtfleisch und vielen Samen.",
+  summary: "Maracuja / Passionsfrucht. Kletterpflanze der Passifloraceae mit essbarer Beere.",
+  commonNames: { de: "Passionsfrucht", en: "passion fruit", es: "maracuyá", fr: "fruit de la passion", it: "frutto della passione", pt: "maracujá" },
+});
+addTaxon({
+  id: "clusiaceae--garcinia-mangostana",
+  name: "Garcinia mangostana",
+  rank: "species",
+  parentId: "clusiaceae--garcinia",
+  mya: 0,
+  fruitNotes: "Mangostane mit weißem, süß-säuerlichem Segmentfleisch unter dicker Schale.",
+  summary: "Mangostane. Tropische Frucht der Clusiaceae.",
+  commonNames: { de: "Mangostane", en: "mangosteen", es: "mangostán", fr: "mangoustan", it: "mangostano", pt: "mangostão" },
+});
+addTaxon({
+  id: "sapotaceae--pouteria-sapota",
+  name: "Pouteria sapota",
+  rank: "species",
+  parentId: "sapotaceae--pouteria",
+  mya: 0,
+  fruitNotes: "Mamey-Sapote mit lachsfarbenem, süßem Fruchtfleisch.",
+  summary: "Mamey. Tropische Frucht der Sapotaceae.",
+  commonNames: { de: "Mamey", en: "mamey sapote", es: "mamey", fr: "sapote mamey", it: "mamey", pt: "mamey" },
+});
+addTaxon({
+  id: "sapotaceae--pouteria-caimito",
+  name: "Pouteria caimito",
+  rank: "species",
+  parentId: "sapotaceae--pouteria",
+  mya: 0,
+  fruitNotes: "Abiu mit durchscheinendem, süßem Fruchtfleisch.",
+  summary: "Abiu. Tropische Frucht der Sapotaceae.",
+  commonNames: { de: "Abiu", en: "abiu", es: "caimito", fr: "abiu", it: "abiu", pt: "abiu" },
+});
+addTaxon({
+  id: "sapindaceae--dimocarpus",
+  name: "Dimocarpus",
+  rank: "genus",
+  parentId: "sapindaceae",
+  mya: 0,
+  summary: "Gattung der Sapindaceae, darunter Longan.",
+  commonNames: { de: "Longan-Gattung", en: "dimocarpus", es: "dimocarpus", fr: "dimocarpus", it: "dimocarpus", pt: "dimocarpus" },
+});
+addTaxon({
+  id: "sapindaceae--dimocarpus-longan",
+  name: "Dimocarpus longan",
+  rank: "species",
+  parentId: "sapindaceae--dimocarpus",
+  mya: 0,
+  fruitNotes: "Longan mit glasigem, süßem Arillus um einen dunklen Samen.",
+  summary: "Longan. Verwandter der Litschi in den Sapindaceae.",
+  commonNames: { de: "Longan", en: "longan", es: "longán", fr: "longane", it: "longan", pt: "longan" },
+});
+addTaxon({
+  id: "sapindaceae--nephelium",
+  name: "Nephelium",
+  rank: "genus",
+  parentId: "sapindaceae",
+  mya: 0,
+  summary: "Gattung der Sapindaceae, darunter Rambutan.",
+  commonNames: { de: "Rambutan-Gattung", en: "nephelium", es: "nephelium", fr: "nephelium", it: "nephelium", pt: "nephelium" },
+});
+addTaxon({
+  id: "sapindaceae--nephelium-lappaceum",
+  name: "Nephelium lappaceum",
+  rank: "species",
+  parentId: "sapindaceae--nephelium",
+  mya: 0,
+  fruitNotes: "Rambutan mit haariger Schale und süßem Arillus.",
+  summary: "Rambutan. Tropische Frucht der Sapindaceae.",
+  commonNames: { de: "Rambutan", en: "rambutan", es: "rambután", fr: "ramboutan", it: "rambutan", pt: "rambutan" },
+});
+addTaxon({
+  id: "oxalidaceae--averrhoa-bilimbi",
+  name: "Averrhoa bilimbi",
+  rank: "species",
+  parentId: "oxalidaceae--averrhoa",
+  mya: 0,
+  fruitNotes: "Gurkenförmige, sehr saure Früchte der Averrhoa.",
+  summary: "Bilimbi. Saure Frucht der Oxalidaceae.",
+  commonNames: { de: "Bilimbi", en: "bilimbi", es: "bilimbi", fr: "bilimbi", it: "bilimbi", pt: "biribiri" },
+});
+addTaxon({
+  id: "anacardiaceae--spondias",
+  name: "Spondias",
+  rank: "genus",
+  parentId: "anacardiaceae",
+  mya: 0,
+  summary: "Gattung tropischer Steinobstgewächse der Anacardiaceae.",
+  commonNames: { de: "Mombin-Gattung", en: "spondias", es: "spondias", fr: "spondias", it: "spondias", pt: "cajá" },
+});
+addTaxon({
+  id: "anacardiaceae--spondias-purpurea",
+  name: "Spondias purpurea",
+  rank: "species",
+  parentId: "anacardiaceae--spondias",
+  mya: 0,
+  fruitNotes: "Rote Mombin-Früchte, säuerlich-aromatisch.",
+  summary: "Rote Mombin. Tropische Frucht der Anacardiaceae.",
+  commonNames: { de: "Rote Mombin", en: "red mombin", es: "jocote", fr: "mombin rouge", it: "mombin rosso", pt: "ciriguela" },
+});
+addTaxon({
+  id: "anacardiaceae--spondias-mombin",
+  name: "Spondias mombin",
+  rank: "species",
+  parentId: "anacardiaceae--spondias",
+  mya: 0,
+  fruitNotes: "Gelbe Mombin-Früchte mit aromatischem Fruchtfleisch.",
+  summary: "Gelbe Mombin / Jobo. Tropische Frucht der Anacardiaceae.",
+  commonNames: { de: "Gelbe Mombin", en: "yellow mombin", es: "jobo", fr: "mombin jaune", it: "mombin giallo", pt: "cajá" },
+});
+addTaxon({
+  id: "anacardiaceae--spondias-dulcis",
+  name: "Spondias dulcis",
+  rank: "species",
+  parentId: "anacardiaceae--spondias",
+  mya: 0,
+  fruitNotes: "Goldpflaume mit knackigem, säuerlich-süßem Fruchtfleisch.",
+  summary: "Goldpflaume (Ambarella). Tropische Frucht der Anacardiaceae.",
+  commonNames: { de: "Goldpflaume", en: "ambarella", es: "jobo de la India", fr: "pomme cythère", it: "ambarella", pt: "cajarana" },
+});
+addTaxon({
+  id: "malvaceae--theobroma",
+  name: "Theobroma",
+  rank: "genus",
+  parentId: "malvaceae",
+  mya: 0,
+  summary: "Gattung der Malvaceae, darunter Kakaobaum.",
+  commonNames: { de: "Kakaogattung", en: "theobroma", es: "theobroma", fr: "théobroma", it: "theobroma", pt: "theobroma" },
+});
+addTaxon({
+  id: "malvaceae--theobroma-cacao",
+  name: "Theobroma cacao",
+  rank: "species",
+  parentId: "malvaceae--theobroma",
+  mya: 0,
+  fruitNotes: "Kakaofrüchte (Beeren/Schoten) mit Samen für Kakao und Schokolade.",
+  summary: "Kakaobaum. Tropische Frucht der Malvaceae.",
+  commonNames: { de: "Kakao", en: "cacao", es: "cacao", fr: "cacaoyer", it: "cacao", pt: "cacau" },
+});
+addTaxon({
+  id: "cactaceae--hylocereus",
+  name: "Hylocereus",
+  rank: "genus",
+  parentId: "cactaceae",
+  mya: 0,
+  summary: "Gattung kletternder Kakteen, darunter Pitaya.",
+  commonNames: { de: "Pitaya-Gattung", en: "hylocereus", es: "hylocereus", fr: "hylocereus", it: "hylocereus", pt: "hylocereus" },
+});
+addTaxon({
+  id: "cactaceae--hylocereus-undatus",
+  name: "Hylocereus undatus",
+  rank: "species",
+  parentId: "cactaceae--hylocereus",
+  mya: 0,
+  fruitNotes: "Pitaya / Drachenfrucht mit weißem Fruchtfleisch und knackiger Schale.",
+  summary: "Pitaya. Essbare Frucht eines kletternden Kaktus.",
+  commonNames: { de: "Pitaya", en: "dragon fruit", es: "pitahaya", fr: "pitaya", it: "pitaya", pt: "pitaia" },
+});
+addTaxon({
+  id: "annonaceae--rollinia",
+  name: "Rollinia",
+  rank: "genus",
+  parentId: "annonaceae--annonoideae",
+  mya: 0,
+  summary: "Gattung nahe Annona mit essbaren Sammelfrüchten.",
+  commonNames: { de: "Rollinia", en: "rollinia", es: "rollinia", fr: "rollinia", it: "rollinia", pt: "biribá" },
+});
+addTaxon({
+  id: "annonaceae--rollinia-deliciosa",
+  name: "Rollinia deliciosa",
+  rank: "species",
+  parentId: "annonaceae--rollinia",
+  mya: 0,
+  fruitNotes: "Biribá mit weichem, süßem Fruchtfleisch.",
+  summary: "Biribá. Essbare Sammelfrucht nahe Annona.",
+  commonNames: { de: "Biribá", en: "biriba", es: "anón", fr: "rollinia", it: "biriba", pt: "biribá" },
+});
+
 /** Gerichtete Beispielbeziehungen. Edelreis → Unterlage. */
 export const GRAFTING: GraftingRelation[] = [
   {
